@@ -1,0 +1,383 @@
+import { LitElement, css, html, nothing } from "lit";
+import { customElement, property, state } from "lit/decorators.js";
+
+type AquariumControl = "light" | "filter" | "co2";
+
+interface AquariumCardConfig {
+  type?: string;
+  name?: string;
+  show_title?: boolean;
+  controls_position?: "bottom" | "right";
+  entities?: Partial<Record<AquariumControl, string>>;
+}
+
+interface HassEntity {
+  state: string;
+  attributes: { friendly_name?: string; [key: string]: unknown };
+}
+
+interface HomeAssistant {
+  states: Record<string, HassEntity>;
+  callService: (domain: string, service: string, data: Record<string, unknown>) => Promise<unknown> | void;
+}
+
+declare global {
+  interface Window {
+    customCards?: Array<Record<string, unknown>>;
+  }
+}
+
+const CONTROL_LABELS: Record<AquariumControl, string> = {
+  light: "Light",
+  filter: "Filter",
+  co2: "CO₂",
+};
+
+@customElement("planted-aquarium-card")
+export class PlantedAquariumCard extends LitElement {
+  @property({ attribute: false }) hass?: HomeAssistant;
+  @state() private config?: AquariumCardConfig;
+
+  static getStubConfig(): AquariumCardConfig {
+    return { name: "Planted aquarium", show_title: true, entities: {} };
+  }
+
+  static getConfigElement(): HTMLElement {
+    return document.createElement("planted-aquarium-card-editor");
+  }
+
+  static styles = css`
+    :host {
+      display: block;
+      height: 100%;
+      min-height: 0;
+      min-width: 0;
+      color: var(--primary-text-color, #173b37);
+      container-type: inline-size;
+      --water-top: #b7e5d7;
+      --water-bottom: #3e8b79;
+      --leaf: #397c55;
+      --leaf-light: #76a96a;
+      --sand: #d3bb88;
+      --co2: #272d2c;
+      --co2-accent: #d2e27a;
+      --control-off: #e7e9dc;
+      font-family: var(--primary-font-family, "Trebuchet MS", sans-serif);
+    }
+    ha-card {
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+      border: 1px solid color-mix(in srgb, var(--divider-color, #66766e) 35%, transparent);
+      border-radius: 12px;
+      background: var(--ha-card-background, var(--card-background-color, #f3f5ed));
+      color: var(--primary-text-color, #173b37);
+      box-shadow: 0 12px 32px rgb(22 53 44 / 10%);
+    }
+    .header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 18px 22px 4px; }
+    h2 { margin: 0; font-size: 1.15rem; font-weight: 650; }
+    .subtitle { color: var(--secondary-text-color, #61746d); font-size: .78rem; }
+    .scene { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; min-height: 0; padding: 4px 12px 0; }
+    svg { display: block; width: 100%; height: auto; max-height: 100%; object-fit: contain; overflow: visible; }
+    .tank-outline { fill: rgb(223 247 238 / 30%); stroke: #547e75; stroke-width: 3; }
+    .water { fill: url(#water); opacity: .9; }
+    .light-off .water, .light-off .tank-interior { filter: brightness(.38) saturate(.8); }
+    .waterline { fill: none; stroke: #f0fff2; stroke-width: 2; opacity: .75; }
+    .glass-glint { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; opacity: .52; }
+    .substrate { fill: var(--sand); }
+    .substrate-shadow { fill: #a68d62; opacity: .38; }
+    .plant-back { fill: var(--leaf); stroke: #285d43; stroke-width: 1.4; }
+    .plant-mid { fill: var(--leaf-light); stroke: #477a50; stroke-width: 1.3; }
+    .plant-vein { fill: none; stroke: #bad17b; stroke-width: 1.3; opacity: .82; }
+    .stem { fill: none; stroke: #6a9857; stroke-width: 3; }
+    .rock { fill: #756d60; stroke: #574f46; stroke-width: 2; }
+    .rock-highlight { fill: #9c927d; opacity: .75; }
+    .diffuser { fill: #4a5750; stroke: #d1d9bf; stroke-width: 1.5; }
+    .diffuser-stone { fill: #b9d1c1; stroke: #5a7668; stroke-width: 1.5; }
+    .hose { fill: none; stroke: #253938; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+    .hose-highlight { fill: none; stroke: #89aaa0; stroke-width: 1; opacity: .8; }
+    .canister { fill: var(--co2); stroke: #151a19; stroke-width: 2; }
+    .canister-band { fill: var(--co2-accent); }
+    .metal { fill: #bac5b8; stroke: #505d56; stroke-width: 1.5; }
+    .gauge { fill: #f2f0dc; stroke: #555e55; stroke-width: 2; }
+    .bubble { fill: #effff7; stroke: #71ac9a; stroke-width: 1.4; opacity: .82; transform-box: fill-box; transform-origin: center; animation: rise 2.8s ease-in infinite; }
+    .bubble:nth-of-type(2n) { animation-delay: .8s; }
+    .bubble:nth-of-type(3n) { animation-delay: 1.5s; }
+    .fish-school { clip-path: url(#tank-interior-clip); transform-box: view-box; transition: transform .75s ease; }
+    .light-off .fish-school { transform: translateY(14%); }
+    .fish { transform-box: fill-box; transform-origin: center; animation: swim 11s ease-in-out infinite; }
+    .fish-two { animation-delay: -5s; animation-duration: 13s; }
+    .fish-body { fill: #e6a354; stroke: #765538; stroke-width: 1.5; }
+    .fish-body-two { fill: #88c7bb; stroke: #416d68; stroke-width: 1.5; }
+    .fish-tail { fill: #cf7754; stroke: #765538; stroke-width: 1.3; transform-box: fill-box; transform-origin: 100% 50%; animation: tail-wag .65s ease-in-out infinite alternate; }
+    .fish-tail-two { fill: #e1bd68; stroke: #6b6549; }
+    .fish-fin { fill: #f2ca78; stroke: #765538; stroke-width: 1; }
+    .fish-fin-two { fill: #c9a65a; stroke: #416d68; }
+    .fish-stripe { fill: none; stroke: #fff0c8; stroke-width: 2; opacity: .8; }
+    .fish-eye { fill: #182b28; stroke: #fff; stroke-width: 1; }
+    .filter-spray { fill: none; stroke: #d4fff0; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 2 7; animation: flow 1.2s linear infinite; }
+    .filter-off .filter-spray { opacity: .15; animation: none; }
+    .co2-off .bubble { opacity: .15; animation-play-state: paused; }
+    .content { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; }
+    .controls { display: grid; flex: 0 0 auto; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 10px 18px 18px; }
+    .content.controls-right { display: grid; grid-template-columns: minmax(0, 1fr) minmax(128px, .38fr); align-items: center; gap: 0; padding: 2px 12px 12px; }
+    .content.controls-right .scene { min-width: 0; padding: 0; }
+    .content.controls-right .controls { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 7px; padding: 0 0 0 10px; }
+    .content.controls-right .control { padding: 6px 8px; }
+    .content.controls-right .control-label span { display: none; }
+    .content.controls-right button[role="switch"] { align-self: center; }
+    .control { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 10px 12px; border: 1px solid var(--divider-color, #d5ddd3); border-radius: 8px; background: var(--secondary-background-color, #fff); }
+    .control-label { display: grid; min-width: 0; gap: 2px; }
+    .control-label strong { font-size: .86rem; }
+    .control-label span { color: var(--secondary-text-color, #61746d); font-size: .7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    button[role="switch"] { position: relative; flex: 0 0 42px; width: 42px; height: 24px; padding: 0; border: 0; border-radius: 99px; background: var(--control-off); cursor: pointer; transition: background .2s ease; }
+    button[role="switch"]::after { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 22%); content: ""; transition: transform .2s ease; }
+    button[role="switch"][aria-checked="true"] { background: #668f52; }
+    button[role="switch"][aria-checked="true"]::after { transform: translateX(18px); }
+    button[role="switch"]:focus-visible { outline: 2px solid var(--primary-color, #29776a); outline-offset: 3px; }
+    button[role="switch"]:disabled { cursor: not-allowed; opacity: .48; }
+    .missing { grid-column: 1 / -1; margin: 0; color: var(--secondary-text-color, #61746d); font-size: .8rem; text-align: center; }
+    @keyframes rise { from { transform: translateY(8px); opacity: .35; } to { transform: translateY(-20px); opacity: .9; } }
+    @keyframes flow { to { stroke-dashoffset: -28; } }
+    @keyframes swim {
+      0% { transform: translateX(-22px) scaleX(1); }
+      44% { transform: translateX(22px) scaleX(1); }
+      50% { transform: translateX(22px) scaleX(-1); }
+      94% { transform: translateX(-22px) scaleX(-1); }
+      100% { transform: translateX(-22px) scaleX(1); }
+    }
+    @keyframes tail-wag { to { transform: rotate(12deg); } }
+    @container (max-width: 440px) {
+      .header { padding: 16px 16px 2px; }
+      .scene { padding-inline: 5px; }
+      .controls { gap: 7px; padding: 8px 12px 14px; }
+      .content.controls-right { grid-template-columns: minmax(0, 1fr) minmax(108px, .46fr); padding: 2px 8px 10px; }
+      .content.controls-right .controls { gap: 5px; padding-left: 8px; }
+      .control { flex-direction: column; align-items: flex-start; padding: 9px; }
+      .control-label span { display: none; }
+      button[role="switch"] { align-self: flex-end; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  `;
+
+  setConfig(config: AquariumCardConfig): void {
+    if (!config || typeof config !== "object") throw new Error("Invalid aquarium card configuration");
+    this.config = config;
+  }
+
+  getCardSize(): number { return this.config?.controls_position === "right" ? 3 : 4; }
+
+  getGridOptions() {
+    const controlsOnRight = this.config?.controls_position === "right";
+    return {
+      columns: controlsOnRight ? 6 : 12,
+      rows: controlsOnRight ? 4 : 6,
+      min_columns: 3,
+      max_columns: 12,
+      min_rows: 3,
+      max_rows: 8,
+    };
+  }
+
+  private entity(control: AquariumControl): HassEntity | undefined {
+    const entityId = this.config?.entities?.[control];
+    return entityId ? this.hass?.states[entityId] : undefined;
+  }
+
+  private async toggle(control: AquariumControl): Promise<void> {
+    const entityId = this.config?.entities?.[control];
+    const state = this.entity(control)?.state;
+    if (!entityId || !this.hass || state === "unknown" || state === "unavailable") return;
+    await this.hass.callService("switch", state === "on" ? "turn_off" : "turn_on", { entity_id: entityId });
+  }
+
+  private renderSwitch(control: AquariumControl) {
+    const entityId = this.config?.entities?.[control];
+    const entity = this.entity(control);
+    const isOn = entity?.state === "on";
+    const unavailable = !entityId || !entity || ["unknown", "unavailable"].includes(entity.state);
+    const status = unavailable ? (entityId ? "Unavailable" : "Not assigned") : isOn ? "On" : "Off";
+    return html`<div class="control">
+      <div class="control-label"><strong>${CONTROL_LABELS[control]}</strong><span>${entity?.attributes.friendly_name ?? status}</span></div>
+      <button role="switch" aria-label="${CONTROL_LABELS[control]}: ${status}" aria-checked=${isOn ? "true" : "false"}
+        ?disabled=${unavailable} @click=${() => this.toggle(control)}></button>
+    </div>`;
+  }
+
+  private renderScene(lightOn: boolean, filterOn: boolean, co2On: boolean) {
+    return html`<svg class="${lightOn ? "" : "light-off"} ${filterOn ? "" : "filter-off"} ${co2On ? "" : "co2-off"}"
+      viewBox="0 0 760 390" role="img" aria-label="Planted aquarium with two fish, a CO₂ cylinder, hose, diffuser, plants, and stones">
+      <defs>
+        <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--water-top)"/><stop offset="1" stop-color="var(--water-bottom)"/></linearGradient>
+        <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#fff" stop-opacity=".5"/><stop offset=".12" stop-color="#fff" stop-opacity=".08"/><stop offset=".88" stop-color="#fff" stop-opacity=".02"/><stop offset="1" stop-color="#fff" stop-opacity=".3"/></linearGradient>
+        <clipPath id="tank-interior-clip"><rect x="247" y="68" width="393" height="265" rx="5"/></clipPath>
+      </defs>
+      <ellipse cx="405" cy="354" rx="312" ry="19" fill="#273f37" opacity=".13"/>
+      <g aria-hidden="true">
+        <rect class="canister" x="62" y="141" width="94" height="194" rx="27"/>
+        <path class="canister-band" d="M64 182h90v13H64zM64 301h90v12H64z"/>
+        <path d="M76 155q33-19 66 0v9q-33-10-66 0" fill="#606966" opacity=".62"/>
+        <rect class="metal" x="91" y="123" width="37" height="24" rx="5"/>
+        <rect class="metal" x="82" y="114" width="54" height="12" rx="3"/>
+        <path class="metal" d="M108 101v13m-13-5h26" stroke="#69766d" stroke-width="4" stroke-linecap="round"/>
+        <circle class="gauge" cx="135" cy="129" r="17"/>
+        <path d="M125 131a11 11 0 0 1 19-8" fill="none" stroke="#658857" stroke-width="3"/>
+        <path d="m135 129 7-8" stroke="#43534a" stroke-width="2" stroke-linecap="round"/>
+        <rect x="76" y="220" width="66" height="36" rx="4" fill="#242b28" opacity=".82"/>
+        <text x="109" y="236" fill="#d5e18a" font-size="9" font-family="sans-serif" text-anchor="middle" letter-spacing="1">PAINTBALL</text>
+        <text x="109" y="248" fill="#f2f0dd" font-size="8" font-family="sans-serif" text-anchor="middle">CO₂ SYSTEM</text>
+      </g>
+      <rect x="240" y="61" width="407" height="279" rx="9" class="tank-outline"/>
+      <rect x="247" y="68" width="393" height="265" rx="5" class="water"/>
+      <rect x="251" y="42" width="43" height="23" rx="4" fill="#536f64" stroke="#344e46" stroke-width="2"/>
+      <path d="M258 59v18h14v-8h23v10h-31v-13h-12V59z" fill="#536f64" stroke="#344e46" stroke-width="2" stroke-linejoin="round"/>
+      <g class="tank-interior">
+      <path class="filter-spray" d="M293 79q20 3 34 14t18 8"/>
+      <circle cx="304" cy="84" r="1.7" fill="#effff7"/><circle cx="315" cy="90" r="1.5" fill="#effff7"/><circle cx="326" cy="98" r="1.8" fill="#effff7"/>
+      <path class="waterline" d="M249 104q39-5 78 0t78 0t78 0t78 0t79 0"/>
+      <path class="glass-glint" d="M255 83v199"/>
+      <path d="M635 82v222" stroke="url(#glass)" stroke-width="22"/>
+      <path class="substrate" d="M248 300q45-13 94 0t96-1t92 2t110-4v37H248z"/>
+      <path class="substrate-shadow" d="M248 321q73-10 143 1t127 0t122-7v18H248z"/>
+      <g aria-hidden="true">
+        <path class="stem" d="M340 302q-7-104-1-177m0 176q31-105 49-164m-48 162q-34-97-55-148m192 150q-6-114 9-185m-11 184q34-99 54-147m-52 146q-42-85-59-131m153 132q-9-98 17-153m-17 153q28-78 50-111"/>
+        <path class="plant-back" d="M340 146q-26-26-17-55 23 12 19 43 2-36 24-51 9 30-23 60m45 17q-7-38 17-55 8 28-14 56 24-35 47-31-7 32-48 43m-120-39q-5-35-32-43-5 29 28 48-31-23-50-14 11 27 55 31m155-62q-4-36 21-53 12 29-19 55 26-28 48-19-11 28-49 39m108 65q3-36 30-45 3 30-27 50 31-24 50-13-14 29-54 31m54 31q2-36 25-46 6 29-22 52 28-26 48-18-11 29-51 36"/>
+        <path class="plant-mid" d="M339 237q-27-23-18-48 24 11 20 38 6-29 26-36 4 25-25 43m153-23q-23-26-10-49 21 15 13 40 11-27 32-29-1 25-32 37m-207 3q-25-20-20-42 23 8 24 32 2-27 21-39 9 23-19 47m280 49q-18-23-6-43 18 13 11 35 9-24 29-25-1 23-29 34"/>
+        <path class="plant-vein" d="M339 293l1-144m46 144 3-125m101 123 9-164m-199 163-35-107m277 107 34-82"/>
+        <path class="plant-back" d="M279 299q-9-23-34-16 7 22 32 20-25 2-34 20 24 9 39-12 9 17 31 16-2-26-32-28m236 4q-5-22-29-23 3 22 27 27-25-4-37 14 21 13 40-6 7 18 29 21 3-25-25-33"/>
+      </g>
+      <g aria-hidden="true">
+        <path class="rock" d="M275 301q8-30 34-35 24 4 32 34l-8 13h-51z"/>
+        <path class="rock-highlight" d="M285 291q10-19 23-18 12 2 17 15-17-8-40 3"/>
+        <path class="rock" d="M377 306q3-22 24-28 19 3 25 28l-8 9h-35z"/>
+        <path class="rock-highlight" d="M385 296q6-13 17-12 10 2 15 12-15-6-32 0"/>
+        <path class="rock" d="M481 307q8-34 37-41 27 8 31 40l-8 10h-52z"/>
+        <path class="rock-highlight" d="M491 294q11-20 27-19 13 4 20 17-23-9-47 2"/>
+        <path class="rock" d="M574 310q5-24 25-29 21 5 25 29l-7 7h-37z"/>
+        <path class="rock-highlight" d="M584 300q7-14 17-14 12 4 16 13-16-5-33 1"/>
+      </g>
+      <g class="fish-school" aria-hidden="true">
+        <g transform="translate(420 185)"><g class="fish fish-one">
+          <path class="fish-tail" d="M-16 0l-13-10v20z"/>
+          <ellipse class="fish-body" cx="0" cy="0" rx="19" ry="10"/>
+          <path class="fish-fin" d="M-5-8q3-10 13-9l3 11zM-3 7q4 9 12 7l-4-10z"/>
+          <path class="fish-stripe" d="M2-8q-5 8 0 16"/>
+          <circle class="fish-eye" cx="12" cy="-2" r="1.8"/>
+        </g></g>
+        <g transform="translate(526 224)"><g class="fish fish-two">
+          <path class="fish-tail fish-tail-two" d="M-14 0l-11-8v16z"/>
+          <ellipse class="fish-body fish-body-two" cx="0" cy="0" rx="16" ry="8"/>
+          <path class="fish-fin fish-fin-two" d="M-4-6q3-8 11-8l2 9zM-2 6q4 7 10 5l-3-8z"/>
+          <path class="fish-stripe" d="M2-6q-4 6 0 12"/>
+          <circle class="fish-eye" cx="10" cy="-2" r="1.5"/>
+        </g></g>
+      </g>
+      <path class="hose" d="M149 135h33q12 0 12 13v13q0 11 12 11h34q14 0 14 14v20q0 12 12 12h26q13 0 13 14v64q0 12 12 12h280q12 0 12-12v-67"/>
+      <path class="hose-highlight" d="M151 137h29q11 0 11 12v13q0 13 14 13h34q12 0 12 15v20q0 14 14 14h25q12 0 12 12v62q0 12 12 12h278q10 0 10-10v-66"/>
+      <circle cx="630" cy="232" r="6" fill="#d9e3d6" stroke="#5a7668" stroke-width="2"/>
+      <path class="diffuser" d="M602 226v20q0 5 5 5h5q5 0 5-5v-20"/>
+      <rect class="diffuser-stone" x="599" y="220" width="23" height="10" rx="5"/>
+      <circle class="bubble" cx="604" cy="211" r="3"/><circle class="bubble" cx="590" cy="199" r="4"/><circle class="bubble" cx="610" cy="185" r="2.5"/>
+      <circle class="bubble" cx="595" cy="169" r="3"/><circle class="bubble" cx="607" cy="153" r="2.5"/>
+      </g>
+      <path d="M240 339h407" stroke="#66786d" stroke-width="4" stroke-linecap="round"/>
+      <path d="M249 344v9m389-9v9" stroke="#66786d" stroke-width="4" stroke-linecap="round"/>
+    </svg>`;
+  }
+
+  render() {
+    if (!this.config || !this.hass) return nothing;
+    const lightOn = this.entity("light")?.state === "on";
+    const filterOn = this.entity("filter")?.state === "on";
+    const co2On = this.entity("co2")?.state === "on";
+    const assigned = Object.values(this.config.entities ?? {}).filter(Boolean).length;
+    const controlsPosition = this.config.controls_position === "right" ? "right" : "bottom";
+    return html`<ha-card>
+      ${this.config.show_title !== false ? html`<header class="header"><h2>${this.config.name?.trim() || "Planted aquarium"}</h2><span class="subtitle">${assigned}/3 systems connected</span></header>` : nothing}
+      <div class="content controls-${controlsPosition}">
+        <div class="scene">${this.renderScene(lightOn, filterOn, co2On)}</div>
+        <div class="controls">${(["light", "filter", "co2"] as AquariumControl[]).map((control) => this.renderSwitch(control))}
+          ${assigned === 0 ? html`<p class="missing">Choose your switch entities in the card editor.</p>` : nothing}
+        </div>
+      </div>
+    </ha-card>`;
+  }
+}
+
+@customElement("planted-aquarium-card-editor")
+class PlantedAquariumCardEditor extends LitElement {
+  @property({ attribute: false }) hass?: HomeAssistant;
+  @state() private config: AquariumCardConfig = { entities: {} };
+
+  static styles = css`
+    :host { display: block; color: var(--primary-text-color); }
+    .editor { display: grid; gap: 14px; }
+    .field { display: grid; gap: 6px; }
+    label { color: var(--primary-text-color); font-size: .88rem; font-weight: 550; }
+    input, select { box-sizing: border-box; width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--divider-color); border-radius: 6px; background: var(--secondary-background-color); color: var(--primary-text-color); font: inherit; }
+    .checkbox-field { display: flex; align-items: center; gap: 9px; }
+    .checkbox-field input { width: 18px; min-height: 18px; height: 18px; margin: 0; accent-color: var(--primary-color); }
+    .checkbox-field { min-height: 40px; }
+    ha-entity-picker { display: block; }
+  `;
+
+  setConfig(config: AquariumCardConfig): void {
+    this.config = { ...config, entities: { ...config.entities } };
+  }
+
+  private fireConfig(config: AquariumCardConfig): void {
+    this.config = config;
+    this.dispatchEvent(new CustomEvent("config-changed", {
+      detail: { config },
+      bubbles: true,
+      composed: true,
+    }));
+  }
+
+  private updateName(event: Event): void {
+    this.fireConfig({ ...this.config, name: (event.currentTarget as HTMLInputElement).value });
+  }
+
+  private updateShowTitle(event: Event): void {
+    this.fireConfig({ ...this.config, show_title: (event.currentTarget as HTMLInputElement).checked });
+  }
+
+  private updateControlsPosition(event: Event): void {
+    this.fireConfig({ ...this.config, controls_position: (event.currentTarget as HTMLSelectElement).value as "bottom" | "right" });
+  }
+
+  private updateEntity(control: AquariumControl, event: CustomEvent<{ value?: string }>): void {
+    this.fireConfig({ ...this.config, entities: { ...this.config.entities, [control]: event.detail.value } });
+  }
+
+  render() {
+    return html`<div class="editor">
+      <div class="field"><label for="name">Card title</label><input id="name" .value=${this.config.name ?? "Planted aquarium"} @input=${this.updateName}></div>
+      <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_title !== false} @change=${this.updateShowTitle}>Show card title</label>
+      <div class="field"><label for="controls-position">Controls position</label>
+        <select id="controls-position" .value=${this.config.controls_position ?? "bottom"} @change=${this.updateControlsPosition}>
+          <option value="bottom">Bottom</option><option value="right">Right side</option>
+        </select>
+      </div>
+      ${(["light", "filter", "co2"] as AquariumControl[]).map((control) => html`
+        <div class="field"><label>${CONTROL_LABELS[control]} switch</label>
+          <ha-entity-picker .hass=${this.hass} .value=${this.config.entities?.[control] ?? ""}
+            .includeDomains=${["switch"]} allow-custom-entity
+            @value-changed=${(event: CustomEvent<{ value?: string }>) => this.updateEntity(control, event)}></ha-entity-picker>
+        </div>`)}
+    </div>`;
+  }
+}
+
+window.customCards = window.customCards || [];
+window.customCards.push({
+  type: "planted-aquarium-card",
+  name: "Planted Aquarium",
+  description: "Illustrated planted aquarium with Light, Filter, and CO₂ switch controls.",
+  preview: true,
+});
