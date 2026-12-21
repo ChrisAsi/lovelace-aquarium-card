@@ -82,6 +82,7 @@ export class PlantedAquariumCard extends LitElement {
     .subtitle { color: var(--secondary-text-color, #61746d); font-size: .78rem; }
     .scene { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; min-height: 0; padding: 4px 12px 0; }
     svg { display: block; width: 100%; height: auto; max-height: 100%; object-fit: contain; overflow: visible; }
+    .equipment-hidden { display: none; }
     .tank-outline { fill: rgb(223 247 238 / 30%); stroke: #547e75; stroke-width: 3; }
     .water { fill: url(#water); opacity: .9; }
     .light-off .water, .light-off .tank-interior { filter: brightness(.38) saturate(.8); }
@@ -123,18 +124,19 @@ export class PlantedAquariumCard extends LitElement {
     .co2-off .bubble { opacity: .15; animation-play-state: paused; }
     .content { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; }
     .controls { display: grid; flex: 0 0 auto; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 10px 18px 18px; }
-    .content.controls-right { display: grid; grid-template-columns: minmax(0, 1fr) minmax(128px, .38fr); align-items: center; gap: 0; padding: 2px 12px 12px; }
-    .content.controls-right .scene { min-width: 0; padding: 0; }
-    .content.controls-right .controls { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 7px; padding: 0 0 0 10px; }
-    .content.controls-right .control { padding: 6px 8px; }
+    .content.controls-right { display: grid; grid-template-columns: minmax(0, 1fr) minmax(128px, .38fr); grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: 0; padding: 2px 12px 12px; }
+    .content.controls-right .scene { width: 100%; height: 100%; min-width: 0; overflow: hidden; padding: 0; }
+    .content.controls-right .scene svg { width: auto; height: 100%; max-width: 100%; max-height: 100%; }
+    .content.controls-right .controls { align-self: center; height: max-content; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 6px; padding: 0 0 0 10px; }
+    .content.controls-right .control { display: grid; grid-template-columns: minmax(0, 1fr) 42px; align-items: center; min-height: 40px; box-sizing: border-box; padding: 4px 8px; }
     .content.controls-right .control-label span { display: none; }
     .content.controls-right button[role="switch"] { align-self: center; }
     .control { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 10px 12px; border: 1px solid var(--divider-color, #d5ddd3); border-radius: 8px; background: var(--secondary-background-color, #fff); }
     .control-label { display: grid; min-width: 0; gap: 2px; }
     .control-label strong { font-size: .86rem; }
     .control-label span { color: var(--secondary-text-color, #61746d); font-size: .7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    button[role="switch"] { position: relative; flex: 0 0 42px; width: 42px; height: 24px; padding: 0; border: 0; border-radius: 99px; background: var(--control-off); cursor: pointer; transition: background .2s ease; }
-    button[role="switch"]::after { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 22%); content: ""; transition: transform .2s ease; }
+    button[role="switch"] { position: relative; display: block; flex: 0 0 42px; width: 42px; min-width: 42px; max-width: 42px; height: 24px; min-height: 24px; max-height: 24px; box-sizing: border-box; padding: 0; border: 0; border-radius: 99px; appearance: none; background: var(--control-off); cursor: pointer; line-height: 0; transition: background .2s ease; }
+    button[role="switch"]::after { position: absolute; top: 3px; left: 3px; width: 18px; min-width: 18px; max-width: 18px; height: 18px; min-height: 18px; max-height: 18px; box-sizing: border-box; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 22%); content: ""; transition: transform .2s ease; }
     button[role="switch"][aria-checked="true"] { background: #668f52; }
     button[role="switch"][aria-checked="true"]::after { transform: translateX(18px); }
     button[role="switch"]:focus-visible { outline: 2px solid var(--primary-color, #29776a); outline-offset: 3px; }
@@ -155,7 +157,8 @@ export class PlantedAquariumCard extends LitElement {
       .scene { padding-inline: 5px; }
       .controls { gap: 7px; padding: 8px 12px 14px; }
       .content.controls-right { grid-template-columns: minmax(0, 1fr) minmax(108px, .46fr); padding: 2px 8px 10px; }
-      .content.controls-right .controls { gap: 5px; padding-left: 8px; }
+      .content.controls-right .controls { align-self: center; height: max-content; gap: 4px; padding-left: 8px; }
+      .content.controls-right .control { display: grid; grid-template-columns: minmax(0, 1fr) 42px; align-items: center; min-height: 36px; padding: 3px 6px; }
       .control { flex-direction: column; align-items: flex-start; padding: 9px; }
       .control-label span { display: none; }
       button[role="switch"] { align-self: flex-end; }
@@ -192,33 +195,34 @@ export class PlantedAquariumCard extends LitElement {
   private async toggle(control: AquariumControl): Promise<void> {
     const entityId = this.config?.entities?.[control];
     const state = this.entity(control)?.state;
-    if (!entityId || !this.hass || state === "unknown" || state === "unavailable") return;
+    if (!entityId || !this.hass) return;
     await this.hass.callService("switch", state === "on" ? "turn_off" : "turn_on", { entity_id: entityId });
   }
 
   private renderSwitch(control: AquariumControl) {
     const entityId = this.config?.entities?.[control];
+    if (!entityId) return nothing;
     const entity = this.entity(control);
     const isOn = entity?.state === "on";
-    const unavailable = !entityId || !entity || ["unknown", "unavailable"].includes(entity.state);
-    const status = unavailable ? (entityId ? "Unavailable" : "Not assigned") : isOn ? "On" : "Off";
+    const unavailable = !entity || ["unknown", "unavailable"].includes(entity.state);
+    const status = unavailable ? "Unavailable" : isOn ? "On" : "Off";
     return html`<div class="control">
       <div class="control-label"><strong>${CONTROL_LABELS[control]}</strong><span>${entity?.attributes.friendly_name ?? status}</span></div>
       <button role="switch" aria-label="${CONTROL_LABELS[control]}: ${status}" aria-checked=${isOn ? "true" : "false"}
-        ?disabled=${unavailable} @click=${() => this.toggle(control)}></button>
+        @click=${() => this.toggle(control)}></button>
     </div>`;
   }
 
-  private renderScene(lightOn: boolean, filterOn: boolean, co2On: boolean) {
+  private renderScene(lightOn: boolean, filterOn: boolean, co2On: boolean, showFilter: boolean, showCo2: boolean) {
     return html`<svg class="${lightOn ? "" : "light-off"} ${filterOn ? "" : "filter-off"} ${co2On ? "" : "co2-off"}"
-      viewBox="0 0 760 390" role="img" aria-label="Planted aquarium with two fish, a CO₂ cylinder, hose, diffuser, plants, and stones">
+      viewBox="0 0 760 390" role="img" aria-label="Planted aquarium with two fish, ${showFilter ? "a filter, " : ""}${showCo2 ? "CO₂ equipment, " : ""}plants, and stones">
       <defs>
         <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--water-top)"/><stop offset="1" stop-color="var(--water-bottom)"/></linearGradient>
         <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#fff" stop-opacity=".5"/><stop offset=".12" stop-color="#fff" stop-opacity=".08"/><stop offset=".88" stop-color="#fff" stop-opacity=".02"/><stop offset="1" stop-color="#fff" stop-opacity=".3"/></linearGradient>
         <clipPath id="tank-interior-clip"><rect x="247" y="68" width="393" height="265" rx="5"/></clipPath>
       </defs>
       <ellipse cx="405" cy="354" rx="312" ry="19" fill="#273f37" opacity=".13"/>
-      <g aria-hidden="true">
+      <g class="${showCo2 ? "" : "equipment-hidden"}" aria-hidden="true">
         <rect class="canister" x="62" y="141" width="94" height="194" rx="27"/>
         <path class="canister-band" d="M64 182h90v13H64zM64 301h90v12H64z"/>
         <path d="M76 155q33-19 66 0v9q-33-10-66 0" fill="#606966" opacity=".62"/>
@@ -234,11 +238,15 @@ export class PlantedAquariumCard extends LitElement {
       </g>
       <rect x="240" y="61" width="407" height="279" rx="9" class="tank-outline"/>
       <rect x="247" y="68" width="393" height="265" rx="5" class="water"/>
-      <rect x="251" y="42" width="43" height="23" rx="4" fill="#536f64" stroke="#344e46" stroke-width="2"/>
-      <path d="M258 59v18h14v-8h23v10h-31v-13h-12V59z" fill="#536f64" stroke="#344e46" stroke-width="2" stroke-linejoin="round"/>
+      <g class="${showFilter ? "" : "equipment-hidden"}" aria-hidden="true">
+        <rect x="251" y="42" width="43" height="23" rx="4" fill="#536f64" stroke="#344e46" stroke-width="2"/>
+        <path d="M258 59v18h14v-8h23v10h-31v-13h-12V59z" fill="#536f64" stroke="#344e46" stroke-width="2" stroke-linejoin="round"/>
+      </g>
       <g class="tank-interior">
-      <path class="filter-spray" d="M293 79q20 3 34 14t18 8"/>
-      <circle cx="304" cy="84" r="1.7" fill="#effff7"/><circle cx="315" cy="90" r="1.5" fill="#effff7"/><circle cx="326" cy="98" r="1.8" fill="#effff7"/>
+      <g class="${showFilter ? "" : "equipment-hidden"}" aria-hidden="true">
+        <path class="filter-spray" d="M293 79q20 3 34 14t18 8"/>
+        <circle cx="304" cy="84" r="1.7" fill="#effff7"/><circle cx="315" cy="90" r="1.5" fill="#effff7"/><circle cx="326" cy="98" r="1.8" fill="#effff7"/>
+      </g>
       <path class="waterline" d="M249 104q39-5 78 0t78 0t78 0t78 0t79 0"/>
       <path class="glass-glint" d="M255 83v199"/>
       <path d="M635 82v222" stroke="url(#glass)" stroke-width="22"/>
@@ -277,6 +285,7 @@ export class PlantedAquariumCard extends LitElement {
           <circle class="fish-eye" cx="10" cy="-2" r="1.5"/>
         </g></g>
       </g>
+      <g class="${showCo2 ? "" : "equipment-hidden"}" aria-hidden="true">
       <path class="hose" d="M149 135h33q12 0 12 13v13q0 11 12 11h34q14 0 14 14v20q0 12 12 12h26q13 0 13 14v64q0 12 12 12h280q12 0 12-12v-67"/>
       <path class="hose-highlight" d="M151 137h29q11 0 11 12v13q0 13 14 13h34q12 0 12 15v20q0 14 14 14h25q12 0 12 12v62q0 12 12 12h278q10 0 10-10v-66"/>
       <circle cx="630" cy="232" r="6" fill="#d9e3d6" stroke="#5a7668" stroke-width="2"/>
@@ -285,6 +294,7 @@ export class PlantedAquariumCard extends LitElement {
       <circle class="bubble" cx="604" cy="211" r="3"/><circle class="bubble" cx="590" cy="199" r="4"/><circle class="bubble" cx="610" cy="185" r="2.5"/>
       <circle class="bubble" cx="595" cy="169" r="3"/><circle class="bubble" cx="607" cy="153" r="2.5"/>
       </g>
+      </g>
       <path d="M240 339h407" stroke="#66786d" stroke-width="4" stroke-linecap="round"/>
       <path d="M249 344v9m389-9v9" stroke="#66786d" stroke-width="4" stroke-linecap="round"/>
     </svg>`;
@@ -292,15 +302,17 @@ export class PlantedAquariumCard extends LitElement {
 
   render() {
     if (!this.config || !this.hass) return nothing;
-    const lightOn = this.entity("light")?.state === "on";
+    const lightOn = !this.config.entities?.light || this.entity("light")?.state === "on";
     const filterOn = this.entity("filter")?.state === "on";
     const co2On = this.entity("co2")?.state === "on";
+    const showFilter = Boolean(this.config.entities?.filter);
+    const showCo2 = Boolean(this.config.entities?.co2);
     const assigned = Object.values(this.config.entities ?? {}).filter(Boolean).length;
     const controlsPosition = this.config.controls_position === "right" ? "right" : "bottom";
     return html`<ha-card>
       ${this.config.show_title !== false ? html`<header class="header"><h2>${this.config.name?.trim() || "Planted aquarium"}</h2><span class="subtitle">${assigned}/3 systems connected</span></header>` : nothing}
       <div class="content controls-${controlsPosition}">
-        <div class="scene">${this.renderScene(lightOn, filterOn, co2On)}</div>
+        <div class="scene">${this.renderScene(lightOn, filterOn, co2On, showFilter, showCo2)}</div>
         <div class="controls">${(["light", "filter", "co2"] as AquariumControl[]).map((control) => this.renderSwitch(control))}
           ${assigned === 0 ? html`<p class="missing">Choose your switch entities in the card editor.</p>` : nothing}
         </div>
