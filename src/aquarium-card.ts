@@ -1,14 +1,58 @@
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, css, html, nothing, svg } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 
 type AquariumControl = "light" | "filter" | "co2";
+type TankShape = "square" | "rectangle" | "bowl";
+type SubstrateType = "sand" | "gravel";
+type AquariumVisibilityOption = "show_fish" | "show_plants" | "show_substrate" | "show_sand" | "show_gravel" | "show_shrimp" | "show_betta";
+type AquariumColorOption = "sand_color" | "gravel_color" | "betta_color";
+type AquariumCountOption = "fish_count" | "shrimp_count";
 
 interface AquariumCardConfig {
   type?: string;
   name?: string;
   show_title?: boolean;
   controls_position?: "bottom" | "right";
+  show_fish?: boolean;
+  fish_count?: number;
+  show_plants?: boolean;
+  show_substrate?: boolean;
+  show_sand?: boolean;
+  show_gravel?: boolean;
+  sand_color?: string;
+  gravel_color?: string;
+  substrate_type?: SubstrateType;
+  substrate_color?: string;
+  show_shrimp?: boolean;
+  shrimp_count?: number;
+  show_betta?: boolean;
+  betta_color?: string;
+  tank_shape?: TankShape;
   entities?: Partial<Record<AquariumControl, string>>;
+}
+
+interface AquariumSceneOptions {
+  lightOn: boolean;
+  filterOn: boolean;
+  co2On: boolean;
+  showFilter: boolean;
+  showCo2: boolean;
+  showFish: boolean;
+  showPlants: boolean;
+  showShrimp: boolean;
+  showSand: boolean;
+  showGravel: boolean;
+  sandColor: string;
+  gravelColor: string;
+  fishCount: number;
+  fishColors: string[];
+  shrimpCount: number;
+  shrimpColors: string[];
+  showBetta: boolean;
+  bettaColor: string;
+  tankShape: TankShape;
+  substrateType: SubstrateType;
+  substrateColor: string;
 }
 
 interface HassEntity {
@@ -33,10 +77,19 @@ const CONTROL_LABELS: Record<AquariumControl, string> = {
   co2: "CO₂",
 };
 
+const FISH_COLORS = ["#e6a354", "#65b9a2", "#e17f5f", "#d8c65c", "#8a9bda", "#ef91a8"];
+const SHRIMP_COLORS = ["#d84e4e", "#ed7a42", "#d84e83", "#bb5540"];
+
+function boundedCount(value: number | undefined, fallback: number, maximum: number): number {
+  return Number.isFinite(value) ? Math.min(maximum, Math.max(1, Math.floor(value as number))) : fallback;
+}
+
 @customElement("planted-aquarium-card")
 export class PlantedAquariumCard extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
   @state() private config?: AquariumCardConfig;
+  private fishColors: string[] = [];
+  private shrimpColors: string[] = [];
 
   static getStubConfig(): AquariumCardConfig {
     return { name: "Planted aquarium", show_title: true, entities: {} };
@@ -88,8 +141,8 @@ export class PlantedAquariumCard extends LitElement {
     .light-off .water, .light-off .tank-interior { filter: brightness(.38) saturate(.8); }
     .waterline { fill: none; stroke: #f0fff2; stroke-width: 2; opacity: .75; }
     .glass-glint { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; opacity: .52; }
-    .substrate { fill: var(--sand); }
-    .substrate-shadow { fill: #a68d62; opacity: .38; }
+    .substrate-shadow { opacity: .38; }
+    .gravel { stroke: #645646; stroke-width: 1.2; }
     .plant-back { fill: var(--leaf); stroke: #285d43; stroke-width: 1.4; }
     .plant-mid { fill: var(--leaf-light); stroke: #477a50; stroke-width: 1.3; }
     .plant-vein { fill: none; stroke: #bad17b; stroke-width: 1.3; opacity: .82; }
@@ -119,6 +172,10 @@ export class PlantedAquariumCard extends LitElement {
     .fish-fin-two { fill: #c9a65a; stroke: #416d68; }
     .fish-stripe { fill: none; stroke: #fff0c8; stroke-width: 2; opacity: .8; }
     .fish-eye { fill: #182b28; stroke: #fff; stroke-width: 1; }
+    .shrimp-motion { transform-box: fill-box; transform-origin: center; animation: shrimp-walk 4s ease-in-out infinite; }
+    .shrimp { fill: #d84e4e; stroke: #7d3434; stroke-width: 1.5; }
+    .shrimp-leg { fill: none; stroke: #7d3434; stroke-width: 1.5; stroke-linecap: round; animation: shrimp-legs .45s ease-in-out infinite alternate; }
+    .shrimp-antenna { fill: none; stroke: #7d3434; stroke-width: 1; stroke-linecap: round; }
     .filter-spray { fill: none; stroke: #d4fff0; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 2 7; animation: flow 1.2s linear infinite; }
     .filter-off .filter-spray { opacity: .15; animation: none; }
     .co2-off .bubble { opacity: .15; animation-play-state: paused; }
@@ -152,6 +209,8 @@ export class PlantedAquariumCard extends LitElement {
       100% { transform: translateX(-22px) scaleX(1); }
     }
     @keyframes tail-wag { to { transform: rotate(12deg); } }
+    @keyframes shrimp-walk { 0%, 100% { transform: translateX(-18px) translateY(1px); } 50% { transform: translateX(18px) translateY(-2px); } }
+    @keyframes shrimp-legs { to { transform: translateY(2px); } }
     @container (max-width: 440px) {
       .header { padding: 16px 16px 2px; }
       .scene { padding-inline: 5px; }
@@ -171,6 +230,12 @@ export class PlantedAquariumCard extends LitElement {
   setConfig(config: AquariumCardConfig): void {
     if (!config || typeof config !== "object") throw new Error("Invalid aquarium card configuration");
     this.config = config;
+    this.fishColors = this.randomColors(boundedCount(config.fish_count, 2, 4), FISH_COLORS);
+    this.shrimpColors = this.randomColors(boundedCount(config.shrimp_count, 1, 2), SHRIMP_COLORS);
+  }
+
+  private randomColors(count: number, palette: string[]): string[] {
+    return Array.from({ length: count }, () => palette[Math.floor(Math.random() * palette.length)] ?? palette[0]);
   }
 
   getCardSize(): number { return this.config?.controls_position === "right" ? 3 : 4; }
@@ -213,13 +278,74 @@ export class PlantedAquariumCard extends LitElement {
     </div>`;
   }
 
-  private renderScene(lightOn: boolean, filterOn: boolean, co2On: boolean, showFilter: boolean, showCo2: boolean) {
+  private renderScene(options: AquariumSceneOptions) {
+    const {
+      lightOn, filterOn, co2On, showFilter, showCo2, showFish, showPlants,
+      showShrimp, tankShape, substrateType, substrateColor,
+      showSand, showGravel, sandColor, gravelColor, fishCount, fishColors,
+      shrimpCount, shrimpColors, showBetta, bettaColor,
+    } = options;
+    const tankOutline = tankShape === "bowl"
+      ? "M300 61h287l-8 124q-6 112-66 155H374q-60-43-66-155z"
+      : tankShape === "square" ? "M304 61h279v279H304z" : "M240 61h407v279H240z";
+    const waterShape = tankShape === "bowl"
+      ? "M307 68h273l-7 113q-6 106-63 152H377q-57-46-63-152z"
+      : tankShape === "square" ? "M310 68h267v265H310z" : "M247 68h393v265H247z";
+    const clipShape = tankShape === "bowl"
+      ? "M307 68h273l-7 113q-6 106-63 152H377q-57-46-63-152z"
+      : tankShape === "square" ? "M310 68h267v265H310z" : "M247 68h393v265H247z";
+    const safeColor = (color: string, fallback: string) => /^#[\da-f]{6}$/i.test(color) ? color : fallback;
+    const safeSandColor = safeColor(sandColor || substrateColor, "#d3bb88");
+    const safeGravelColor = safeColor(gravelColor || substrateColor, "#867761");
+    const safeBettaColor = safeColor(bettaColor, "#d24f62");
+    const fishPositions = [{ x: 405, y: 180 }, { x: 520, y: 224 }, { x: 355, y: 238 }, { x: 500, y: 143 }];
+    const fishMarkup = Array.from({ length: showFish ? fishCount : 0 }, (_, fishIndex) => {
+      const position = fishPositions[fishIndex] ?? fishPositions[0];
+      const fishColor = fishColors[fishIndex] ?? FISH_COLORS[fishIndex % FISH_COLORS.length];
+      const fishScale = fishIndex === 3 ? 0.78 : fishIndex === 2 ? 0.9 : 1;
+      return svg`<g transform="translate(${position.x} ${position.y}) scale(${fishScale})">
+        <g class="fish" style="animation-delay:${fishIndex * -3.2}s; animation-duration:${11 + fishIndex}s">
+          <path d="M-15 0l-14-10v20z" fill="${fishColor}" stroke="#765538" stroke-width="1.3"/>
+          <ellipse cx="0" cy="0" rx="19" ry="10" fill="${fishColor}" stroke="#765538" stroke-width="1.5"/>
+          <path d="M-5-8q3-10 13-9l3 11zM-3 7q4 9 12 7l-4-10z" fill="${fishColor}" stroke="#765538" stroke-width="1"/>
+          <path d="M2-8q-5 8 0 16" fill="none" stroke="#fff0c8" stroke-width="2" opacity=".8"/>
+          <circle cx="12" cy="-2" r="1.8" fill="#182b28" stroke="#fff" stroke-width="1"/>
+        </g>
+      </g>`;
+    });
+    const shrimpPositions = [{ x: 410, y: 280 }, { x: 500, y: 294 }];
+    const shrimpMarkup = Array.from({ length: showShrimp ? shrimpCount : 0 }, (_, shrimpIndex) => {
+      const position = shrimpPositions[shrimpIndex] ?? shrimpPositions[0];
+      const shrimpColor = shrimpColors[shrimpIndex] ?? SHRIMP_COLORS[shrimpIndex % SHRIMP_COLORS.length];
+      return svg`<g transform="translate(${position.x} ${position.y})">
+        <g class="shrimp-motion" style="animation-delay:${shrimpIndex * -1.7}s">
+          <path d="M-18 1l-11-8 3 12 9 4z" fill="${shrimpColor}" stroke="#7d3434" stroke-width="1.5"/>
+          <path d="M-17 0q1-10 11-13l13 1q8 2 11 10l9 3-8 7q-8 7-22 4l-10-4z" fill="${shrimpColor}" stroke="#7d3434" stroke-width="1.5"/>
+          <path d="M-8-11q5 7 2 17m7-17q5 7 2 17m7-13q4 6 1 12" fill="none" stroke="#ffd4b8" stroke-width="1.5" opacity=".8"/>
+          <path d="M-11 7l-7 7m2-8-8 5m18 0-3 8m8-8v8m5-9 4 7m1-10 8 5" fill="none" stroke="#7d3434" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M9-10q12-14 20-13M10-9q13-8 23-8" fill="none" stroke="#7d3434" stroke-width="1" stroke-linecap="round"/>
+          <circle cx="8" cy="-10" r="1.7" fill="#241e1b"/>
+        </g>
+      </g>`;
+    });
+    const filterTransform = tankShape === "square" ? "translate(64 0)" : "";
+    const diffuserTransform = tankShape === "square" ? "translate(-58 0)" : tankShape === "bowl" ? "translate(-150 20)" : "";
+    const glassGlint = tankShape === "square" ? "M315 83v199" : tankShape === "bowl" ? "M318 83q4 125 50 190" : "M255 83v199";
+    const glassRight = tankShape === "square" ? "M572 82v222" : tankShape === "bowl" ? "M570 82q-4 125-50 222" : "M635 82v222";
+    const standX = tankShape === "square" ? 304 : tankShape === "bowl" ? 348 : 240;
+    const standWidth = tankShape === "square" ? 279 : tankShape === "bowl" ? 191 : 407;
+    const hosePath = tankShape === "rectangle"
+      ? "M149 135h33q12 0 12 13v13q0 11 12 11h34q14 0 14 14v20q0 12 12 12h26q13 0 13 14v64q0 12 12 12h280q12 0 12-12v-67"
+      : `M149 135h33q12 0 12 13v13q0 11 12 11h34q14 0 14 14v20q0 12 12 12h26q13 0 13 14v64q0 12 12 12h${tankShape === "square" ? 222 : 130}q12 0 12-12v-67`;
+    const hoseHighlight = tankShape === "rectangle"
+      ? "M151 137h29q11 0 11 12v13q0 13 14 13h34q12 0 12 15v20q0 14 14 14h25q12 0 12 12v62q0 12 12 12h278q10 0 10-10v-66"
+      : `M151 137h29q11 0 11 12v13q0 13 14 13h34q12 0 12 15v20q0 14 14 14h25q12 0 12 12v62q0 12 12 12h${tankShape === "square" ? 220 : 128}q10 0 10-10v-66`;
     return html`<svg class="${lightOn ? "" : "light-off"} ${filterOn ? "" : "filter-off"} ${co2On ? "" : "co2-off"}"
-      viewBox="0 0 760 390" role="img" aria-label="Planted aquarium with two fish, ${showFilter ? "a filter, " : ""}${showCo2 ? "CO₂ equipment, " : ""}plants, and stones">
+      viewBox="0 0 760 390" role="img" aria-label="${tankShape} aquarium">
       <defs>
         <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--water-top)"/><stop offset="1" stop-color="var(--water-bottom)"/></linearGradient>
         <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#fff" stop-opacity=".5"/><stop offset=".12" stop-color="#fff" stop-opacity=".08"/><stop offset=".88" stop-color="#fff" stop-opacity=".02"/><stop offset="1" stop-color="#fff" stop-opacity=".3"/></linearGradient>
-        <clipPath id="tank-interior-clip"><rect x="247" y="68" width="393" height="265" rx="5"/></clipPath>
+        <clipPath id="tank-interior-clip"><path d="${clipShape}"/></clipPath>
       </defs>
       <ellipse cx="405" cy="354" rx="312" ry="19" fill="#273f37" opacity=".13"/>
       <g class="${showCo2 ? "" : "equipment-hidden"}" aria-hidden="true">
@@ -236,22 +362,56 @@ export class PlantedAquariumCard extends LitElement {
         <text x="109" y="236" fill="#d5e18a" font-size="9" font-family="sans-serif" text-anchor="middle" letter-spacing="1">PAINTBALL</text>
         <text x="109" y="248" fill="#f2f0dd" font-size="8" font-family="sans-serif" text-anchor="middle">CO₂ SYSTEM</text>
       </g>
-      <rect x="240" y="61" width="407" height="279" rx="9" class="tank-outline"/>
-      <rect x="247" y="68" width="393" height="265" rx="5" class="water"/>
-      <g class="${showFilter ? "" : "equipment-hidden"}" aria-hidden="true">
+      <path d="${tankOutline}" class="tank-outline"/>
+      <path d="${waterShape}" class="water"/>
+      <g aria-hidden="true">
+        <g class="${tankShape === "bowl" ? "equipment-hidden" : ""}">
+          <rect x="350" y="50" width="187" height="9" rx="4" fill="#344e46"/>
+          <rect x="356" y="47" width="175" height="5" rx="2.5" fill="#d9ec9b" opacity=".9"/>
+          <path class="${lightOn ? "" : "equipment-hidden"}" d="M356 57h175v5H356z" fill="#fff2b0" opacity=".55"/>
+        </g>
+        <g class="${tankShape === "bowl" ? "" : "equipment-hidden"}">
+          <path d="M343 59v-8q0-8 9-8h182q9 0 9 8v8" fill="none" stroke="#344e46" stroke-width="6" stroke-linecap="round"/>
+          <path class="${lightOn ? "" : "equipment-hidden"}" d="M351 57h184" stroke="#fff2b0" stroke-width="5" opacity=".65"/>
+        </g>
+      </g>
+      <g class="${showFilter && tankShape !== "bowl" ? "" : "equipment-hidden"}" transform="${filterTransform}" aria-hidden="true">
         <rect x="251" y="42" width="43" height="23" rx="4" fill="#536f64" stroke="#344e46" stroke-width="2"/>
         <path d="M258 59v18h14v-8h23v10h-31v-13h-12V59z" fill="#536f64" stroke="#344e46" stroke-width="2" stroke-linejoin="round"/>
       </g>
-      <g class="tank-interior">
-      <g class="${showFilter ? "" : "equipment-hidden"}" aria-hidden="true">
+      <g class="tank-interior" clip-path="url(#tank-interior-clip)">
+      <g class="${showFilter && tankShape !== "bowl" ? "" : "equipment-hidden"}" transform="${filterTransform}" aria-hidden="true">
         <path class="filter-spray" d="M293 79q20 3 34 14t18 8"/>
         <circle cx="304" cy="84" r="1.7" fill="#effff7"/><circle cx="315" cy="90" r="1.5" fill="#effff7"/><circle cx="326" cy="98" r="1.8" fill="#effff7"/>
       </g>
+      <g class="${showFilter && tankShape === "bowl" ? "" : "equipment-hidden"}" aria-hidden="true">
+        <rect x="345" y="139" width="22" height="142" rx="9" fill="#536f64" stroke="#344e46" stroke-width="2"/>
+        <path d="M349 151v112m14-112v112" stroke="#91aa91" stroke-width="2" stroke-dasharray="3 5"/>
+        <path class="filter-spray" d="M356 139q9-8 18 0"/>
+        <rect x="338" y="273" width="36" height="13" rx="5" fill="#344e46"/>
+      </g>
       <path class="waterline" d="M249 104q39-5 78 0t78 0t78 0t78 0t79 0"/>
-      <path class="glass-glint" d="M255 83v199"/>
-      <path d="M635 82v222" stroke="url(#glass)" stroke-width="22"/>
-      <path class="substrate" d="M248 300q45-13 94 0t96-1t92 2t110-4v37H248z"/>
-      <path class="substrate-shadow" d="M248 321q73-10 143 1t127 0t122-7v18H248z"/>
+      <path class="glass-glint" d="${glassGlint}"/>
+      <path d="${glassRight}" stroke="url(#glass)" stroke-width="22"/>
+      <g class="${showSand ? "" : "equipment-hidden"}" aria-hidden="true">
+        <path class="substrate" fill="${safeSandColor}" d="M248 300q45-13 94 0t96-1t92 2t110-4v37H248z"/>
+        <path class="substrate-shadow" fill="${safeSandColor}" d="M248 321q73-10 143 1t127 0t122-7v18H248z"/>
+      </g>
+      <g class="${showGravel ? "" : "equipment-hidden"}" aria-hidden="true">
+        <path d="M248 300q45-13 94 0t96-1t92 2t110-4v37H248z" fill="${safeGravelColor}" opacity=".55"/>
+        <g>
+          <ellipse class="gravel" cx="269" cy="315" rx="5" ry="3" fill="${safeGravelColor}"/><ellipse class="gravel" cx="284" cy="320" rx="7" ry="4" fill="${safeGravelColor}"/>
+          <ellipse class="gravel" cx="301" cy="314" rx="5" ry="3" fill="${safeGravelColor}"/><ellipse class="gravel" cx="320" cy="321" rx="7" ry="4" fill="${safeGravelColor}"/>
+          <ellipse class="gravel" cx="340" cy="315" rx="6" ry="3" fill="${safeGravelColor}"/><ellipse class="gravel" cx="359" cy="321" rx="5" ry="3" fill="${safeGravelColor}"/>
+          <ellipse class="gravel" cx="380" cy="315" rx="7" ry="4" fill="${safeGravelColor}"/><ellipse class="gravel" cx="401" cy="322" rx="6" ry="3" fill="${safeGravelColor}"/>
+          <ellipse class="gravel" cx="422" cy="316" rx="5" ry="3" fill="${safeGravelColor}"/><ellipse class="gravel" cx="442" cy="322" rx="7" ry="4" fill="${safeGravelColor}"/>
+          <ellipse class="gravel" cx="463" cy="315" rx="6" ry="3" fill="${safeGravelColor}"/><ellipse class="gravel" cx="483" cy="321" rx="5" ry="3" fill="${safeGravelColor}"/>
+          <ellipse class="gravel" cx="504" cy="315" rx="7" ry="4" fill="${safeGravelColor}"/><ellipse class="gravel" cx="526" cy="321" rx="5" ry="3" fill="${safeGravelColor}"/>
+          <ellipse class="gravel" cx="548" cy="315" rx="7" ry="4" fill="${safeGravelColor}"/><ellipse class="gravel" cx="570" cy="321" rx="5" ry="3" fill="${safeGravelColor}"/>
+          <ellipse class="gravel" cx="591" cy="315" rx="6" ry="3" fill="${safeGravelColor}"/><ellipse class="gravel" cx="612" cy="321" rx="7" ry="4" fill="${safeGravelColor}"/>
+        </g>
+      </g>
+      <g class="${showPlants ? "" : "equipment-hidden"}" aria-hidden="true">
       <g aria-hidden="true">
         <path class="stem" d="M340 302q-7-104-1-177m0 176q31-105 49-164m-48 162q-34-97-55-148m192 150q-6-114 9-185m-11 184q34-99 54-147m-52 146q-42-85-59-131m153 132q-9-98 17-153m-17 153q28-78 50-111"/>
         <path class="plant-back" d="M340 146q-26-26-17-55 23 12 19 43 2-36 24-51 9 30-23 60m45 17q-7-38 17-55 8 28-14 56 24-35 47-31-7 32-48 43m-120-39q-5-35-32-43-5 29 28 48-31-23-50-14 11 27 55 31m155-62q-4-36 21-53 12 29-19 55 26-28 48-19-11 28-49 39m108 65q3-36 30-45 3 30-27 50 31-24 50-13-14 29-54 31m54 31q2-36 25-46 6 29-22 52 28-26 48-18-11 29-51 36"/>
@@ -269,34 +429,36 @@ export class PlantedAquariumCard extends LitElement {
         <path class="rock" d="M574 310q5-24 25-29 21 5 25 29l-7 7h-37z"/>
         <path class="rock-highlight" d="M584 300q7-14 17-14 12 4 16 13-16-5-33 1"/>
       </g>
-      <g class="fish-school" aria-hidden="true">
-        <g transform="translate(420 185)"><g class="fish fish-one">
-          <path class="fish-tail" d="M-16 0l-13-10v20z"/>
-          <ellipse class="fish-body" cx="0" cy="0" rx="19" ry="10"/>
-          <path class="fish-fin" d="M-5-8q3-10 13-9l3 11zM-3 7q4 9 12 7l-4-10z"/>
-          <path class="fish-stripe" d="M2-8q-5 8 0 16"/>
-          <circle class="fish-eye" cx="12" cy="-2" r="1.8"/>
-        </g></g>
-        <g transform="translate(526 224)"><g class="fish fish-two">
-          <path class="fish-tail fish-tail-two" d="M-14 0l-11-8v16z"/>
-          <ellipse class="fish-body fish-body-two" cx="0" cy="0" rx="16" ry="8"/>
-          <path class="fish-fin fish-fin-two" d="M-4-6q3-8 11-8l2 9zM-2 6q4 7 10 5l-3-8z"/>
-          <path class="fish-stripe" d="M2-6q-4 6 0 12"/>
-          <circle class="fish-eye" cx="10" cy="-2" r="1.5"/>
-        </g></g>
+      </g>
+      <g clip-path="url(#tank-interior-clip)" aria-hidden="true">${shrimpMarkup}</g>
+      <g class="${showFish ? "fish-school" : "equipment-hidden"}" aria-hidden="true">${fishMarkup}</g>
+      <g class="${showBetta ? "fish-school" : "equipment-hidden"}" aria-hidden="true">
+        <g transform="translate(462 263)">
+          <g class="fish betta-fish">
+            <path d="M-20 0q-20-24-34-4 10 18 34 8z" fill="${safeBettaColor}" stroke="#60404a" stroke-width="2"/>
+            <path d="M-16 0q4-17 26-15 17 1 22 15-7 15-27 15Q-12 14-16 0z" fill="${safeBettaColor}" stroke="#60404a" stroke-width="2"/>
+            <path d="M-8-12q5-17 21-16 8 11 6 17m-23 22q10 16 24 11l-5-15" fill="${safeBettaColor}" stroke="#60404a" stroke-width="1.5"/>
+            <path d="M-7-7q-5 7 0 14" fill="none" stroke="#fff0c8" stroke-width="2" opacity=".8"/>
+            <circle cx="20" cy="-3" r="2" fill="#182b28" stroke="#fff" stroke-width="1"/>
+          </g>
+        </g>
+      </g>
       </g>
       <g class="${showCo2 ? "" : "equipment-hidden"}" aria-hidden="true">
-      <path class="hose" d="M149 135h33q12 0 12 13v13q0 11 12 11h34q14 0 14 14v20q0 12 12 12h26q13 0 13 14v64q0 12 12 12h280q12 0 12-12v-67"/>
-      <path class="hose-highlight" d="M151 137h29q11 0 11 12v13q0 13 14 13h34q12 0 12 15v20q0 14 14 14h25q12 0 12 12v62q0 12 12 12h278q10 0 10-10v-66"/>
-      <circle cx="630" cy="232" r="6" fill="#d9e3d6" stroke="#5a7668" stroke-width="2"/>
-      <path class="diffuser" d="M602 226v20q0 5 5 5h5q5 0 5-5v-20"/>
-      <rect class="diffuser-stone" x="599" y="220" width="23" height="10" rx="5"/>
-      <circle class="bubble" cx="604" cy="211" r="3"/><circle class="bubble" cx="590" cy="199" r="4"/><circle class="bubble" cx="610" cy="185" r="2.5"/>
-      <circle class="bubble" cx="595" cy="169" r="3"/><circle class="bubble" cx="607" cy="153" r="2.5"/>
+        <path class="hose" d="${hosePath}"/>
+        <path class="hose-highlight" d="${hoseHighlight}"/>
+      </g>
+      <g class="${showCo2 ? "" : "equipment-hidden"}" clip-path="url(#tank-interior-clip)" aria-hidden="true">
+      <g transform="${diffuserTransform}">
+        <circle cx="630" cy="232" r="6" fill="#d9e3d6" stroke="#5a7668" stroke-width="2"/>
+        <path class="diffuser" d="M602 226v20q0 5 5 5h5q5 0 5-5v-20"/>
+        <rect class="diffuser-stone" x="599" y="220" width="23" height="10" rx="5"/>
+        <circle class="bubble" cx="604" cy="211" r="3"/><circle class="bubble" cx="590" cy="199" r="4"/><circle class="bubble" cx="610" cy="185" r="2.5"/>
+        <circle class="bubble" cx="595" cy="169" r="3"/><circle class="bubble" cx="607" cy="153" r="2.5"/>
       </g>
       </g>
-      <path d="M240 339h407" stroke="#66786d" stroke-width="4" stroke-linecap="round"/>
-      <path d="M249 344v9m389-9v9" stroke="#66786d" stroke-width="4" stroke-linecap="round"/>
+      <path d="M${standX} 339h${standWidth}" stroke="#66786d" stroke-width="4" stroke-linecap="round"/>
+      <path d="M${standX + 9} 344v9m${standWidth - 18} 0v-9" stroke="#66786d" stroke-width="4" stroke-linecap="round"/>
     </svg>`;
   }
 
@@ -307,12 +469,44 @@ export class PlantedAquariumCard extends LitElement {
     const co2On = this.entity("co2")?.state === "on";
     const showFilter = Boolean(this.config.entities?.filter);
     const showCo2 = Boolean(this.config.entities?.co2);
+    const tankShape = this.config.tank_shape ?? "rectangle";
+    const substrateType = this.config.substrate_type ?? "sand";
+    const substrateColor = this.config.substrate_color ?? "#d3bb88";
+    const showSand = this.config.show_sand ?? this.config.show_substrate !== false;
+    const showGravel = this.config.show_gravel ?? (this.config.show_substrate !== false && substrateType === "gravel");
+    const sandColor = this.config.sand_color ?? substrateColor;
+    const gravelColor = this.config.gravel_color ?? (substrateType === "gravel" ? substrateColor : "#867761");
+    const fishCount = boundedCount(this.config.fish_count, 2, 4);
+    const shrimpCount = boundedCount(this.config.shrimp_count, 1, 2);
     const assigned = Object.values(this.config.entities ?? {}).filter(Boolean).length;
     const controlsPosition = this.config.controls_position === "right" ? "right" : "bottom";
+    const sceneOptions: AquariumSceneOptions = {
+      lightOn,
+      filterOn,
+      co2On,
+      showFilter,
+      showCo2,
+      showFish: this.config.show_fish !== false,
+      showPlants: this.config.show_plants !== false,
+      showShrimp: this.config.show_shrimp === true,
+      showSand,
+      showGravel,
+      sandColor,
+      gravelColor,
+      fishCount,
+      fishColors: this.fishColors,
+      shrimpCount,
+      shrimpColors: this.shrimpColors,
+      showBetta: this.config.show_betta === true,
+      bettaColor: this.config.betta_color ?? "#d24f62",
+      tankShape,
+      substrateType,
+      substrateColor,
+    };
     return html`<ha-card>
       ${this.config.show_title !== false ? html`<header class="header"><h2>${this.config.name?.trim() || "Planted aquarium"}</h2><span class="subtitle">${assigned}/3 systems connected</span></header>` : nothing}
       <div class="content controls-${controlsPosition}">
-        <div class="scene">${this.renderScene(lightOn, filterOn, co2On, showFilter, showCo2)}</div>
+        <div class="scene">${this.renderScene(sceneOptions)}</div>
         <div class="controls">${(["light", "filter", "co2"] as AquariumControl[]).map((control) => this.renderSwitch(control))}
           ${assigned === 0 ? html`<p class="missing">Choose your switch entities in the card editor.</p>` : nothing}
         </div>
@@ -328,10 +522,15 @@ class PlantedAquariumCardEditor extends LitElement {
 
   static styles = css`
     :host { display: block; color: var(--primary-text-color); }
-    .editor { display: grid; gap: 14px; }
+    .editor { display: grid; gap: 12px; }
+    .section { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--divider-color); border-radius: 8px; }
+    .section legend { padding: 0 6px; color: var(--primary-text-color); font-size: .92rem; font-weight: 650; }
     .field { display: grid; gap: 6px; }
+    .number-field { display: grid; grid-template-columns: minmax(0, 1fr) 84px; align-items: center; gap: 10px; }
     label { color: var(--primary-text-color); font-size: .88rem; font-weight: 550; }
     input, select { box-sizing: border-box; width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--divider-color); border-radius: 6px; background: var(--secondary-background-color); color: var(--primary-text-color); font: inherit; }
+    .color-input { width: 56px; min-height: 40px; padding: 4px; }
+    .number-input { width: 84px; }
     .checkbox-field { display: flex; align-items: center; gap: 9px; }
     .checkbox-field input { width: 18px; min-height: 18px; height: 18px; margin: 0; accent-color: var(--primary-color); }
     .checkbox-field { min-height: 40px; }
@@ -367,21 +566,77 @@ class PlantedAquariumCardEditor extends LitElement {
     this.fireConfig({ ...this.config, entities: { ...this.config.entities, [control]: event.detail.value } });
   }
 
+  private updateVisibility(option: AquariumVisibilityOption, event: Event): void {
+    this.fireConfig({ ...this.config, [option]: (event.currentTarget as HTMLInputElement).checked });
+  }
+
+  private updateTankShape(event: Event): void {
+    this.fireConfig({ ...this.config, tank_shape: (event.currentTarget as HTMLSelectElement).value as TankShape });
+  }
+
+  private updateCount(option: AquariumCountOption, event: Event): void {
+    this.fireConfig({ ...this.config, [option]: Number((event.currentTarget as HTMLSelectElement).value) });
+  }
+
+  private updateColor(option: AquariumColorOption, event: Event): void {
+    this.fireConfig({ ...this.config, [option]: (event.currentTarget as HTMLInputElement).value });
+  }
+
   render() {
     return html`<div class="editor">
-      <div class="field"><label for="name">Card title</label><input id="name" .value=${this.config.name ?? "Planted aquarium"} @input=${this.updateName}></div>
-      <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_title !== false} @change=${this.updateShowTitle}>Show card title</label>
-      <div class="field"><label for="controls-position">Controls position</label>
-        <select id="controls-position" .value=${this.config.controls_position ?? "bottom"} @change=${this.updateControlsPosition}>
-          <option value="bottom">Bottom</option><option value="right">Right side</option>
-        </select>
-      </div>
-      ${(["light", "filter", "co2"] as AquariumControl[]).map((control) => html`
-        <div class="field"><label>${CONTROL_LABELS[control]} switch</label>
-          <ha-entity-picker .hass=${this.hass} .value=${this.config.entities?.[control] ?? ""}
-            .includeDomains=${["switch"]} allow-custom-entity
-            @value-changed=${(event: CustomEvent<{ value?: string }>) => this.updateEntity(control, event)}></ha-entity-picker>
-        </div>`)}
+      <fieldset class="section"><legend>Card</legend>
+        <div class="field"><label for="name">Card title</label><input id="name" .value=${this.config.name ?? "Planted aquarium"} @input=${this.updateName}></div>
+        <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_title !== false} @change=${this.updateShowTitle}>Show title</label>
+        <div class="field"><label for="controls-position">Controls position</label>
+          <select id="controls-position" .value=${this.config.controls_position ?? "bottom"} @change=${this.updateControlsPosition}>
+            <option value="bottom">Bottom</option><option value="right">Right side</option>
+          </select>
+        </div>
+      </fieldset>
+      <fieldset class="section"><legend>Tank</legend>
+        <div class="field"><label for="tank-shape">Shape</label>
+          <select id="tank-shape" .value=${this.config.tank_shape ?? "rectangle"} @change=${this.updateTankShape}>
+            <option value="square">Square</option><option value="rectangle">Rectangle</option><option value="bowl">Bowl</option>
+          </select>
+        </div>
+      </fieldset>
+      <fieldset class="section"><legend>Livestock</legend>
+        <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_fish !== false} @change=${(event: Event) => this.updateVisibility("show_fish", event)}>Show fish</label>
+        ${this.config.show_fish === false ? nothing : html`
+          <div class="number-field"><label for="fish-count">Number of fish</label>
+            <select id="fish-count" class="number-input" .value=${String(boundedCount(this.config.fish_count, 2, 4))} @change=${(event: Event) => this.updateCount("fish_count", event)}>
+              <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
+            </select>
+          </div>`}
+        <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_betta === true} @change=${(event: Event) => this.updateVisibility("show_betta", event)}>Show betta</label>
+        ${this.config.show_betta === true ? html`<div class="field"><label for="betta-color">Betta color</label>
+          <input id="betta-color" class="color-input" type="color" .value=${this.config.betta_color ?? "#d24f62"} @input=${(event: Event) => this.updateColor("betta_color", event)}></div>` : nothing}
+        <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_shrimp === true} @change=${(event: Event) => this.updateVisibility("show_shrimp", event)}>Show cherry shrimp</label>
+        ${this.config.show_shrimp === true ? html`<div class="number-field"><label for="shrimp-count">Number of shrimp</label>
+          <select id="shrimp-count" class="number-input" .value=${String(boundedCount(this.config.shrimp_count, 1, 2))} @change=${(event: Event) => this.updateCount("shrimp_count", event)}>
+            <option value="1">1</option><option value="2">2</option>
+          </select>
+        </div>` : nothing}
+      </fieldset>
+      <fieldset class="section"><legend>Aquascape</legend>
+        <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_plants !== false} @change=${(event: Event) => this.updateVisibility("show_plants", event)}>Plants and rocks</label>
+      </fieldset>
+      <fieldset class="section"><legend>Substrate</legend>
+        <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_sand ?? this.config.show_substrate !== false} @change=${(event: Event) => this.updateVisibility("show_sand", event)}>Sand</label>
+        ${this.config.show_sand ?? this.config.show_substrate !== false ? html`<div class="field"><label for="sand-color">Sand color</label>
+          <input id="sand-color" class="color-input" type="color" .value=${this.config.sand_color ?? this.config.substrate_color ?? "#d3bb88"} @input=${(event: Event) => this.updateColor("sand_color", event)}></div>` : nothing}
+        <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_gravel ?? (this.config.show_substrate !== false && this.config.substrate_type === "gravel")} @change=${(event: Event) => this.updateVisibility("show_gravel", event)}>Gravel</label>
+        ${this.config.show_gravel ?? (this.config.show_substrate !== false && this.config.substrate_type === "gravel") ? html`<div class="field"><label for="gravel-color">Gravel color</label>
+          <input id="gravel-color" class="color-input" type="color" .value=${this.config.gravel_color ?? (this.config.substrate_type === "gravel" ? this.config.substrate_color : undefined) ?? "#867761"} @input=${(event: Event) => this.updateColor("gravel_color", event)}></div>` : nothing}
+      </fieldset>
+      <fieldset class="section"><legend>Switches</legend>
+        ${(["light", "filter", "co2"] as AquariumControl[]).map((control) => html`
+          <div class="field"><label>${CONTROL_LABELS[control]}</label>
+            <ha-entity-picker .hass=${this.hass} .value=${this.config.entities?.[control] ?? ""}
+              .includeDomains=${["switch"]} allow-custom-entity
+              @value-changed=${(event: CustomEvent<{ value?: string }>) => this.updateEntity(control, event)}></ha-entity-picker>
+          </div>`)}
+      </fieldset>
     </div>`;
   }
 }
