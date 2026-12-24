@@ -1618,6 +1618,24 @@ class PlantedAquariumCardEditor extends LitElement {
     this.fireConfig({ ...this.config, [option]: (event.currentTarget as HTMLInputElement).value });
   }
 
+  protected updated(): void {
+    const values: Record<string, string> = {
+      "substrate-type": resolveSubstrateType(this.config),
+      "rocks-stones": this.config.rocks_stones ?? "none",
+      driftwood: this.config.driftwood ?? "none",
+      "background-plants": this.config.background_plants ?? "none",
+      "midground-plants": this.config.midground_plants ?? "none",
+      "foreground-plants": this.config.foreground_plants ?? "none",
+      "carpet-plants": this.config.carpet_plants ?? "none",
+      "schooling-fish-count": String(boundedCount(this.config.schooling_fish_count, 5, 10)),
+      "gold-fish-count": String(boundedCount(this.config.gold_fish_count, 1, 5)),
+    };
+    for (const [id, value] of Object.entries(values)) {
+      const select = this.renderRoot.querySelector<HTMLSelectElement>(`#${id}`);
+      if (select) select.value = value;
+    }
+  }
+
   render() {
     return html`<div class="editor">
       <details class="section"><summary>Card</summary>
@@ -1638,7 +1656,7 @@ class PlantedAquariumCardEditor extends LitElement {
       </details>
       <details class="section"><summary>Substrate</summary>
         <div class="field"><label for="substrate-type">Substrate</label>
-          <select id="substrate-type" .value=${resolveSubstrateType(this.config)} @change=${this.updateSubstrateType}>
+          <select id="substrate-type" @change=${this.updateSubstrateType}>
             ${SUBSTRATE_OPTIONS.map(({ value, label }) => html`<option value=${value}>${label}</option>`)}
           </select>
         </div>
@@ -1647,34 +1665,34 @@ class PlantedAquariumCardEditor extends LitElement {
       </details>
       <details class="section"><summary>Hardscape</summary>
         <div class="field"><label for="rocks-stones">Rocks and Stones</label>
-          <select id="rocks-stones" .value=${this.config.rocks_stones ?? "none"} @change=${this.updateRockStyle}>
+          <select id="rocks-stones" @change=${this.updateRockStyle}>
             ${ROCK_STYLE_OPTIONS.map(({ value, label }) => html`<option value=${value}>${label}</option>`)}
           </select>
         </div>
         <div class="field"><label for="driftwood">Wood</label>
-          <select id="driftwood" .value=${this.config.driftwood ?? "none"} @change=${this.updateWoodStyle}>
+          <select id="driftwood" @change=${this.updateWoodStyle}>
             ${WOOD_STYLE_OPTIONS.map(({ value, label }) => html`<option value=${value}>${label}</option>`)}
           </select>
         </div>
       </details>
       <details class="section"><summary>Softscape</summary>
         <div class="field"><label for="background-plants">Background Plants</label>
-          <select id="background-plants" .value=${this.config.background_plants ?? "none"} @change=${(event: Event) => this.updatePlantStyle("background_plants", event)}>
+          <select id="background-plants" @change=${(event: Event) => this.updatePlantStyle("background_plants", event)}>
             ${BACKGROUND_PLANT_OPTIONS.map(({ value, label }) => html`<option value=${value}>${label}</option>`)}
           </select>
         </div>
         <div class="field"><label for="midground-plants">Midground Plants</label>
-          <select id="midground-plants" .value=${this.config.midground_plants ?? "none"} @change=${(event: Event) => this.updatePlantStyle("midground_plants", event)}>
+          <select id="midground-plants" @change=${(event: Event) => this.updatePlantStyle("midground_plants", event)}>
             ${MIDGROUND_PLANT_OPTIONS.map(({ value, label }) => html`<option value=${value}>${label}</option>`)}
           </select>
         </div>
         <div class="field"><label for="foreground-plants">Foreground Plants</label>
-          <select id="foreground-plants" .value=${this.config.foreground_plants ?? "none"} @change=${(event: Event) => this.updatePlantStyle("foreground_plants", event)}>
+          <select id="foreground-plants" @change=${(event: Event) => this.updatePlantStyle("foreground_plants", event)}>
             ${FOREGROUND_PLANT_OPTIONS.map(({ value, label }) => html`<option value=${value}>${label}</option>`)}
           </select>
         </div>
         <div class="field"><label for="carpet-plants">Carpet Plants</label>
-          <select id="carpet-plants" .value=${this.config.carpet_plants ?? "none"} @change=${(event: Event) => this.updatePlantStyle("carpet_plants", event)}>
+          <select id="carpet-plants" @change=${(event: Event) => this.updatePlantStyle("carpet_plants", event)}>
             ${CARPET_PLANT_OPTIONS.map(({ value, label }) => html`<option value=${value}>${label}</option>`)}
           </select>
         </div>
@@ -1683,14 +1701,14 @@ class PlantedAquariumCardEditor extends LitElement {
         <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_fish !== false} @change=${(event: Event) => this.updateVisibility("show_fish", event)}>Show fish</label>
         ${this.config.show_fish === false ? nothing : html`
           <div class="number-field"><label for="fish-count">Number of fish</label>
-            <select id="fish-count" class="number-input" .value=${String(boundedCount(this.config.fish_count, 2, 4))} @change=${(event: Event) => this.updateCount("fish_count", event)}>
+            <select id="fish-count" class="number-input" .value=${String(boundedCount(this.config.fish_count, 2, 5))} @change=${(event: Event) => this.updateCount("fish_count", event)}>
               <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
             </select>
           </div>`}
         <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_schooling_fish === true} @change=${(event: Event) => this.updateVisibility("show_schooling_fish", event)}>Show schooling fish</label>
         ${this.config.show_schooling_fish === true ? html`
           <div class="number-field"><label for="schooling-fish-count">Number of schooling fish</label>
-            <select id="schooling-fish-count" class="number-input" .value=${String(boundedCount(this.config.schooling_fish_count, 5, 10))} @change=${(event: Event) => this.updateCount("schooling_fish_count", event)}>
+            <select id="schooling-fish-count" class="number-input" @change=${(event: Event) => this.updateCount("schooling_fish_count", event)}>
               ${Array.from({ length: 10 }, (_, index) => html`<option value=${index + 1}>${index + 1}</option>`)}
             </select>
           </div>
@@ -1701,13 +1719,13 @@ class PlantedAquariumCardEditor extends LitElement {
           <input id="betta-color" class="color-input" type="color" .value=${this.config.betta_color ?? "#d24f62"} @input=${(event: Event) => this.updateColor("betta_color", event)}></div>` : nothing}
         <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_shrimp === true} @change=${(event: Event) => this.updateVisibility("show_shrimp", event)}>Show cherry shrimp</label>
         ${this.config.show_shrimp === true ? html`<div class="number-field"><label for="shrimp-count">Number of shrimp</label>
-          <select id="shrimp-count" class="number-input" .value=${String(boundedCount(this.config.shrimp_count, 1, 2))} @change=${(event: Event) => this.updateCount("shrimp_count", event)}>
+          <select id="shrimp-count" class="number-input" .value=${String(boundedCount(this.config.shrimp_count, 1, 3))} @change=${(event: Event) => this.updateCount("shrimp_count", event)}>
             <option value="1">1</option><option value="2">2</option><option value="3">3</option>
           </select>
         </div>` : nothing}
         <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_gold_fish === true} @change=${(event: Event) => this.updateVisibility("show_gold_fish", event)}>Show goldfish</label>
         ${this.config.show_gold_fish === true ? html`<div class="number-field"><label for="gold-fish-count">Number of goldfish</label>
-          <select id="gold-fish-count" class="number-input" .value=${String(boundedCount(this.config.gold_fish_count, 1, 5))} @change=${(event: Event) => this.updateCount("gold_fish_count", event)}>
+          <select id="gold-fish-count" class="number-input" @change=${(event: Event) => this.updateCount("gold_fish_count", event)}>
             ${Array.from({ length: 5 }, (_, index) => html`<option value=${index + 1}>${index + 1}</option>`)}
           </select>
         </div>` : nothing}
