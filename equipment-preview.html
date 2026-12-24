@@ -109,12 +109,17 @@
       const card = document.createElement("planted-aquarium-card");
       frame.append(card); figure.append(caption, frame); document.querySelector("#gallery").append(figure);
       card.hass = hass;
-      return { position, card };
+      return { position, card, figure };
     });
-    const updateGallery = () => cards.forEach(({ position, card }) => {
+    const updateGallery = () => {
+      const selectedStyle = EQUIPMENT_STYLES[typePicker.value].find(({ value }) => value === stylePicker.value);
+      const horizontalOnly = Boolean(selectedStyle?.top) || (typePicker.value === "filter" && stylePicker.value === "canister");
+      cards.forEach(({ position, card, figure }) => {
+      figure.hidden = horizontalOnly && !position.startsWith("middle_");
       card.hass = { ...hass };
       card.setConfig({ ...base, tank_shape: shapePicker.value, equipment: [{ type: typePicker.value, style: stylePicker.value, entity: "switch.preview", position, show: "illustration" }] });
-    });
+      });
+    };
     const updateStyles = () => {
       stylePicker.replaceChildren(...EQUIPMENT_STYLES[typePicker.value].map(({ value, label }) => new Option(label, value)));
       updateGallery();

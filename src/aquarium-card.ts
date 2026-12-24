@@ -135,7 +135,7 @@ const CONTROL_LABELS: Record<AquariumControl, string> = {
 const ACCESSORIES = Object.keys(CONTROL_LABELS) as AquariumControl[];
 export const EQUIPMENT_STYLES: Record<AquariumControl, Array<{ value: string; label: string; top?: boolean }>> = {
   light: [{ value: "led_bar", label: "LED Bar", top: true }, { value: "clip_on", label: "Clip-on Light", top: true }, { value: "pendant", label: "Pendant Light", top: true }],
-  filter: [{ value: "hang_on_back", label: "Hang-on-back", top: true }, { value: "canister", label: "Canister" }, { value: "sponge", label: "Sponge" }],
+  filter: [{ value: "hang_on_back", label: "Hang-on-back", top: true }, { value: "canister", label: "Canister Spray Nozzle" }, { value: "sponge", label: "Sponge" }],
   co2: [{ value: "ceramic_diffuser", label: "Ceramic Diffuser" }, { value: "glass_diffuser", label: "Glass Diffuser" }, { value: "reactor", label: "Internal Reactor" }],
   heater: [{ value: "glass", label: "Glass Heater" }, { value: "titanium", label: "Titanium Heater" }, { value: "guarded", label: "Guarded Heater" }],
   air_pump: [{ value: "air_stone", label: "Diaphragm Pump & Air Stone" }, { value: "bubble_bar", label: "Dual-outlet Pump & Bubble Bar" }, { value: "ring", label: "Linear Pump & Bubble Ring" }],
@@ -427,8 +427,8 @@ export class PlantedAquariumCard extends LitElement {
     .shrimp-antenna { fill: none; stroke: #7d3434; stroke-width: 1; stroke-linecap: round; }
     .content { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; }
     .controls { display: grid; flex: 0 0 auto; grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr)); gap: 8px; padding: 10px 18px 18px; }
-    .content.controls-right { display: grid; grid-template-columns: minmax(0, 1fr) minmax(128px, .38fr); grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: 0; padding: 2px 12px 12px; }
-    .content.controls-right .scene { width: 100%; height: 100%; min-width: 0; overflow: hidden; padding: 0; }
+    .content.controls-right { display: grid; grid-template-columns: minmax(0, 1fr) minmax(128px, .7fr); grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: 0; padding: 2px 12px 12px; }
+    .content.controls-right .scene { justify-content: flex-start; width: 100%; height: 100%; min-width: 0; overflow: hidden; padding: 0; }
     .content.controls-right .scene svg { width: auto; height: 100%; max-width: 100%; max-height: 100%; }
     .content.controls-right .controls { align-self: center; height: max-content; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 6px; padding: 0 0 0 10px; }
     .controls.icons-only { grid-template-columns: repeat(auto-fit, minmax(min(100%, 88px), 1fr)); }
@@ -486,7 +486,7 @@ export class PlantedAquariumCard extends LitElement {
       .header { padding: 16px 16px 2px; }
       .scene { padding-inline: 5px; }
       .controls { gap: 7px; padding: 8px 12px 14px; }
-      .content.controls-right { grid-template-columns: minmax(0, 1fr) minmax(108px, .46fr); padding: 2px 8px 10px; }
+      .content.controls-right { grid-template-columns: minmax(0, 1fr) minmax(108px, .7fr); padding: 2px 8px 10px; }
       .content.controls-right .controls { align-self: center; height: max-content; gap: 4px; padding-left: 8px; }
       .content.controls-right .control { display: grid; grid-template-columns: minmax(0, 1fr) 42px; align-items: center; min-height: 36px; padding: 3px 6px; }
       .control { flex-direction: row; align-items: center; gap: 6px; padding: 6px 8px; }
@@ -622,7 +622,7 @@ export class PlantedAquariumCard extends LitElement {
     </div>`;
   }
 
-  private renderEquipmentActivity(type: AquariumControl, style: string) {
+  private renderEquipmentActivity(type: AquariumControl, style: string, position: EquipmentPosition) {
     const bubbles = (positions: Array<[number, number, number]>) => positions.map(([x, y, radius]) => svg`<circle class="activity-bubble" cx=${x} cy=${y} r=${radius} fill="#effff7" stroke="#76b8a5" stroke-width=".7"/>`);
     switch (type) {
       case "light": {
@@ -631,9 +631,12 @@ export class PlantedAquariumCard extends LitElement {
         return svg`<g class="equipment-activity"><path class="activity-glow" d="M${lampX - 12} ${lampY + 2}l-8 12m20-12v15m12-15 8 12" fill="none" stroke="#f9e99c" stroke-width="2.5" stroke-linecap="round"/></g>`;
       }
       case "filter":
+        if (style === "canister") {
+          return position.endsWith("center") ? svg`<g class="equipment-activity"><path d="M-18-7Q-38-13-61-13L-61 9Q-38 8-18 3Z M18-7Q38-13 61-13L61 9Q38 8 18 3Z" fill="#d5fff1" fill-opacity=".12"/><path class="activity-flow" d="M-18-5Q-39-11-60-10M-18-2Q-40-4-62-3M-18 1Q-40 3-62 4M-18 4Q-39 8-60 8M18-5Q39-11 60-10M18-2Q40-4 62-3M18 1Q40 3 62 4M18 4Q39 8 60 8" fill="none" stroke="#d5fff1" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="5 5"/></g>`
+            : svg`<g class="equipment-activity"><path d="M2-7Q26-13 55-13L55 9Q27 8 2 3Z" fill="#d5fff1" fill-opacity=".12"/><path class="activity-flow" d="M2-5Q24-11 54-10M2-2Q27-4 56-3M2 1Q27 3 56 4M2 4Q24 8 54 8" fill="none" stroke="#d5fff1" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="5 5"/></g>`;
+        }
         return style === "hang_on_back" ? svg`<g class="equipment-activity"><path class="activity-flow" d="M9 40v10m7-10v10m7-10v10" fill="none" stroke="#effff7" stroke-width="2" stroke-dasharray="3 4"/></g>`
-          : style === "sponge" ? svg`<g class="equipment-activity">${bubbles([[-5, -27, 2.5], [2, -33, 3], [7, -25, 2]])}</g>`
-          : svg`<g class="equipment-activity"><path class="activity-flow" d="M-12-23v35M10 12v-35" fill="none" stroke="#d5fff1" stroke-width="2" stroke-dasharray="4 5"/></g>`;
+          : svg`<g class="equipment-activity">${bubbles([[-5, -27, 2.5], [2, -33, 3], [7, -25, 2]])}</g>`;
       case "co2":
         return svg`<g class="equipment-activity">${bubbles([[-7, -4, 2.5], [5, -14, 3], [-3, -23, 2]])}</g>`;
       case "heater":
@@ -667,7 +670,7 @@ export class PlantedAquariumCard extends LitElement {
       const on = state === "on";
       const bounds: Record<AquariumControl, [number, number]> = { light: [-12, 6], filter: [-39, 28], co2: [-31, 30], heater: [-30, 30], air_pump: [-22, 30], powerhead: [-19, 19], wavemaker: [-19, 19], uv_sterilizer: [-30, 30], protein_skimmer: [-30, 27], chiller: [-21, 21] };
       const [top, bottom] = bounds[type];
-      const rowY = row === "top" ? 108 - top : row === "bottom" ? 294 - bottom : (402 - top - bottom) / 2;
+      const rowY = type === "filter" && style.value === "canister" ? 112 : row === "top" ? 108 - top : row === "bottom" ? 294 - bottom : (402 - top - bottom) / 2;
       const edge = (tankShape === "rectangle" ? 292 : tankShape === "square" ? 352 : style.top ? 352 : row === "bottom" ? 394 : row === "middle" ? 369 : 352) + (type === "light" && style.value === "led_bar" ? 16 : 0);
       const x = column === "left" ? edge : column === "right" ? 887 - edge : 443.5;
       if (style.top) {
@@ -677,12 +680,18 @@ export class PlantedAquariumCard extends LitElement {
           : type === "protein_skimmer" ? style.value === "nano" ? svg`<rect x="-11" y="-8" width="22" height="70" rx="6" fill="#86a99c" stroke="#344e46" stroke-width="2"/><rect x="-14" y="-19" width="28" height="13" rx="3" fill="#536f64" stroke="#344e46"/>` : style.value === "internal" ? svg`<path d="M-8-12h16v10l13 64h-42L-8-2z" fill="#91b8a8" stroke="#344e46" stroke-width="2"/><rect x="-15" y="-24" width="30" height="14" rx="3" fill="#536f64"/>` : svg`<rect x="-19" y="-11" width="38" height="73" rx="6" fill="#87a99b" stroke="#344e46" stroke-width="2"/><rect x="-14" y="-24" width="28" height="14" rx="3" fill="#536f64" stroke="#344e46"/><path d="M19 3h12v45H19" fill="none" stroke="#536f64" stroke-width="4"/>`
           : type === "uv_sterilizer" ? svg`<rect x="-15" y="-9" width="30" height="69" rx="8" fill="#536a70" stroke="#344e58" stroke-width="2"/><path d="M-7-9v-7h14v7M-6 2h12v43H-6z" fill="#b4e6d5" stroke="#344e58"/>`
           : svg`<path d="M-26 0v-12h52V0" fill="#536f64" stroke="#344e46" stroke-width="3"/><circle cx="-12" cy="-7" r="9" fill="#a8c6b5" stroke="#344e46"/><circle cx="12" cy="-7" r="9" fill="#a8c6b5" stroke="#344e46"/><path d="M-12-14v14m-7-7h14M12-14v14m-7-7h14" stroke="#42675d" stroke-width="2"/>`;
-        return svg`<g class="equipment-top" data-equipment=${type} data-style=${style.value} data-position=${position} data-state=${state} transform="translate(${x} 61)" aria-hidden="true">${body}${this.renderEquipmentActivity(type, style.value)}</g>`;
+        return svg`<g class="equipment-top" data-equipment=${type} data-style=${style.value} data-position=${position} data-state=${state} transform="translate(${x} 61)" aria-hidden="true">${body}${this.renderEquipmentActivity(type, style.value, position)}</g>`;
       }
       const body = (() => {
         switch (type) {
           case "light": return svg`<rect x="-28" y="-12" width="56" height="18" rx="5" fill="#344e46"/><rect x="-23" y="-6" width="46" height="7" rx="3" fill=${on ? "#f4e99c" : "#8c9990"}/>`;
-          case "filter": return style.value === "sponge" ? svg`<rect x="-19" y="-10" width="38" height="38" rx="8" fill="#40554c" stroke="#263c33" stroke-width="2"/><path d="M-15-2h30m-30 8h30m-30 8h30m-30 8h30" stroke="#799588" stroke-width="3"/><path d="M-4-10v-19h8v19" fill="#a8c6b5" stroke="#344e46" stroke-width="2"/>${on ? svg`<circle cx="0" cy="-35" r="3" fill="#effff7"/>` : nothing}` : svg`<path d="M-16-29v45q0 8 8 8h5V-29M5-29v45q0 8 8 8h5V-29" fill="none" stroke="#58776b" stroke-width="4"/><rect x="-18" y="11" width="15" height="18" rx="3" fill="#344e46"/><path d="M-15 15h9m-9 4h9m-9 4h9" stroke="#aec7b7" stroke-width="2"/>`;
+          case "filter": {
+            if (style.value === "canister") {
+              if (column === "center") return svg`<path d="M0-26v11q0 5-5 8M0-15q0 5 5 8" fill="none" stroke="#293b35" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M0-24v9q0 4-4 7m4-7q0 4 4 7" fill="none" stroke="#82998d" stroke-width="2"/><ellipse cx="0" cy="-18" rx="6" ry="4" fill="#c4d9d0" fill-opacity=".7" stroke="#405c50" stroke-width="2"/><rect x="-7" y="-10" width="14" height="7" rx="2" fill="#435c51" stroke="#293b35" stroke-width="2"/><path d="M-7-8h14" stroke="#82998d" stroke-width="1.5"/><path d="M-7-7h-5q-5 0-5-4v-1q0-4 5-4h4v3h-4v3h5zM7-7h5q5 0 5-4v-1q0-4-5-4h-4v3h4v3h-5z" fill="#40594e" stroke="#293b35" stroke-width="2" stroke-linejoin="round"/><path d="M-17-16v6m34-6v6" stroke="#20342d" stroke-width="2.5" stroke-linecap="round"/>`;
+              return svg`<path d="M-43-28v16q0 7 7 7h23" fill="none" stroke="#293b35" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M-43-26v14q0 5 6 5h24" fill="none" stroke="#82998d" stroke-width="2" stroke-linecap="round"/><circle cx="-42" cy="-23" r="5" fill="#c4d9d0" fill-opacity=".66" stroke="#405c50" stroke-width="2"/><circle cx="-42" cy="-9" r="5" fill="#c4d9d0" fill-opacity=".66" stroke="#405c50" stroke-width="2"/><circle cx="-42" cy="-23" r="1.5" fill="#effff7" fill-opacity=".8"/><circle cx="-42" cy="-9" r="1.5" fill="#effff7" fill-opacity=".8"/><rect x="-20" y="-9" width="5" height="8" rx="1.5" fill="#60796d" stroke="#293b35" stroke-width="1.5"/><path d="M-15-8h4" stroke="#293b35" stroke-width="4" stroke-linecap="round"/><path d="M-14-12h6q5 0 5 5v3q0 4-5 4h-6z" fill="#40594e" stroke="#293b35" stroke-width="2" stroke-linejoin="round"/><path d="M-4-12v12" stroke="#20342d" stroke-width="2.5" stroke-linecap="round"/><path d="M-12-9h3" stroke="#9ab1a3" stroke-width="1.5" stroke-linecap="round"/>`;
+            }
+            return style.value === "sponge" ? svg`<rect x="-19" y="-10" width="38" height="38" rx="8" fill="#40554c" stroke="#263c33" stroke-width="2"/><path d="M-15-2h30m-30 8h30m-30 8h30m-30 8h30" stroke="#799588" stroke-width="3"/><path d="M-4-10v-19h8v19" fill="#a8c6b5" stroke="#344e46" stroke-width="2"/>${on ? svg`<circle cx="0" cy="-35" r="3" fill="#effff7"/>` : nothing}` : svg`<path d="M-16-29v45q0 8 8 8h5V-29M5-29v45q0 8 8 8h5V-29" fill="none" stroke="#58776b" stroke-width="4"/><rect x="-18" y="11" width="15" height="18" rx="3" fill="#344e46"/><path d="M-15 15h9m-9 4h9m-9 4h9" stroke="#aec7b7" stroke-width="2"/>`;
+          }
           case "co2": return svg`${style.value === "glass_diffuser" ? svg`<path d="M-16 4q0 25 16 25T16 4z" fill="#cfe2d7" fill-opacity=".6" stroke="#58776b" stroke-width="2"/><path d="M-16 4h32M0 29v6" fill="none" stroke="#58776b" stroke-width="3"/>` : style.value === "reactor" ? svg`<rect x="-12" y="-23" width="24" height="52" rx="7" fill="#8eb3a4" stroke="#58776b" stroke-width="2"/><path d="M-8-15q16 5 0 10t0 10 0 10 0 10" fill="none" stroke="#d9efe4" stroke-width="3"/>` : svg`<path d="M-13 9v14q0 7 7 7H6q7 0 7-7V9" fill="#cfe2d7" stroke="#58776b" stroke-width="2"/><rect x="-16" y="5" width="32" height="9" rx="4" fill="#89a89b"/>`}${on ? svg`<circle cx="-7" cy="-4" r="3" fill="#effff7"/><circle cx="5" cy="-16" r="4" fill="#effff7"/><circle cx="-4" cy="-28" r="2.5" fill="#effff7"/>` : nothing}`;
           case "heater": return style.value === "titanium" ? svg`<rect x="-7" y="-29" width="14" height="58" rx="7" fill="#a9b5b1" stroke="#40554c" stroke-width="2"/><path d="M-4-17v35" stroke="#eef5ef" stroke-width="3"/><rect x="-8" y="-29" width="16" height="9" rx="3" fill="#40554c"/>` : style.value === "guarded" ? svg`<rect x="-11" y="-29" width="22" height="58" rx="8" fill="#344e46"/><rect x="-5" y="-22" width="10" height="44" rx="4" fill=${on ? "#e2744c" : "#a4b7aa"}/><path d="M-10-18h20m-20 9h20m-20 9h20m-20 9h20m-20 9h20" stroke="#9db2a4" stroke-width="3"/>` : svg`<rect x="-8" y="-29" width="16" height="58" rx="8" fill="#4b5553" stroke="#d7ded0" stroke-width="2"/><rect x="-3" y="-19" width="6" height="38" rx="3" fill=${on ? "#e2744c" : "#9ba9a1"}/>`;
           case "air_pump": return svg`${style.value === "bubble_bar" ? svg`<rect x="-28" y="20" width="56" height="9" rx="4" fill="#657a72" stroke="#344e46" stroke-width="2"/>` : style.value === "ring" ? svg`<ellipse cx="0" cy="23" rx="24" ry="8" fill="none" stroke="#657a72" stroke-width="6"/>` : svg`<path d="M-21 20h42l-5 10h-32z" fill="#657a72" stroke="#344e46" stroke-width="2"/>`}${on ? svg`<circle cx="-10" cy="8" r="3" fill="#effff7"/><circle cx="2" cy="-5" r="4" fill="#effff7"/><circle cx="10" cy="-19" r="3" fill="#effff7"/>` : nothing}`;
@@ -691,8 +700,8 @@ export class PlantedAquariumCard extends LitElement {
           case "chiller": return style.value === "thermoelectric" ? svg`<rect x="-18" y="-20" width="36" height="40" rx="5" fill="#9eb4ab" stroke="#344e46" stroke-width="2"/><path d="M-12-13h24m-24 7h24m-24 7h24m-24 7h24m-24 7h24" stroke="#4b645c" stroke-width="3"/>` : svg`<path d="M-22-20h44v40h-44z" fill="#607873" stroke="#344e46" stroke-width="2"/><path d="M-14-12h28v24h-28z" fill="#a9c5b9"/><path d="M0-10v20m-10-10h20m-17-7L7 7m0-14L-7 7" stroke="#4b645c" stroke-width="2"/>`;
         }
       })();
-      const mirror = column === "right" && (type === "powerhead" || type === "wavemaker") ? -1 : 1;
-      return svg`<g class="equipment-interior" data-equipment=${type} data-style=${style.value} data-position=${position} data-state=${state} transform="translate(${x} ${rowY}) scale(${mirror} 1)" aria-hidden="true">${body}${this.renderEquipmentActivity(type, style.value)}</g>`;
+      const mirror = column === "right" && (type === "powerhead" || type === "wavemaker" || (type === "filter" && style.value === "canister")) ? -1 : 1;
+      return svg`<g class="equipment-interior" data-equipment=${type} data-style=${style.value} data-position=${position} data-state=${state} transform="translate(${x} ${rowY}) scale(${mirror} 1)" aria-hidden="true">${body}${this.renderEquipmentActivity(type, style.value, position)}</g>`;
     });
   }
 
@@ -1515,6 +1524,7 @@ export class PlantedAquariumCard extends LitElement {
 class PlantedAquariumCardEditor extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
   @state() private config: AquariumCardConfig = { entities: {} };
+  @state() private selectedEquipment = 0;
 
   static styles = css`
     :host { display: block; color: var(--primary-text-color); }
@@ -1535,6 +1545,10 @@ class PlantedAquariumCardEditor extends LitElement {
     details:not(.section) { display: grid; gap: 10px; min-width: 0; padding: 8px 0; border-top: 1px solid var(--divider-color); }
     summary { overflow: hidden; color: var(--primary-text-color); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
     .section > summary { padding: 0 6px; }
+    .equipment-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--divider-color); }
+    .equipment-tab { flex: 0 0 auto; max-width: 180px; overflow: hidden; padding: 10px 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--secondary-text-color); font: inherit; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+    .equipment-tab[aria-selected="true"] { border-bottom-color: var(--primary-color); color: var(--primary-text-color); font-weight: 600; }
+    .equipment-tab:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
     .equipment-form { display: grid; gap: 10px; padding: 12px 0; border-top: 1px solid var(--divider-color); }
     .equipment-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .equipment-button { min-height: 36px; padding: 6px 12px; border: 1px solid var(--divider-color); border-radius: 6px; background: var(--secondary-background-color); color: var(--primary-text-color); font: inherit; cursor: pointer; }
@@ -1542,6 +1556,7 @@ class PlantedAquariumCardEditor extends LitElement {
 
   setConfig(config: AquariumCardConfig): void {
     this.config = { ...config, equipment: config.equipment ? [...config.equipment] : [] };
+    this.selectedEquipment = Math.min(this.selectedEquipment, Math.max(0, (config.equipment?.length ?? 0) - 1));
   }
 
   private fireConfig(config: AquariumCardConfig): void {
@@ -1569,6 +1584,19 @@ class PlantedAquariumCardEditor extends LitElement {
     const equipment = [...(this.config.equipment ?? [])];
     equipment[index] = { ...equipment[index], ...patch };
     this.fireConfig({ ...this.config, equipment });
+  }
+
+  private selectEquipmentWithKeyboard(event: KeyboardEvent, index: number): void {
+    const count = this.config.equipment?.length ?? 0;
+    let selected = index;
+    if (event.key === "ArrowRight") selected = (index + 1) % count;
+    else if (event.key === "ArrowLeft") selected = (index - 1 + count) % count;
+    else if (event.key === "Home") selected = 0;
+    else if (event.key === "End") selected = count - 1;
+    else return;
+    event.preventDefault();
+    this.selectedEquipment = selected;
+    this.updateComplete.then(() => this.renderRoot.querySelector<HTMLButtonElement>(`#equipment-tab-${selected}`)?.focus());
   }
 
   private updateAccessory(control: AquariumControl, key: keyof AquariumAccessoryConfig, value: string | boolean | undefined): void {
@@ -1754,11 +1782,27 @@ class PlantedAquariumCardEditor extends LitElement {
         </div>` : nothing}
       </details>
       <details class="section"><summary>Equipment</summary>
+        ${(this.config.equipment?.length ?? 0) > 0 ? html`<div class="equipment-tabs" role="tablist" aria-label="Equipment">
+          ${this.config.equipment!.map((item, index) => html`<button class="equipment-tab" id="equipment-tab-${index}" type="button" role="tab" aria-selected=${index === this.selectedEquipment} aria-controls="equipment-panel-${index}" tabindex=${index === this.selectedEquipment ? 0 : -1} @click=${() => { this.selectedEquipment = index; }} @keydown=${(event: KeyboardEvent) => this.selectEquipmentWithKeyboard(event, index)}>${index + 1}. ${item.name?.trim() || (item.type ? CONTROL_LABELS[item.type] : "New equipment")}</button>`)}
+        </div>` : nothing}
         ${(this.config.equipment ?? []).map((item, index) => {
+          if (index !== this.selectedEquipment) return html`<div role="tabpanel" id="equipment-panel-${index}" aria-labelledby="equipment-tab-${index}" hidden></div>`;
+          const style = item.type ? resolveEquipmentStyle(item) : undefined;
+          const horizontalOnly = Boolean(style?.top) || (item.type === "filter" && style?.value === "canister");
+          const positionOptions: Array<{ value: EquipmentPosition; label: string }> = horizontalOnly
+            ? [{ value: "middle_left", label: "Left" }, { value: "middle_center", label: "Center" }, { value: "middle_right", label: "Right" }]
+            : EQUIPMENT_POSITIONS.map((position) => ({ value: position, label: optionLabel(position) }));
+          const selectedPosition: EquipmentPosition = horizontalOnly
+            ? `middle_${(item.position ?? "middle_center").split("_")[1]}` as EquipmentPosition
+            : item.position ?? "middle_center";
           const domains = item.type === "light" ? ["switch", "light", "input_boolean", "binary_sensor"] : ["switch", "input_boolean", "binary_sensor"];
           const updateSelect = (key: "style" | "label" | "show" | "control_type" | "position", event: Event) => this.updateEquipment(index, { [key]: (event.currentTarget as HTMLSelectElement).value });
-          return html`<div class="equipment-form">
-            <div class="equipment-heading"><strong>${item.type ? item.name || CONTROL_LABELS[item.type] : "New equipment"}</strong><button class="equipment-button" type="button" @click=${() => this.fireConfig({ ...this.config, equipment: this.config.equipment?.filter((_, itemIndex) => itemIndex !== index) })}>Remove</button></div>
+          return html`<div class="equipment-form" role="tabpanel" id="equipment-panel-${index}" aria-labelledby="equipment-tab-${index}">
+            <div class="equipment-heading"><strong>${item.type ? item.name || CONTROL_LABELS[item.type] : "New equipment"}</strong><button class="equipment-button" type="button" @click=${() => {
+              const equipment = (this.config.equipment ?? []).filter((_, itemIndex) => itemIndex !== index);
+              this.selectedEquipment = Math.min(index, Math.max(0, equipment.length - 1));
+              this.fireConfig({ ...this.config, equipment });
+            }}>Remove</button></div>
             <div class="field"><label for="equipment-type-${index}">Equipment</label><select id="equipment-type-${index}" @change=${(event: Event) => {
               const type = (event.currentTarget as HTMLSelectElement).value as AquariumControl;
               this.updateEquipment(index, { type, style: undefined, entity: undefined, name: CONTROL_LABELS[type], icon: DEFAULT_ICONS[type], control_type: undefined });
@@ -1771,11 +1815,15 @@ class PlantedAquariumCardEditor extends LitElement {
               <div class="field"><label for="equipment-label-${index}">Label</label><select id="equipment-label-${index}" @change=${(event: Event) => updateSelect("label", event)}>${[["icon_name", "Icon & Name"], ["icon", "Icon Only"], ["name", "Name Only"]].map(([value, label]) => html`<option value=${value} ?selected=${(item.label ?? "icon_name") === value}>${label}</option>`)}</select></div>
               <div class="field"><label for="equipment-show-${index}">Show</label><select id="equipment-show-${index}" @change=${(event: Event) => updateSelect("show", event)}>${[["both", "Illustration & Control"], ["illustration", "Illustration Only"], ["control", "Control Only"]].map(([value, label]) => html`<option value=${value} ?selected=${(item.show ?? "both") === value}>${label}</option>`)}</select></div>
               <div class="field"><label for="equipment-control-${index}">Control Type</label><select id="equipment-control-${index}" @change=${(event: Event) => updateSelect("control_type", event)}>${[["allow", "Allow control"], ["view", "View Only"], ["more_info", "More Info"]].filter(([value]) => value !== "allow" || !item.entity?.startsWith("binary_sensor.")).map(([value, label]) => html`<option value=${value} ?selected=${equipmentControlType(item) === value}>${label}</option>`)}</select></div>
-              <div class="field"><label for="equipment-position-${index}">Position</label><select id="equipment-position-${index}" @change=${(event: Event) => updateSelect("position", event)}>${EQUIPMENT_POSITIONS.map((position) => html`<option value=${position} ?selected=${(item.position ?? "middle_center") === position}>${optionLabel(position)}</option>`)}</select></div>
+              <div class="field"><label for="equipment-position-${index}">Position</label><select id="equipment-position-${index}" @change=${(event: Event) => updateSelect("position", event)}>${positionOptions.map(({ value, label }) => html`<option value=${value} ?selected=${selectedPosition === value}>${label}</option>`)}</select></div>
             ` : nothing}
           </div>`;
         })}
-        <button class="equipment-button" type="button" @click=${() => this.fireConfig({ ...this.config, equipment: [...(this.config.equipment ?? []), {}] })}>Add Equipment</button>
+        <button class="equipment-button" type="button" @click=${() => {
+          const equipment = [...(this.config.equipment ?? []), {}];
+          this.selectedEquipment = equipment.length - 1;
+          this.fireConfig({ ...this.config, equipment });
+        }}>Add Equipment</button>
       </details>
     </div>`;
   }

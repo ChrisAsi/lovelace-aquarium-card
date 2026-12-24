@@ -29,11 +29,11 @@ var e = globalThis, t = e.ShadowRoot && (e.ShadyCSS === void 0 || e.ShadyCSS.nat
 	let t = "";
 	for (let n of e.cssRules) t += n.cssText;
 	return a(t);
-})(e) : e, { is: l, defineProperty: u, getOwnPropertyDescriptor: d, getOwnPropertyNames: f, getOwnPropertySymbols: p, getPrototypeOf: m } = Object, h = globalThis, g = h.trustedTypes, _ = g ? g.emptyScript : "", ee = h.reactiveElementPolyfillSupport, v = (e, t) => e, y = {
+})(e) : e, { is: l, defineProperty: u, getOwnPropertyDescriptor: d, getOwnPropertyNames: f, getOwnPropertySymbols: p, getPrototypeOf: m } = Object, h = globalThis, g = h.trustedTypes, ee = g ? g.emptyScript : "", te = h.reactiveElementPolyfillSupport, _ = (e, t) => e, v = {
 	toAttribute(e, t) {
 		switch (t) {
 			case Boolean:
-				e = e ? _ : null;
+				e = e ? ee : null;
 				break;
 			case Object:
 			case Array: e = e == null ? e : JSON.stringify(e);
@@ -58,23 +58,23 @@ var e = globalThis, t = e.ShadowRoot && (e.ShadyCSS === void 0 || e.ShadyCSS.nat
 		}
 		return n;
 	}
-}, te = (e, t) => !l(e, t), ne = {
+}, ne = (e, t) => !l(e, t), re = {
 	attribute: !0,
 	type: String,
-	converter: y,
+	converter: v,
 	reflect: !1,
 	useDefault: !1,
-	hasChanged: te
+	hasChanged: ne
 };
 Symbol.metadata ??= Symbol("metadata"), h.litPropertyMetadata ??= /* @__PURE__ */ new WeakMap();
-var b = class extends HTMLElement {
+var y = class extends HTMLElement {
 	static addInitializer(e) {
 		this._$Ei(), (this.l ??= []).push(e);
 	}
 	static get observedAttributes() {
 		return this.finalize(), this._$Eh && [...this._$Eh.keys()];
 	}
-	static createProperty(e, t = ne) {
+	static createProperty(e, t = re) {
 		if (t.state && (t.attribute = !1), this._$Ei(), this.prototype.hasOwnProperty(e) && ((t = Object.create(t)).wrapped = !0), this.elementProperties.set(e, t), !t.noAccessor) {
 			let n = Symbol(), r = this.getPropertyDescriptor(e, n, t);
 			r !== void 0 && u(this.prototype, e, r);
@@ -100,16 +100,16 @@ var b = class extends HTMLElement {
 		};
 	}
 	static getPropertyOptions(e) {
-		return this.elementProperties.get(e) ?? ne;
+		return this.elementProperties.get(e) ?? re;
 	}
 	static _$Ei() {
-		if (this.hasOwnProperty(v("elementProperties"))) return;
+		if (this.hasOwnProperty(_("elementProperties"))) return;
 		let e = m(this);
 		e.finalize(), e.l !== void 0 && (this.l = [...e.l]), this.elementProperties = new Map(e.elementProperties);
 	}
 	static finalize() {
-		if (this.hasOwnProperty(v("finalized"))) return;
-		if (this.finalized = !0, this._$Ei(), this.hasOwnProperty(v("properties"))) {
+		if (this.hasOwnProperty(_("finalized"))) return;
+		if (this.finalized = !0, this._$Ei(), this.hasOwnProperty(_("properties"))) {
 			let e = this.properties, t = [...f(e), ...p(e)];
 			for (let n of t) this.createProperty(n, e[n]);
 		}
@@ -171,14 +171,14 @@ var b = class extends HTMLElement {
 	_$ET(e, t) {
 		let n = this.constructor.elementProperties.get(e), r = this.constructor._$Eu(e, n);
 		if (r !== void 0 && !0 === n.reflect) {
-			let i = (n.converter?.toAttribute === void 0 ? y : n.converter).toAttribute(t, n.type);
+			let i = (n.converter?.toAttribute === void 0 ? v : n.converter).toAttribute(t, n.type);
 			this._$Em = e, i == null ? this.removeAttribute(r) : this.setAttribute(r, i), this._$Em = null;
 		}
 	}
 	_$AK(e, t) {
 		let n = this.constructor, r = n._$Eh.get(e);
 		if (r !== void 0 && this._$Em !== r) {
-			let e = n.getPropertyOptions(r), i = typeof e.converter == "function" ? { fromAttribute: e.converter } : e.converter?.fromAttribute === void 0 ? y : e.converter;
+			let e = n.getPropertyOptions(r), i = typeof e.converter == "function" ? { fromAttribute: e.converter } : e.converter?.fromAttribute === void 0 ? v : e.converter;
 			this._$Em = r;
 			let a = i.fromAttribute(t, e.type);
 			this[r] = a ?? this._$Ej?.get(r) ?? a, this._$Em = null;
@@ -187,7 +187,7 @@ var b = class extends HTMLElement {
 	requestUpdate(e, t, n, r = !1, i) {
 		if (e !== void 0) {
 			let a = this.constructor;
-			if (!1 === r && (i = this[e]), n ??= a.getPropertyOptions(e), !((n.hasChanged ?? te)(i, t) || n.useDefault && n.reflect && i === this._$Ej?.get(e) && !this.hasAttribute(a._$Eu(e, n)))) return;
+			if (!1 === r && (i = this[e]), n ??= a.getPropertyOptions(e), !((n.hasChanged ?? ne)(i, t) || n.useDefault && n.reflect && i === this._$Ej?.get(e) && !this.hasAttribute(a._$Eu(e, n)))) return;
 			this.C(e, t, n);
 		}
 		!1 === this.isUpdatePending && (this._$ES = this._$EP());
@@ -251,89 +251,89 @@ var b = class extends HTMLElement {
 	updated(e) {}
 	firstUpdated(e) {}
 };
-b.elementStyles = [], b.shadowRootOptions = { mode: "open" }, b[v("elementProperties")] = /* @__PURE__ */ new Map(), b[v("finalized")] = /* @__PURE__ */ new Map(), ee?.({ ReactiveElement: b }), (h.reactiveElementVersions ??= []).push("2.1.2");
+y.elementStyles = [], y.shadowRootOptions = { mode: "open" }, y[_("elementProperties")] = /* @__PURE__ */ new Map(), y[_("finalized")] = /* @__PURE__ */ new Map(), te?.({ ReactiveElement: y }), (h.reactiveElementVersions ??= []).push("2.1.2");
 // node_modules/lit-html/lit-html.js
-var x = globalThis, re = (e) => e, S = x.trustedTypes, ie = S ? S.createPolicy("lit-html", { createHTML: (e) => e }) : void 0, C = "$lit$", w = `lit$${Math.random().toFixed(9).slice(2)}$`, T = "?" + w, ae = `<${T}>`, E = document, D = () => E.createComment(""), O = (e) => e === null || typeof e != "object" && typeof e != "function", oe = Array.isArray, se = (e) => oe(e) || typeof e?.[Symbol.iterator] == "function", k = "[ 	\n\f\r]", A = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, ce = /-->/g, le = />/g, j = RegExp(`>|${k}(?:([^\\s"'>=/]+)(${k}*=${k}*(?:[^ 	
-\r"'\`<>=]|("|')|))|$)`, "g"), ue = /'/g, de = /"/g, et = /^(?:script|style|textarea|title)$/i, M = (e) => (t, ...n) => ({
+var b = globalThis, ie = (e) => e, x = b.trustedTypes, ae = x ? x.createPolicy("lit-html", { createHTML: (e) => e }) : void 0, S = "$lit$", C = `lit$${Math.random().toFixed(9).slice(2)}$`, w = "?" + C, oe = `<${w}>`, T = document, E = () => T.createComment(""), D = (e) => e === null || typeof e != "object" && typeof e != "function", se = Array.isArray, ce = (e) => se(e) || typeof e?.[Symbol.iterator] == "function", O = "[ 	\n\f\r]", k = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, le = /-->/g, ue = />/g, A = RegExp(`>|${O}(?:([^\\s"'>=/]+)(${O}*=${O}*(?:[^ 	
+\r"'\`<>=]|("|')|))|$)`, "g"), de = /'/g, et = /"/g, tt = /^(?:script|style|textarea|title)$/i, j = (e) => (t, ...n) => ({
 	_$litType$: e,
 	strings: t,
 	values: n
-}), N = M(1), P = M(2), F = Symbol.for("lit-noChange"), I = Symbol.for("lit-nothing"), tt = /* @__PURE__ */ new WeakMap(), L = E.createTreeWalker(E, 129);
-function R(e, t) {
-	if (!oe(e) || !e.hasOwnProperty("raw")) throw Error("invalid template strings array");
-	return ie === void 0 ? t : ie.createHTML(t);
+}), M = j(1), N = j(2), P = Symbol.for("lit-noChange"), F = Symbol.for("lit-nothing"), nt = /* @__PURE__ */ new WeakMap(), I = T.createTreeWalker(T, 129);
+function L(e, t) {
+	if (!se(e) || !e.hasOwnProperty("raw")) throw Error("invalid template strings array");
+	return ae === void 0 ? t : ae.createHTML(t);
 }
-var nt = (e, t) => {
-	let n = e.length - 1, r = [], i, a = t === 2 ? "<svg>" : t === 3 ? "<math>" : "", o = A;
+var rt = (e, t) => {
+	let n = e.length - 1, r = [], i, a = t === 2 ? "<svg>" : t === 3 ? "<math>" : "", o = k;
 	for (let t = 0; t < n; t++) {
 		let n = e[t], s, c, l = -1, u = 0;
-		for (; u < n.length && (o.lastIndex = u, (c = o.exec(n)) !== null);) u = o.lastIndex, o === A ? c[1] === "!--" ? o = ce : c[1] === void 0 ? c[2] === void 0 ? c[3] !== void 0 && (o = j) : (et.test(c[2]) && (i = RegExp("</" + c[2], "g")), o = j) : o = le : o === j ? c[0] === ">" ? (o = i ?? A, l = -1) : c[1] === void 0 ? l = -2 : (l = o.lastIndex - c[2].length, s = c[1], o = c[3] === void 0 ? j : c[3] === "\"" ? de : ue) : o === de || o === ue ? o = j : o === ce || o === le ? o = A : (o = j, i = void 0);
-		let d = o === j && e[t + 1].startsWith("/>") ? " " : "";
-		a += o === A ? n + ae : l >= 0 ? (r.push(s), n.slice(0, l) + C + n.slice(l) + w + d) : n + w + (l === -2 ? t : d);
+		for (; u < n.length && (o.lastIndex = u, (c = o.exec(n)) !== null);) u = o.lastIndex, o === k ? c[1] === "!--" ? o = le : c[1] === void 0 ? c[2] === void 0 ? c[3] !== void 0 && (o = A) : (tt.test(c[2]) && (i = RegExp("</" + c[2], "g")), o = A) : o = ue : o === A ? c[0] === ">" ? (o = i ?? k, l = -1) : c[1] === void 0 ? l = -2 : (l = o.lastIndex - c[2].length, s = c[1], o = c[3] === void 0 ? A : c[3] === "\"" ? et : de) : o === et || o === de ? o = A : o === le || o === ue ? o = k : (o = A, i = void 0);
+		let d = o === A && e[t + 1].startsWith("/>") ? " " : "";
+		a += o === k ? n + oe : l >= 0 ? (r.push(s), n.slice(0, l) + S + n.slice(l) + C + d) : n + C + (l === -2 ? t : d);
 	}
-	return [R(e, a + (e[n] || "<?>") + (t === 2 ? "</svg>" : t === 3 ? "</math>" : "")), r];
-}, rt = class e {
+	return [L(e, a + (e[n] || "<?>") + (t === 2 ? "</svg>" : t === 3 ? "</math>" : "")), r];
+}, it = class e {
 	constructor({ strings: t, _$litType$: n }, r) {
 		let i;
 		this.parts = [];
-		let a = 0, o = 0, s = t.length - 1, c = this.parts, [l, u] = nt(t, n);
-		if (this.el = e.createElement(l, r), L.currentNode = this.el.content, n === 2 || n === 3) {
+		let a = 0, o = 0, s = t.length - 1, c = this.parts, [l, u] = rt(t, n);
+		if (this.el = e.createElement(l, r), I.currentNode = this.el.content, n === 2 || n === 3) {
 			let e = this.el.content.firstChild;
 			e.replaceWith(...e.childNodes);
 		}
-		for (; (i = L.nextNode()) !== null && c.length < s;) {
+		for (; (i = I.nextNode()) !== null && c.length < s;) {
 			if (i.nodeType === 1) {
-				if (i.hasAttributes()) for (let e of i.getAttributeNames()) if (e.endsWith(C)) {
-					let t = u[o++], n = i.getAttribute(e).split(w), r = /([.?@])?(.*)/.exec(t);
+				if (i.hasAttributes()) for (let e of i.getAttributeNames()) if (e.endsWith(S)) {
+					let t = u[o++], n = i.getAttribute(e).split(C), r = /([.?@])?(.*)/.exec(t);
 					c.push({
 						type: 1,
 						index: a,
 						name: r[2],
 						strings: n,
-						ctor: r[1] === "." ? ot : r[1] === "?" ? st : r[1] === "@" ? ct : B
+						ctor: r[1] === "." ? st : r[1] === "?" ? ct : r[1] === "@" ? lt : z
 					}), i.removeAttribute(e);
-				} else e.startsWith(w) && (c.push({
+				} else e.startsWith(C) && (c.push({
 					type: 6,
 					index: a
 				}), i.removeAttribute(e));
-				if (et.test(i.tagName)) {
-					let e = i.textContent.split(w), t = e.length - 1;
+				if (tt.test(i.tagName)) {
+					let e = i.textContent.split(C), t = e.length - 1;
 					if (t > 0) {
-						i.textContent = S ? S.emptyScript : "";
-						for (let n = 0; n < t; n++) i.append(e[n], D()), L.nextNode(), c.push({
+						i.textContent = x ? x.emptyScript : "";
+						for (let n = 0; n < t; n++) i.append(e[n], E()), I.nextNode(), c.push({
 							type: 2,
 							index: ++a
 						});
-						i.append(e[t], D());
+						i.append(e[t], E());
 					}
 				}
 			} else if (i.nodeType === 8) {
-				if (i.data === T) c.push({
+				if (i.data === w) c.push({
 					type: 2,
 					index: a
 				});
 				else {
 					let e = -1;
-					for (; (e = i.data.indexOf(w, e + 1)) !== -1;) c.push({
+					for (; (e = i.data.indexOf(C, e + 1)) !== -1;) c.push({
 						type: 7,
 						index: a
-					}), e += w.length - 1;
+					}), e += C.length - 1;
 				}
 			}
 			a++;
 		}
 	}
 	static createElement(e, t) {
-		let n = E.createElement("template");
+		let n = T.createElement("template");
 		return n.innerHTML = e, n;
 	}
 };
-function z(e, t, n = e, r) {
-	if (t === F) return t;
-	let i = r === void 0 ? n._$Cl : n._$Co?.[r], a = O(t) ? void 0 : t._$litDirective$;
-	return i?.constructor !== a && (i?._$AO?.(!1), a === void 0 ? i = void 0 : (i = new a(e))._$AT(e, n, r), r === void 0 ? n._$Cl = i : (n._$Co ??= [])[r] = i), i !== void 0 && (t = z(e, i._$AS(e, t.values), i, r)), t;
+function R(e, t, n = e, r) {
+	if (t === P) return t;
+	let i = r === void 0 ? n._$Cl : n._$Co?.[r], a = D(t) ? void 0 : t._$litDirective$;
+	return i?.constructor !== a && (i?._$AO?.(!1), a === void 0 ? i = void 0 : (i = new a(e))._$AT(e, n, r), r === void 0 ? n._$Cl = i : (n._$Co ??= [])[r] = i), i !== void 0 && (t = R(e, i._$AS(e, t.values), i, r)), t;
 }
-var it = class {
+var at = class {
 	constructor(e, t) {
 		this._$AV = [], this._$AN = void 0, this._$AD = e, this._$AM = t;
 	}
@@ -344,28 +344,28 @@ var it = class {
 		return this._$AM._$AU;
 	}
 	u(e) {
-		let { el: { content: t }, parts: n } = this._$AD, r = (e?.creationScope ?? E).importNode(t, !0);
-		L.currentNode = r;
-		let i = L.nextNode(), a = 0, o = 0, s = n[0];
+		let { el: { content: t }, parts: n } = this._$AD, r = (e?.creationScope ?? T).importNode(t, !0);
+		I.currentNode = r;
+		let i = I.nextNode(), a = 0, o = 0, s = n[0];
 		for (; s !== void 0;) {
 			if (a === s.index) {
 				let t;
-				s.type === 2 ? t = new at(i, i.nextSibling, this, e) : s.type === 1 ? t = new s.ctor(i, s.name, s.strings, this, e) : s.type === 6 && (t = new lt(i, this, e)), this._$AV.push(t), s = n[++o];
+				s.type === 2 ? t = new ot(i, i.nextSibling, this, e) : s.type === 1 ? t = new s.ctor(i, s.name, s.strings, this, e) : s.type === 6 && (t = new ut(i, this, e)), this._$AV.push(t), s = n[++o];
 			}
-			a !== s?.index && (i = L.nextNode(), a++);
+			a !== s?.index && (i = I.nextNode(), a++);
 		}
-		return L.currentNode = E, r;
+		return I.currentNode = T, r;
 	}
 	p(e) {
 		let t = 0;
 		for (let n of this._$AV) n !== void 0 && (n.strings === void 0 ? n._$AI(e[t]) : (n._$AI(e, n, t), t += n.strings.length - 2)), t++;
 	}
-}, at = class e {
+}, ot = class e {
 	get _$AU() {
 		return this._$AM?._$AU ?? this._$Cv;
 	}
 	constructor(e, t, n, r) {
-		this.type = 2, this._$AH = I, this._$AN = void 0, this._$AA = e, this._$AB = t, this._$AM = n, this.options = r, this._$Cv = r?.isConnected ?? !0;
+		this.type = 2, this._$AH = F, this._$AN = void 0, this._$AA = e, this._$AB = t, this._$AM = n, this.options = r, this._$Cv = r?.isConnected ?? !0;
 	}
 	get parentNode() {
 		let e = this._$AA.parentNode, t = this._$AM;
@@ -378,7 +378,7 @@ var it = class {
 		return this._$AB;
 	}
 	_$AI(e, t = this) {
-		e = z(this, e, t), O(e) ? e === I || e == null || e === "" ? (this._$AH !== I && this._$AR(), this._$AH = I) : e !== this._$AH && e !== F && this._(e) : e._$litType$ === void 0 ? e.nodeType === void 0 ? se(e) ? this.k(e) : this._(e) : this.T(e) : this.$(e);
+		e = R(this, e, t), D(e) ? e === F || e == null || e === "" ? (this._$AH !== F && this._$AR(), this._$AH = F) : e !== this._$AH && e !== P && this._(e) : e._$litType$ === void 0 ? e.nodeType === void 0 ? ce(e) ? this.k(e) : this._(e) : this.T(e) : this.$(e);
 	}
 	O(e) {
 		return this._$AA.parentNode.insertBefore(e, this._$AB);
@@ -387,36 +387,36 @@ var it = class {
 		this._$AH !== e && (this._$AR(), this._$AH = this.O(e));
 	}
 	_(e) {
-		this._$AH !== I && O(this._$AH) ? this._$AA.nextSibling.data = e : this.T(E.createTextNode(e)), this._$AH = e;
+		this._$AH !== F && D(this._$AH) ? this._$AA.nextSibling.data = e : this.T(T.createTextNode(e)), this._$AH = e;
 	}
 	$(e) {
-		let { values: t, _$litType$: n } = e, r = typeof n == "number" ? this._$AC(e) : (n.el === void 0 && (n.el = rt.createElement(R(n.h, n.h[0]), this.options)), n);
+		let { values: t, _$litType$: n } = e, r = typeof n == "number" ? this._$AC(e) : (n.el === void 0 && (n.el = it.createElement(L(n.h, n.h[0]), this.options)), n);
 		if (this._$AH?._$AD === r) this._$AH.p(t);
 		else {
-			let e = new it(r, this), n = e.u(this.options);
+			let e = new at(r, this), n = e.u(this.options);
 			e.p(t), this.T(n), this._$AH = e;
 		}
 	}
 	_$AC(e) {
-		let t = tt.get(e.strings);
-		return t === void 0 && tt.set(e.strings, t = new rt(e)), t;
+		let t = nt.get(e.strings);
+		return t === void 0 && nt.set(e.strings, t = new it(e)), t;
 	}
 	k(t) {
-		oe(this._$AH) || (this._$AH = [], this._$AR());
+		se(this._$AH) || (this._$AH = [], this._$AR());
 		let n = this._$AH, r, i = 0;
-		for (let a of t) i === n.length ? n.push(r = new e(this.O(D()), this.O(D()), this, this.options)) : r = n[i], r._$AI(a), i++;
+		for (let a of t) i === n.length ? n.push(r = new e(this.O(E()), this.O(E()), this, this.options)) : r = n[i], r._$AI(a), i++;
 		i < n.length && (this._$AR(r && r._$AB.nextSibling, i), n.length = i);
 	}
 	_$AR(e = this._$AA.nextSibling, t) {
 		for (this._$AP?.(!1, !0, t); e !== this._$AB;) {
-			let t = re(e).nextSibling;
-			re(e).remove(), e = t;
+			let t = ie(e).nextSibling;
+			ie(e).remove(), e = t;
 		}
 	}
 	setConnected(e) {
 		this._$AM === void 0 && (this._$Cv = e, this._$AP?.(e));
 	}
-}, B = class {
+}, z = class {
 	get tagName() {
 		return this.element.tagName;
 	}
@@ -424,47 +424,47 @@ var it = class {
 		return this._$AM._$AU;
 	}
 	constructor(e, t, n, r, i) {
-		this.type = 1, this._$AH = I, this._$AN = void 0, this.element = e, this.name = t, this._$AM = r, this.options = i, n.length > 2 || n[0] !== "" || n[1] !== "" ? (this._$AH = Array(n.length - 1).fill(/* @__PURE__ */ new String()), this.strings = n) : this._$AH = I;
+		this.type = 1, this._$AH = F, this._$AN = void 0, this.element = e, this.name = t, this._$AM = r, this.options = i, n.length > 2 || n[0] !== "" || n[1] !== "" ? (this._$AH = Array(n.length - 1).fill(/* @__PURE__ */ new String()), this.strings = n) : this._$AH = F;
 	}
 	_$AI(e, t = this, n, r) {
 		let i = this.strings, a = !1;
-		if (i === void 0) e = z(this, e, t, 0), (a = !O(e) || e !== this._$AH && e !== F) && (this._$AH = e);
+		if (i === void 0) e = R(this, e, t, 0), (a = !D(e) || e !== this._$AH && e !== P) && (this._$AH = e);
 		else {
 			let r = e, o, s;
-			for (e = i[0], o = 0; o < i.length - 1; o++) (s = z(this, r[n + o], t, o)) === F && (s = this._$AH[o]), a ||= !O(s) || s !== this._$AH[o], s === I ? e = I : e !== I && (e += (s ?? "") + i[o + 1]), this._$AH[o] = s;
+			for (e = i[0], o = 0; o < i.length - 1; o++) (s = R(this, r[n + o], t, o)) === P && (s = this._$AH[o]), a ||= !D(s) || s !== this._$AH[o], s === F ? e = F : e !== F && (e += (s ?? "") + i[o + 1]), this._$AH[o] = s;
 		}
 		a && !r && this.j(e);
 	}
 	j(e) {
-		e === I ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, e ?? "");
+		e === F ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, e ?? "");
 	}
-}, ot = class extends B {
+}, st = class extends z {
 	constructor() {
 		super(...arguments), this.type = 3;
 	}
 	j(e) {
-		this.element[this.name] = e === I ? void 0 : e;
+		this.element[this.name] = e === F ? void 0 : e;
 	}
-}, st = class extends B {
+}, ct = class extends z {
 	constructor() {
 		super(...arguments), this.type = 4;
 	}
 	j(e) {
-		this.element.toggleAttribute(this.name, !!e && e !== I);
+		this.element.toggleAttribute(this.name, !!e && e !== F);
 	}
-}, ct = class extends B {
+}, lt = class extends z {
 	constructor(e, t, n, r, i) {
 		super(e, t, n, r, i), this.type = 5;
 	}
 	_$AI(e, t = this) {
-		if ((e = z(this, e, t, 0) ?? I) === F) return;
-		let n = this._$AH, r = e === I && n !== I || e.capture !== n.capture || e.once !== n.once || e.passive !== n.passive, i = e !== I && (n === I || r);
+		if ((e = R(this, e, t, 0) ?? F) === P) return;
+		let n = this._$AH, r = e === F && n !== F || e.capture !== n.capture || e.once !== n.once || e.passive !== n.passive, i = e !== F && (n === F || r);
 		r && this.element.removeEventListener(this.name, this, n), i && this.element.addEventListener(this.name, this, e), this._$AH = e;
 	}
 	handleEvent(e) {
 		typeof this._$AH == "function" ? this._$AH.call(this.options?.host ?? this.element, e) : this._$AH.handleEvent(e);
 	}
-}, lt = class {
+}, ut = class {
 	constructor(e, t, n) {
 		this.element = e, this.type = 6, this._$AN = void 0, this._$AM = t, this.options = n;
 	}
@@ -472,18 +472,18 @@ var it = class {
 		return this._$AM._$AU;
 	}
 	_$AI(e) {
-		z(this, e);
+		R(this, e);
 	}
 };
-(0, x.litHtmlPolyfillSupport)?.(rt, at), (x.litHtmlVersions ??= []).push("3.3.3");
-var ut = (e, t, n) => {
+(0, b.litHtmlPolyfillSupport)?.(it, ot), (b.litHtmlVersions ??= []).push("3.3.3");
+var dt = (e, t, n) => {
 	let r = n?.renderBefore ?? t, i = r._$litPart$;
 	if (i === void 0) {
 		let e = n?.renderBefore ?? null;
-		r._$litPart$ = i = new at(t.insertBefore(D(), e), e, void 0, n ?? {});
+		r._$litPart$ = i = new ot(t.insertBefore(E(), e), e, void 0, n ?? {});
 	}
 	return i._$AI(e), i;
-}, dt = globalThis, V = class extends b {
+}, en = globalThis, B = class extends y {
 	constructor() {
 		super(...arguments), this.renderOptions = { host: this }, this._$Do = void 0;
 	}
@@ -493,7 +493,7 @@ var ut = (e, t, n) => {
 	}
 	update(e) {
 		let t = this.render();
-		this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = ut(t, this.renderRoot, this.renderOptions);
+		this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = dt(t, this.renderRoot, this.renderOptions);
 	}
 	connectedCallback() {
 		super.connectedCallback(), this._$Do?.setConnected(!0);
@@ -502,22 +502,22 @@ var ut = (e, t, n) => {
 		super.disconnectedCallback(), this._$Do?.setConnected(!1);
 	}
 	render() {
-		return F;
+		return P;
 	}
 };
-V._$litElement$ = !0, V.finalized = !0, dt.litElementHydrateSupport?.({ LitElement: V }), (0, dt.litElementPolyfillSupport)?.({ LitElement: V }), (dt.litElementVersions ??= []).push("4.2.2");
+B._$litElement$ = !0, B.finalized = !0, en.litElementHydrateSupport?.({ LitElement: B }), (0, en.litElementPolyfillSupport)?.({ LitElement: B }), (en.litElementVersions ??= []).push("4.2.2");
 // node_modules/@lit/reactive-element/decorators/custom-element.js
-var en = (e) => (t, n) => {
+var tn = (e) => (t, n) => {
 	n === void 0 ? customElements.define(e, t) : n.addInitializer(() => {
 		customElements.define(e, t);
 	});
-}, tn = {
+}, nn = {
 	attribute: !0,
 	type: String,
-	converter: y,
+	converter: v,
 	reflect: !1,
-	hasChanged: te
-}, nn = (e = tn, t, n) => {
+	hasChanged: ne
+}, rn = (e = nn, t, n) => {
 	let { kind: r, metadata: i } = n, a = globalThis.litPropertyMetadata.get(i);
 	if (a === void 0 && globalThis.litPropertyMetadata.set(i, a = /* @__PURE__ */ new Map()), r === "setter" && ((e = Object.create(e)).wrapped = !0), a.set(n.name, e), r === "accessor") {
 		let { name: r } = n;
@@ -540,29 +540,29 @@ var en = (e) => (t, n) => {
 	}
 	throw Error("Unsupported decorator location: " + r);
 };
-function rn(e) {
-	return (t, n) => typeof n == "object" ? nn(e, t, n) : ((e, t, n) => {
+function an(e) {
+	return (t, n) => typeof n == "object" ? rn(e, t, n) : ((e, t, n) => {
 		let r = t.hasOwnProperty(n);
 		return t.constructor.createProperty(n, e), r ? Object.getOwnPropertyDescriptor(t, n) : void 0;
 	})(e, t, n);
 }
 // node_modules/@lit/reactive-element/decorators/state.js
-function H(e) {
-	return rn({
+function V(e) {
+	return an({
 		...e,
 		state: !0,
 		attribute: !1
 	});
 }
 // \0@oxc-project+runtime@0.163.0/helpers/esm/decorate.js
-function U(e, t, n, r) {
+function H(e, t, n, r) {
 	var i = arguments.length, a = i < 3 ? t : r === null ? r = Object.getOwnPropertyDescriptor(t, n) : r, o;
 	if (typeof Reflect == "object" && typeof Reflect.decorate == "function") a = Reflect.decorate(e, t, n, r);
 	else for (var s = e.length - 1; s >= 0; s--) (o = e[s]) && (a = (i < 3 ? o(a) : i > 3 ? o(t, n, a) : o(t, n)) || a);
 	return i > 3 && a && Object.defineProperty(t, n, a), a;
 }
 // src/aquarium-card.ts
-var W = {
+var U = {
 	light: "Light",
 	filter: "Filter",
 	co2: "CO₂",
@@ -573,7 +573,7 @@ var W = {
 	uv_sterilizer: "UV Sterilizer",
 	protein_skimmer: "Protein Skimmer",
 	chiller: "Chiller"
-}, G = Object.keys(W), an = {
+}, W = Object.keys(U), on = {
 	light: [
 		{
 			value: "led_bar",
@@ -599,7 +599,7 @@ var W = {
 		},
 		{
 			value: "canister",
-			label: "Canister"
+			label: "Canister Spray Nozzle"
 		},
 		{
 			value: "sponge",
@@ -723,10 +723,10 @@ var W = {
 			top: !0
 		}
 	]
-}, on = (e) => {
-	let t = an[e.type];
+}, sn = (e) => {
+	let t = on[e.type];
 	return t.find((t) => t.value === e.style) ?? t[0];
-}, sn = [
+}, cn = [
 	"top_left",
 	"top_center",
 	"top_right",
@@ -736,7 +736,7 @@ var W = {
 	"bottom_left",
 	"bottom_center",
 	"bottom_right"
-], cn = (e) => e.split("_").map((e) => e.charAt(0).toUpperCase() + e.slice(1)).join(" "), ln = (e) => e.entity?.startsWith("binary_sensor.") && (!e.control_type || e.control_type === "allow") ? "view" : e.control_type ?? "allow", K = {
+], ln = (e) => e.split("_").map((e) => e.charAt(0).toUpperCase() + e.slice(1)).join(" "), un = (e) => e.entity?.startsWith("binary_sensor.") && (!e.control_type || e.control_type === "allow") ? "view" : e.control_type ?? "allow", G = {
 	light: "mdi:lightbulb",
 	filter: "mdi:air-filter",
 	co2: "mdi:chart-bubble",
@@ -747,7 +747,7 @@ var W = {
 	uv_sterilizer: "mdi:creation",
 	protein_skimmer: "mdi:filter-variant",
 	chiller: "mdi:snowflake"
-}, un = [
+}, dn = [
 	{
 		value: "none",
 		label: "None"
@@ -772,7 +772,7 @@ var W = {
 		value: "hygrophila",
 		label: "Hygrophila (opposite oval leaves)"
 	}
-], dn = [
+], er = [
 	{
 		value: "none",
 		label: "None"
@@ -797,7 +797,7 @@ var W = {
 		value: "staurogyne_repens",
 		label: "Staurogyne repens (compact bush)"
 	}
-], er = [
+], tr = [
 	{
 		value: "none",
 		label: "None"
@@ -822,7 +822,7 @@ var W = {
 		value: "pogostemon_helferi",
 		label: "Pogostemon helferi (star rosettes)"
 	}
-], tr = [
+], nr = [
 	{
 		value: "none",
 		label: "None"
@@ -847,7 +847,7 @@ var W = {
 		value: "fissidens_fontanus",
 		label: "Fissidens fontanus (feather moss)"
 	}
-], nr = [
+], rr = [
 	{
 		value: "none",
 		label: "None"
@@ -872,7 +872,7 @@ var W = {
 		value: "river",
 		label: "River Stones (smooth, rounded pebbles)"
 	}
-], rr = [
+], ir = [
 	{
 		value: "none",
 		label: "None"
@@ -897,19 +897,19 @@ var W = {
 		value: "cholla",
 		label: "Cholla Wood (hollow cactus skeleton)"
 	}
-], ir = [
+], ar = [
 	"#e6a354",
 	"#65b9a2",
 	"#e17f5f",
 	"#d8c65c",
 	"#8a9bda",
 	"#ef91a8"
-], ar = [
+], or = [
 	"#d84e4e",
 	"#ed7a42",
 	"#d84e83",
 	"#bb5540"
-], or = "#867761", q = [
+], sr = "#867761", K = [
 	{
 		value: "gravel",
 		label: "Gravel",
@@ -991,35 +991,35 @@ var W = {
 		rows: 4
 	}
 ];
-function J(e, t, n) {
+function q(e, t, n) {
 	return Number.isFinite(e) ? Math.min(n, Math.max(1, Math.floor(e))) : t;
 }
-function sr(e) {
-	return q.some(({ value: t }) => t === e.substrate_type) ? e.substrate_type : "gravel";
-}
 function cr(e) {
-	return e.substrate_color ?? or;
+	return K.some(({ value: t }) => t === e.substrate_type) ? e.substrate_type : "gravel";
 }
-function Y(e, t, n, r, i, a, o = "lanceolate") {
-	return P`<path class=${a} d=${o === "rounded" ? `M0 0C${r * 1.65} -${n * .2} ${r * 1.25} -${n * .82} 0 -${n}C-${r * 1.25} -${n * .82} -${r * 1.65} -${n * .2} 0 0Z` : o === "ribbon" ? `M0 0C${r} -${n * .28} ${r * .55} -${n * .76} 1 -${n}C-${r * .8} -${n * .7} -${r * .5} -${n * .25} 0 0Z` : o === "wavy" ? `M0 0C${r * 1.3} -${n * .16} ${r * .35} -${n * .3} ${r} -${n * .43}C${r * 1.65} -${n * .58} ${r * .35} -${n * .76} 0 -${n}C-${r * .8} -${n * .78} -${r * .3} -${n * .65} -${r} -${n * .5}C-${r * 1.5} -${n * .32} -${r * .25} -${n * .16} 0 0Z` : `M0 0Q${r} -${n * .34} 0 -${n}Q-${r} -${n * .34} 0 0Z`} transform="translate(${e} ${t}) rotate(${i})"/>`;
+function lr(e) {
+	return e.substrate_color ?? sr;
 }
-function X(e, t, n, r) {
-	return P`<path class="plant-vein" d="M0 0Q-1 -${n * .48} 0 -${n}" transform="translate(${e} ${t}) rotate(${r})"/>`;
+function J(e, t, n, r, i, a, o = "lanceolate") {
+	return N`<path class=${a} d=${o === "rounded" ? `M0 0C${r * 1.65} -${n * .2} ${r * 1.25} -${n * .82} 0 -${n}C-${r * 1.25} -${n * .82} -${r * 1.65} -${n * .2} 0 0Z` : o === "ribbon" ? `M0 0C${r} -${n * .28} ${r * .55} -${n * .76} 1 -${n}C-${r * .8} -${n * .7} -${r * .5} -${n * .25} 0 0Z` : o === "wavy" ? `M0 0C${r * 1.3} -${n * .16} ${r * .35} -${n * .3} ${r} -${n * .43}C${r * 1.65} -${n * .58} ${r * .35} -${n * .76} 0 -${n}C-${r * .8} -${n * .78} -${r * .3} -${n * .65} -${r} -${n * .5}C-${r * 1.5} -${n * .32} -${r * .25} -${n * .16} 0 0Z` : `M0 0Q${r} -${n * .34} 0 -${n}Q-${r} -${n * .34} 0 0Z`} transform="translate(${e} ${t}) rotate(${i})"/>`;
 }
-function lr(e, t, n, r) {
-	return P`<path class="petiole" d="M${e} ${t}Q${(e + n) / 2} ${t - 5} ${n} ${r}"/>`;
+function Y(e, t, n, r) {
+	return N`<path class="plant-vein" d="M0 0Q-1 -${n * .48} 0 -${n}" transform="translate(${e} ${t}) rotate(${r})"/>`;
 }
-function Z(e, t) {
+function ur(e, t, n, r) {
+	return N`<path class="petiole" d="M${e} ${t}Q${(e + n) / 2} ${t - 5} ${n} ${r}"/>`;
+}
+function X(e, t) {
 	return Math.sin(e * 12.9898 + t * 78.233) * .5 + .5;
 }
-function Q(e, t, n, r, i, a, o, s = "wood-limb") {
+function Z(e, t, n, r, i, a, o, s = "wood-limb") {
 	let c = n - e, l = r - t, u = Math.hypot(c, l) || 1, d = -l / u, f = c / u, p = (e + n) / 2 + d * o, m = (t + r) / 2 + f * o;
-	return P`<g>
+	return N`<g>
     <path class=${s} d="M${e + d * i / 2} ${t + f * i / 2}Q${p + d * a / 2} ${m + f * a / 2} ${n + d * a / 2} ${r + f * a / 2}L${n - d * a / 2} ${r - f * a / 2}Q${p - d * a / 2} ${m - f * a / 2} ${e - d * i / 2} ${t - f * i / 2}Z"/>
     <path class="wood-ridge" d="M${e + d * i * .18} ${t + f * i * .18}Q${p + d * a * .12} ${m + f * a * .12} ${n + d * a * .12} ${r + f * a * .12}"/>
   </g>`;
 }
-var $ = class extends V {
+var Q = class extends B {
 	constructor(...e) {
 		super(...e), this.fishColors = [], this.shrimpColors = [], this.cardWidth = 0, this.cardHeight = 0;
 	}
@@ -1160,8 +1160,8 @@ var $ = class extends V {
     .shrimp-antenna { fill: none; stroke: #7d3434; stroke-width: 1; stroke-linecap: round; }
     .content { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; }
     .controls { display: grid; flex: 0 0 auto; grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr)); gap: 8px; padding: 10px 18px 18px; }
-    .content.controls-right { display: grid; grid-template-columns: minmax(0, 1fr) minmax(128px, .38fr); grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: 0; padding: 2px 12px 12px; }
-    .content.controls-right .scene { width: 100%; height: 100%; min-width: 0; overflow: hidden; padding: 0; }
+    .content.controls-right { display: grid; grid-template-columns: minmax(0, 1fr) minmax(128px, .7fr); grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: 0; padding: 2px 12px 12px; }
+    .content.controls-right .scene { justify-content: flex-start; width: 100%; height: 100%; min-width: 0; overflow: hidden; padding: 0; }
     .content.controls-right .scene svg { width: auto; height: 100%; max-width: 100%; max-height: 100%; }
     .content.controls-right .controls { align-self: center; height: max-content; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 6px; padding: 0 0 0 10px; }
     .controls.icons-only { grid-template-columns: repeat(auto-fit, minmax(min(100%, 88px), 1fr)); }
@@ -1219,7 +1219,7 @@ var $ = class extends V {
       .header { padding: 16px 16px 2px; }
       .scene { padding-inline: 5px; }
       .controls { gap: 7px; padding: 8px 12px 14px; }
-      .content.controls-right { grid-template-columns: minmax(0, 1fr) minmax(108px, .46fr); padding: 2px 8px 10px; }
+      .content.controls-right { grid-template-columns: minmax(0, 1fr) minmax(108px, .7fr); padding: 2px 8px 10px; }
       .content.controls-right .controls { align-self: center; height: max-content; gap: 4px; padding-left: 8px; }
       .content.controls-right .control { display: grid; grid-template-columns: minmax(0, 1fr) 42px; align-items: center; min-height: 36px; padding: 3px 6px; }
       .control { flex-direction: row; align-items: center; gap: 6px; padding: 6px 8px; }
@@ -1237,7 +1237,7 @@ var $ = class extends V {
 	}
 	setConfig(e) {
 		if (!e || typeof e != "object") throw Error("Invalid aquarium card configuration");
-		this.config = e, this.fishColors = this.randomColors(J(e.fish_count, 2, 5), ir), this.shrimpColors = this.randomColors(J(e.shrimp_count, 1, 3), ar);
+		this.config = e, this.fishColors = this.randomColors(q(e.fish_count, 2, 5), ar), this.shrimpColors = this.randomColors(q(e.shrimp_count, 1, 3), or);
 	}
 	firstUpdated() {
 		this.resizeObserver = new ResizeObserver(([e]) => {
@@ -1292,39 +1292,39 @@ var $ = class extends V {
 		(r === "switch" || r === "input_boolean" || r === "light") && await this.hass.callService(r, n === "on" ? "turn_off" : "turn_on", { entity_id: t });
 	}
 	renderControl(e, t = !1) {
-		if (!this.entityId(e)) return I;
-		let n = this.entity(e), r = n?.state === "on", i = !n || ["unknown", "unavailable"].includes(n.state), a = i ? "Unavailable" : r ? "On" : "Off", o = this.accessory(e), s = o.name?.trim() || W[e], c = t || o.show_icon !== !1, l = t || o.show_name !== !1, u = this.isReadOnly(e);
-		return N`<div class="control ${l ? "" : "icon-only"} ${u ? "view-only" : ""} ${!i && !r ? "is-off" : ""}">
+		if (!this.entityId(e)) return F;
+		let n = this.entity(e), r = n?.state === "on", i = !n || ["unknown", "unavailable"].includes(n.state), a = i ? "Unavailable" : r ? "On" : "Off", o = this.accessory(e), s = o.name?.trim() || U[e], c = t || o.show_icon !== !1, l = t || o.show_name !== !1, u = this.isReadOnly(e);
+		return M`<div class="control ${l ? "" : "icon-only"} ${u ? "view-only" : ""} ${!i && !r ? "is-off" : ""}">
       <div class="control-label">
-        ${c ? N`<ha-icon .icon=${o.icon || K[e]} title=${s}></ha-icon>` : I}
-        ${l ? N`<div class="control-copy"><strong>${s}</strong>${u ? I : N`<span>${n?.attributes.friendly_name ?? a}</span>`}</div>` : I}
+        ${c ? M`<ha-icon .icon=${o.icon || G[e]} title=${s}></ha-icon>` : F}
+        ${l ? M`<div class="control-copy"><strong>${s}</strong>${u ? F : M`<span>${n?.attributes.friendly_name ?? a}</span>`}</div>` : F}
       </div>
-      ${u ? N`<span class="control-status" aria-label="${s}: ${a}">${a}</span>` : N`
+      ${u ? M`<span class="control-status" aria-label="${s}: ${a}">${a}</span>` : M`
         <button role="switch" aria-label="${s}: ${a}" aria-checked=${r ? "true" : "false"} ?disabled=${i}
           @click=${() => this.toggle(e)}></button>`}
     </div>`;
 	}
 	renderEquipmentControl(e, t = !1) {
-		if (!e.type || !e.entity) return I;
-		let n = this.hass?.states[e.entity], r = !n || ["unknown", "unavailable"].includes(n.state), i = n?.state === "on", a = r ? "Unavailable" : i ? "On" : "Off", o = e.name?.trim() || W[e.type], s = e.label !== "name", c = e.label !== "icon", l = ln(e);
-		return N`<div class="control ${c ? "" : "icon-only"} ${!r && !i ? "is-off" : ""}">
+		if (!e.type || !e.entity) return F;
+		let n = this.hass?.states[e.entity], r = !n || ["unknown", "unavailable"].includes(n.state), i = n?.state === "on", a = r ? "Unavailable" : i ? "On" : "Off", o = e.name?.trim() || U[e.type], s = e.label !== "name", c = e.label !== "icon", l = un(e);
+		return M`<div class="control ${c ? "" : "icon-only"} ${!r && !i ? "is-off" : ""}">
       <div class="control-label">
-        ${s ? N`<ha-icon .icon=${e.icon || K[e.type]} title=${o}></ha-icon>` : I}
-        ${c ? N`<div class="control-copy"><strong>${o}</strong></div>` : I}
+        ${s ? M`<ha-icon .icon=${e.icon || G[e.type]} title=${o}></ha-icon>` : F}
+        ${c ? M`<div class="control-copy"><strong>${o}</strong></div>` : F}
       </div>
-      ${l === "more_info" ? N`<button class="more-info" @click=${() => this.dispatchEvent(new CustomEvent("hass-more-info", {
+      ${l === "more_info" ? M`<button class="more-info" @click=${() => this.dispatchEvent(new CustomEvent("hass-more-info", {
 			detail: { entityId: e.entity },
 			bubbles: !0,
 			composed: !0
-		}))}>More Info</button>` : l === "view" ? N`<span class="control-status ${r ? "unavailable" : ""}" aria-label="${o}: ${a}">${a}</span>` : N`<button role="switch" aria-label="${o}: ${a}" aria-checked=${i ? "true" : "false"} ?disabled=${r}
+		}))}>More Info</button>` : l === "view" ? M`<span class="control-status ${r ? "unavailable" : ""}" aria-label="${o}: ${a}">${a}</span>` : M`<button role="switch" aria-label="${o}: ${a}" aria-checked=${i ? "true" : "false"} ?disabled=${r}
           @click=${() => this.hass?.callService(e.entity.split(".")[0], i ? "turn_off" : "turn_on", { entity_id: e.entity })}></button>`}
     </div>`;
 	}
-	renderEquipmentActivity(e, t) {
-		let n = (e) => e.map(([e, t, n]) => P`<circle class="activity-bubble" cx=${e} cy=${t} r=${n} fill="#effff7" stroke="#76b8a5" stroke-width=".7"/>`);
+	renderEquipmentActivity(e, t, n) {
+		let r = (e) => e.map(([e, t, n]) => N`<circle class="activity-bubble" cx=${e} cy=${t} r=${n} fill="#effff7" stroke="#76b8a5" stroke-width=".7"/>`);
 		switch (e) {
-			case "light": return P`<g class="equipment-activity"><path class="activity-glow" d="M${(t === "clip_on" ? 13 : 0) - 12} ${(t === "led_bar" ? -3 : t === "clip_on" ? -26 : -19) + 2}l-8 12m20-12v15m12-15 8 12" fill="none" stroke="#f9e99c" stroke-width="2.5" stroke-linecap="round"/></g>`;
-			case "filter": return t === "hang_on_back" ? P`<g class="equipment-activity"><path class="activity-flow" d="M9 40v10m7-10v10m7-10v10" fill="none" stroke="#effff7" stroke-width="2" stroke-dasharray="3 4"/></g>` : t === "sponge" ? P`<g class="equipment-activity">${n([
+			case "light": return N`<g class="equipment-activity"><path class="activity-glow" d="M${(t === "clip_on" ? 13 : 0) - 12} ${(t === "led_bar" ? -3 : t === "clip_on" ? -26 : -19) + 2}l-8 12m20-12v15m12-15 8 12" fill="none" stroke="#f9e99c" stroke-width="2.5" stroke-linecap="round"/></g>`;
+			case "filter": return t === "canister" ? n.endsWith("center") ? N`<g class="equipment-activity"><path d="M-18-7Q-38-13-61-13L-61 9Q-38 8-18 3Z M18-7Q38-13 61-13L61 9Q38 8 18 3Z" fill="#d5fff1" fill-opacity=".12"/><path class="activity-flow" d="M-18-5Q-39-11-60-10M-18-2Q-40-4-62-3M-18 1Q-40 3-62 4M-18 4Q-39 8-60 8M18-5Q39-11 60-10M18-2Q40-4 62-3M18 1Q40 3 62 4M18 4Q39 8 60 8" fill="none" stroke="#d5fff1" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="5 5"/></g>` : N`<g class="equipment-activity"><path d="M2-7Q26-13 55-13L55 9Q27 8 2 3Z" fill="#d5fff1" fill-opacity=".12"/><path class="activity-flow" d="M2-5Q24-11 54-10M2-2Q27-4 56-3M2 1Q27 3 56 4M2 4Q24 8 54 8" fill="none" stroke="#d5fff1" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="5 5"/></g>` : t === "hang_on_back" ? N`<g class="equipment-activity"><path class="activity-flow" d="M9 40v10m7-10v10m7-10v10" fill="none" stroke="#effff7" stroke-width="2" stroke-dasharray="3 4"/></g>` : N`<g class="equipment-activity">${r([
 				[
 					-5,
 					-27,
@@ -1340,8 +1340,8 @@ var $ = class extends V {
 					-25,
 					2
 				]
-			])}</g>` : P`<g class="equipment-activity"><path class="activity-flow" d="M-12-23v35M10 12v-35" fill="none" stroke="#d5fff1" stroke-width="2" stroke-dasharray="4 5"/></g>`;
-			case "co2": return P`<g class="equipment-activity">${n([
+			])}</g>`;
+			case "co2": return N`<g class="equipment-activity">${r([
 				[
 					-7,
 					-4,
@@ -1358,8 +1358,8 @@ var $ = class extends V {
 					2
 				]
 			])}</g>`;
-			case "heater": return P`<g class="equipment-activity"><path class="activity-glow" d="M-13 13q-4-5 0-10t0-10M13 13q4-5 0-10t0-10" fill="none" stroke="#ffb36b" stroke-width="2.5" stroke-linecap="round"/><circle class="activity-glow" cx="0" cy="-23" r="3" fill="#ffb36b"/></g>`;
-			case "air_pump": return P`<g class="equipment-activity">${n([
+			case "heater": return N`<g class="equipment-activity"><path class="activity-glow" d="M-13 13q-4-5 0-10t0-10M13 13q4-5 0-10t0-10" fill="none" stroke="#ffb36b" stroke-width="2.5" stroke-linecap="round"/><circle class="activity-glow" cx="0" cy="-23" r="3" fill="#ffb36b"/></g>`;
+			case "air_pump": return N`<g class="equipment-activity">${r([
 				[
 					-10,
 					8,
@@ -1377,9 +1377,9 @@ var $ = class extends V {
 				]
 			])}</g>`;
 			case "powerhead":
-			case "wavemaker": return P`<g class="equipment-activity"><path class="activity-flow" d="M31-9h13M31 0h17M31 9h13" fill="none" stroke="#e9fff7" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 4"/></g>`;
-			case "uv_sterilizer": return t === "hang_on" ? P`<g class="equipment-activity"><rect class="activity-glow" x="-5" y="4" width="10" height="39" rx="4" fill="#d5e5ff"/></g>` : t === "inline" ? P`<g class="equipment-activity"><rect class="activity-glow" x="-12" y="-4" width="24" height="8" rx="3" fill="#d5e5ff"/></g>` : P`<g class="equipment-activity"><rect class="activity-glow" x="-3" y="-18" width="6" height="36" rx="3" fill="#d5e5ff"/></g>`;
-			case "protein_skimmer": return P`<g class="equipment-activity">${n([
+			case "wavemaker": return N`<g class="equipment-activity"><path class="activity-flow" d="M31-9h13M31 0h17M31 9h13" fill="none" stroke="#e9fff7" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 4"/></g>`;
+			case "uv_sterilizer": return t === "hang_on" ? N`<g class="equipment-activity"><rect class="activity-glow" x="-5" y="4" width="10" height="39" rx="4" fill="#d5e5ff"/></g>` : t === "inline" ? N`<g class="equipment-activity"><rect class="activity-glow" x="-12" y="-4" width="24" height="8" rx="3" fill="#d5e5ff"/></g>` : N`<g class="equipment-activity"><rect class="activity-glow" x="-3" y="-18" width="6" height="36" rx="3" fill="#d5e5ff"/></g>`;
+			case "protein_skimmer": return N`<g class="equipment-activity">${r([
 				[
 					-5,
 					23,
@@ -1396,13 +1396,13 @@ var $ = class extends V {
 					2
 				]
 			])}</g>`;
-			case "chiller": return t === "cooling_fan" ? P`<g class="equipment-activity"><g transform="translate(-12 -7)"><path class="activity-rotor" d="M-6 0h12M0-6v12M-4-4l8 8m0-8-8 8" stroke="#effff7" stroke-width="2"/></g><g transform="translate(12 -7)"><path class="activity-rotor" d="M-6 0h12M0-6v12M-4-4l8 8m0-8-8 8" stroke="#effff7" stroke-width="2"/></g></g>` : P`<g class="equipment-activity"><path class="activity-glow" d="M-9-13l18 26m0-26L-9 13M0-15v30m-12-15h24" fill="none" stroke="#d7f6ff" stroke-width="2"/></g>`;
+			case "chiller": return t === "cooling_fan" ? N`<g class="equipment-activity"><g transform="translate(-12 -7)"><path class="activity-rotor" d="M-6 0h12M0-6v12M-4-4l8 8m0-8-8 8" stroke="#effff7" stroke-width="2"/></g><g transform="translate(12 -7)"><path class="activity-rotor" d="M-6 0h12M0-6v12M-4-4l8 8m0-8-8 8" stroke="#effff7" stroke-width="2"/></g></g>` : N`<g class="equipment-activity"><path class="activity-glow" d="M-9-13l18 26m0-26L-9 13M0-15v30m-12-15h24" fill="none" stroke="#d7f6ff" stroke-width="2"/></g>`;
 		}
 	}
 	renderEquipmentIllustrations(e, t, n) {
 		return e.filter((e) => e.type && e.show !== "control").map((e) => {
-			let r = e.type, i = on(e);
-			if (!!i.top != (n === "rim")) return I;
+			let r = e.type, i = sn(e);
+			if (!!i.top != (n === "rim")) return F;
 			let a = e.position ?? "middle_center", [o, s] = a.split("_"), c = e.entity ? this.hass?.states[e.entity]?.state === "on" ? "on" : this.hass?.states[e.entity]?.state === "off" ? "off" : "unavailable" : "on", l = c === "on", [u, d] = {
 				light: [-12, 6],
 				filter: [-39, 28],
@@ -1414,25 +1414,25 @@ var $ = class extends V {
 				uv_sterilizer: [-30, 30],
 				protein_skimmer: [-30, 27],
 				chiller: [-21, 21]
-			}[r], f = o === "top" ? 108 - u : o === "bottom" ? 294 - d : (402 - u - d) / 2, p = (t === "rectangle" ? 292 : t === "square" || i.top ? 352 : o === "bottom" ? 394 : o === "middle" ? 369 : 352) + (r === "light" && i.value === "led_bar" ? 16 : 0), m = s === "left" ? p : s === "right" ? 887 - p : 443.5;
+			}[r], f = r === "filter" && i.value === "canister" ? 112 : o === "top" ? 108 - u : o === "bottom" ? 294 - d : (402 - u - d) / 2, p = (t === "rectangle" ? 292 : t === "square" || i.top ? 352 : o === "bottom" ? 394 : o === "middle" ? 369 : 352) + (r === "light" && i.value === "led_bar" ? 16 : 0), m = s === "left" ? p : s === "right" ? 887 - p : 443.5;
 			if (i.top) {
-				let e = l ? "#f4e99c" : "#8c9990", t = r === "light" ? i.value === "clip_on" ? P`<path d="M-24 0v-21q0-12 15-12H9" fill="none" stroke="#344e46" stroke-width="5"/><path d="M-5-38h35l-5 12H0z" fill="#344e46"/><path d="M1-27h24" stroke=${e} stroke-width="4"/>` : i.value === "pendant" ? P`<path d="M0-57v20" stroke="#465e55" stroke-width="2"/><path d="M-12-37h24l12 16h-48z" fill="#344e46"/><path d="M-18-20h36" stroke=${e} stroke-width="5"/>` : P`<path d="M-48 0v-7h96V0" fill="none" stroke="#536f64" stroke-width="4"/><rect x="-45" y="-15" width="90" height="10" rx="4" fill="#344e46"/><path d="M-39-5h78" stroke=${e} stroke-width="4"/>` : r === "filter" ? P`<rect x="-26" y="-12" width="52" height="27" rx="4" fill="#536f64" stroke="#344e46" stroke-width="2"/><path d="M-19-12v-5h38v5M-15 14v62h8V14M7 14v26h19" fill="none" stroke="#344e46" stroke-width="4"/>` : r === "protein_skimmer" ? i.value === "nano" ? P`<rect x="-11" y="-8" width="22" height="70" rx="6" fill="#86a99c" stroke="#344e46" stroke-width="2"/><rect x="-14" y="-19" width="28" height="13" rx="3" fill="#536f64" stroke="#344e46"/>` : i.value === "internal" ? P`<path d="M-8-12h16v10l13 64h-42L-8-2z" fill="#91b8a8" stroke="#344e46" stroke-width="2"/><rect x="-15" y="-24" width="30" height="14" rx="3" fill="#536f64"/>` : P`<rect x="-19" y="-11" width="38" height="73" rx="6" fill="#87a99b" stroke="#344e46" stroke-width="2"/><rect x="-14" y="-24" width="28" height="14" rx="3" fill="#536f64" stroke="#344e46"/><path d="M19 3h12v45H19" fill="none" stroke="#536f64" stroke-width="4"/>` : r === "uv_sterilizer" ? P`<rect x="-15" y="-9" width="30" height="69" rx="8" fill="#536a70" stroke="#344e58" stroke-width="2"/><path d="M-7-9v-7h14v7M-6 2h12v43H-6z" fill="#b4e6d5" stroke="#344e58"/>` : P`<path d="M-26 0v-12h52V0" fill="#536f64" stroke="#344e46" stroke-width="3"/><circle cx="-12" cy="-7" r="9" fill="#a8c6b5" stroke="#344e46"/><circle cx="12" cy="-7" r="9" fill="#a8c6b5" stroke="#344e46"/><path d="M-12-14v14m-7-7h14M12-14v14m-7-7h14" stroke="#42675d" stroke-width="2"/>`;
-				return P`<g class="equipment-top" data-equipment=${r} data-style=${i.value} data-position=${a} data-state=${c} transform="translate(${m} 61)" aria-hidden="true">${t}${this.renderEquipmentActivity(r, i.value)}</g>`;
+				let e = l ? "#f4e99c" : "#8c9990", t = r === "light" ? i.value === "clip_on" ? N`<path d="M-24 0v-21q0-12 15-12H9" fill="none" stroke="#344e46" stroke-width="5"/><path d="M-5-38h35l-5 12H0z" fill="#344e46"/><path d="M1-27h24" stroke=${e} stroke-width="4"/>` : i.value === "pendant" ? N`<path d="M0-57v20" stroke="#465e55" stroke-width="2"/><path d="M-12-37h24l12 16h-48z" fill="#344e46"/><path d="M-18-20h36" stroke=${e} stroke-width="5"/>` : N`<path d="M-48 0v-7h96V0" fill="none" stroke="#536f64" stroke-width="4"/><rect x="-45" y="-15" width="90" height="10" rx="4" fill="#344e46"/><path d="M-39-5h78" stroke=${e} stroke-width="4"/>` : r === "filter" ? N`<rect x="-26" y="-12" width="52" height="27" rx="4" fill="#536f64" stroke="#344e46" stroke-width="2"/><path d="M-19-12v-5h38v5M-15 14v62h8V14M7 14v26h19" fill="none" stroke="#344e46" stroke-width="4"/>` : r === "protein_skimmer" ? i.value === "nano" ? N`<rect x="-11" y="-8" width="22" height="70" rx="6" fill="#86a99c" stroke="#344e46" stroke-width="2"/><rect x="-14" y="-19" width="28" height="13" rx="3" fill="#536f64" stroke="#344e46"/>` : i.value === "internal" ? N`<path d="M-8-12h16v10l13 64h-42L-8-2z" fill="#91b8a8" stroke="#344e46" stroke-width="2"/><rect x="-15" y="-24" width="30" height="14" rx="3" fill="#536f64"/>` : N`<rect x="-19" y="-11" width="38" height="73" rx="6" fill="#87a99b" stroke="#344e46" stroke-width="2"/><rect x="-14" y="-24" width="28" height="14" rx="3" fill="#536f64" stroke="#344e46"/><path d="M19 3h12v45H19" fill="none" stroke="#536f64" stroke-width="4"/>` : r === "uv_sterilizer" ? N`<rect x="-15" y="-9" width="30" height="69" rx="8" fill="#536a70" stroke="#344e58" stroke-width="2"/><path d="M-7-9v-7h14v7M-6 2h12v43H-6z" fill="#b4e6d5" stroke="#344e58"/>` : N`<path d="M-26 0v-12h52V0" fill="#536f64" stroke="#344e46" stroke-width="3"/><circle cx="-12" cy="-7" r="9" fill="#a8c6b5" stroke="#344e46"/><circle cx="12" cy="-7" r="9" fill="#a8c6b5" stroke="#344e46"/><path d="M-12-14v14m-7-7h14M12-14v14m-7-7h14" stroke="#42675d" stroke-width="2"/>`;
+				return N`<g class="equipment-top" data-equipment=${r} data-style=${i.value} data-position=${a} data-state=${c} transform="translate(${m} 61)" aria-hidden="true">${t}${this.renderEquipmentActivity(r, i.value, a)}</g>`;
 			}
 			let h = (() => {
 				switch (r) {
-					case "light": return P`<rect x="-28" y="-12" width="56" height="18" rx="5" fill="#344e46"/><rect x="-23" y="-6" width="46" height="7" rx="3" fill=${l ? "#f4e99c" : "#8c9990"}/>`;
-					case "filter": return i.value === "sponge" ? P`<rect x="-19" y="-10" width="38" height="38" rx="8" fill="#40554c" stroke="#263c33" stroke-width="2"/><path d="M-15-2h30m-30 8h30m-30 8h30m-30 8h30" stroke="#799588" stroke-width="3"/><path d="M-4-10v-19h8v19" fill="#a8c6b5" stroke="#344e46" stroke-width="2"/>${l ? P`<circle cx="0" cy="-35" r="3" fill="#effff7"/>` : I}` : P`<path d="M-16-29v45q0 8 8 8h5V-29M5-29v45q0 8 8 8h5V-29" fill="none" stroke="#58776b" stroke-width="4"/><rect x="-18" y="11" width="15" height="18" rx="3" fill="#344e46"/><path d="M-15 15h9m-9 4h9m-9 4h9" stroke="#aec7b7" stroke-width="2"/>`;
-					case "co2": return P`${i.value === "glass_diffuser" ? P`<path d="M-16 4q0 25 16 25T16 4z" fill="#cfe2d7" fill-opacity=".6" stroke="#58776b" stroke-width="2"/><path d="M-16 4h32M0 29v6" fill="none" stroke="#58776b" stroke-width="3"/>` : i.value === "reactor" ? P`<rect x="-12" y="-23" width="24" height="52" rx="7" fill="#8eb3a4" stroke="#58776b" stroke-width="2"/><path d="M-8-15q16 5 0 10t0 10 0 10 0 10" fill="none" stroke="#d9efe4" stroke-width="3"/>` : P`<path d="M-13 9v14q0 7 7 7H6q7 0 7-7V9" fill="#cfe2d7" stroke="#58776b" stroke-width="2"/><rect x="-16" y="5" width="32" height="9" rx="4" fill="#89a89b"/>`}${l ? P`<circle cx="-7" cy="-4" r="3" fill="#effff7"/><circle cx="5" cy="-16" r="4" fill="#effff7"/><circle cx="-4" cy="-28" r="2.5" fill="#effff7"/>` : I}`;
-					case "heater": return i.value === "titanium" ? P`<rect x="-7" y="-29" width="14" height="58" rx="7" fill="#a9b5b1" stroke="#40554c" stroke-width="2"/><path d="M-4-17v35" stroke="#eef5ef" stroke-width="3"/><rect x="-8" y="-29" width="16" height="9" rx="3" fill="#40554c"/>` : i.value === "guarded" ? P`<rect x="-11" y="-29" width="22" height="58" rx="8" fill="#344e46"/><rect x="-5" y="-22" width="10" height="44" rx="4" fill=${l ? "#e2744c" : "#a4b7aa"}/><path d="M-10-18h20m-20 9h20m-20 9h20m-20 9h20m-20 9h20" stroke="#9db2a4" stroke-width="3"/>` : P`<rect x="-8" y="-29" width="16" height="58" rx="8" fill="#4b5553" stroke="#d7ded0" stroke-width="2"/><rect x="-3" y="-19" width="6" height="38" rx="3" fill=${l ? "#e2744c" : "#9ba9a1"}/>`;
-					case "air_pump": return P`${i.value === "bubble_bar" ? P`<rect x="-28" y="20" width="56" height="9" rx="4" fill="#657a72" stroke="#344e46" stroke-width="2"/>` : i.value === "ring" ? P`<ellipse cx="0" cy="23" rx="24" ry="8" fill="none" stroke="#657a72" stroke-width="6"/>` : P`<path d="M-21 20h42l-5 10h-32z" fill="#657a72" stroke="#344e46" stroke-width="2"/>`}${l ? P`<circle cx="-10" cy="8" r="3" fill="#effff7"/><circle cx="2" cy="-5" r="4" fill="#effff7"/><circle cx="10" cy="-19" r="3" fill="#effff7"/>` : I}`;
+					case "light": return N`<rect x="-28" y="-12" width="56" height="18" rx="5" fill="#344e46"/><rect x="-23" y="-6" width="46" height="7" rx="3" fill=${l ? "#f4e99c" : "#8c9990"}/>`;
+					case "filter": return i.value === "canister" ? s === "center" ? N`<path d="M0-26v11q0 5-5 8M0-15q0 5 5 8" fill="none" stroke="#293b35" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M0-24v9q0 4-4 7m4-7q0 4 4 7" fill="none" stroke="#82998d" stroke-width="2"/><ellipse cx="0" cy="-18" rx="6" ry="4" fill="#c4d9d0" fill-opacity=".7" stroke="#405c50" stroke-width="2"/><rect x="-7" y="-10" width="14" height="7" rx="2" fill="#435c51" stroke="#293b35" stroke-width="2"/><path d="M-7-8h14" stroke="#82998d" stroke-width="1.5"/><path d="M-7-7h-5q-5 0-5-4v-1q0-4 5-4h4v3h-4v3h5zM7-7h5q5 0 5-4v-1q0-4-5-4h-4v3h4v3h-5z" fill="#40594e" stroke="#293b35" stroke-width="2" stroke-linejoin="round"/><path d="M-17-16v6m34-6v6" stroke="#20342d" stroke-width="2.5" stroke-linecap="round"/>` : N`<path d="M-43-28v16q0 7 7 7h23" fill="none" stroke="#293b35" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M-43-26v14q0 5 6 5h24" fill="none" stroke="#82998d" stroke-width="2" stroke-linecap="round"/><circle cx="-42" cy="-23" r="5" fill="#c4d9d0" fill-opacity=".66" stroke="#405c50" stroke-width="2"/><circle cx="-42" cy="-9" r="5" fill="#c4d9d0" fill-opacity=".66" stroke="#405c50" stroke-width="2"/><circle cx="-42" cy="-23" r="1.5" fill="#effff7" fill-opacity=".8"/><circle cx="-42" cy="-9" r="1.5" fill="#effff7" fill-opacity=".8"/><rect x="-20" y="-9" width="5" height="8" rx="1.5" fill="#60796d" stroke="#293b35" stroke-width="1.5"/><path d="M-15-8h4" stroke="#293b35" stroke-width="4" stroke-linecap="round"/><path d="M-14-12h6q5 0 5 5v3q0 4-5 4h-6z" fill="#40594e" stroke="#293b35" stroke-width="2" stroke-linejoin="round"/><path d="M-4-12v12" stroke="#20342d" stroke-width="2.5" stroke-linecap="round"/><path d="M-12-9h3" stroke="#9ab1a3" stroke-width="1.5" stroke-linecap="round"/>` : i.value === "sponge" ? N`<rect x="-19" y="-10" width="38" height="38" rx="8" fill="#40554c" stroke="#263c33" stroke-width="2"/><path d="M-15-2h30m-30 8h30m-30 8h30m-30 8h30" stroke="#799588" stroke-width="3"/><path d="M-4-10v-19h8v19" fill="#a8c6b5" stroke="#344e46" stroke-width="2"/>${l ? N`<circle cx="0" cy="-35" r="3" fill="#effff7"/>` : F}` : N`<path d="M-16-29v45q0 8 8 8h5V-29M5-29v45q0 8 8 8h5V-29" fill="none" stroke="#58776b" stroke-width="4"/><rect x="-18" y="11" width="15" height="18" rx="3" fill="#344e46"/><path d="M-15 15h9m-9 4h9m-9 4h9" stroke="#aec7b7" stroke-width="2"/>`;
+					case "co2": return N`${i.value === "glass_diffuser" ? N`<path d="M-16 4q0 25 16 25T16 4z" fill="#cfe2d7" fill-opacity=".6" stroke="#58776b" stroke-width="2"/><path d="M-16 4h32M0 29v6" fill="none" stroke="#58776b" stroke-width="3"/>` : i.value === "reactor" ? N`<rect x="-12" y="-23" width="24" height="52" rx="7" fill="#8eb3a4" stroke="#58776b" stroke-width="2"/><path d="M-8-15q16 5 0 10t0 10 0 10 0 10" fill="none" stroke="#d9efe4" stroke-width="3"/>` : N`<path d="M-13 9v14q0 7 7 7H6q7 0 7-7V9" fill="#cfe2d7" stroke="#58776b" stroke-width="2"/><rect x="-16" y="5" width="32" height="9" rx="4" fill="#89a89b"/>`}${l ? N`<circle cx="-7" cy="-4" r="3" fill="#effff7"/><circle cx="5" cy="-16" r="4" fill="#effff7"/><circle cx="-4" cy="-28" r="2.5" fill="#effff7"/>` : F}`;
+					case "heater": return i.value === "titanium" ? N`<rect x="-7" y="-29" width="14" height="58" rx="7" fill="#a9b5b1" stroke="#40554c" stroke-width="2"/><path d="M-4-17v35" stroke="#eef5ef" stroke-width="3"/><rect x="-8" y="-29" width="16" height="9" rx="3" fill="#40554c"/>` : i.value === "guarded" ? N`<rect x="-11" y="-29" width="22" height="58" rx="8" fill="#344e46"/><rect x="-5" y="-22" width="10" height="44" rx="4" fill=${l ? "#e2744c" : "#a4b7aa"}/><path d="M-10-18h20m-20 9h20m-20 9h20m-20 9h20m-20 9h20" stroke="#9db2a4" stroke-width="3"/>` : N`<rect x="-8" y="-29" width="16" height="58" rx="8" fill="#4b5553" stroke="#d7ded0" stroke-width="2"/><rect x="-3" y="-19" width="6" height="38" rx="3" fill=${l ? "#e2744c" : "#9ba9a1"}/>`;
+					case "air_pump": return N`${i.value === "bubble_bar" ? N`<rect x="-28" y="20" width="56" height="9" rx="4" fill="#657a72" stroke="#344e46" stroke-width="2"/>` : i.value === "ring" ? N`<ellipse cx="0" cy="23" rx="24" ry="8" fill="none" stroke="#657a72" stroke-width="6"/>` : N`<path d="M-21 20h42l-5 10h-32z" fill="#657a72" stroke="#344e46" stroke-width="2"/>`}${l ? N`<circle cx="-10" cy="8" r="3" fill="#effff7"/><circle cx="2" cy="-5" r="4" fill="#effff7"/><circle cx="10" cy="-19" r="3" fill="#effff7"/>` : F}`;
 					case "powerhead":
-					case "wavemaker": return i.value === "gyre" ? P`<rect x="-30" y="-12" width="60" height="24" rx="9" fill="#303734" stroke="#111615" stroke-width="2"/><path d="M-24-9v18m6-18v18m6-18v18m6-18v18m6-18v18m6-18v18m6-18v18m6-18v18m6-18v18" stroke="#9caea1" stroke-width="2"/>` : i.value === "submersible" ? P`<rect x="-22" y="-20" width="40" height="40" rx="7" fill="#394b43" stroke="#17231e" stroke-width="2"/><path d="M-16-13h25m-25 7h25m-25 7h25m-25 7h25M18-7h14v14H18" fill="none" stroke="#a8c6b5" stroke-width="3"/>` : i.value === "directional" ? P`<rect x="-22" y="-18" width="30" height="36" rx="8" fill="#394b43" stroke="#17231e" stroke-width="2"/><path d="M8-9h20l8 9-8 9H8z" fill="#789184" stroke="#17231e" stroke-width="2"/><circle cx="26" cy="0" r="4" fill="#233c35"/>` : i.value === "venturi" ? P`<rect x="-22" y="-18" width="35" height="36" rx="8" fill="#394b43" stroke="#17231e" stroke-width="2"/><path d="M13-7h19v14H13M2-18v-12h10" fill="none" stroke="#789184" stroke-width="4"/><circle cx="31" cy="0" r="3" fill="#effff7"/>` : P`<rect x="-24" y="-19" width="${i.value === "compact" ? 39 : 48}" height="38" rx="${i.value === "compact" ? 18 : 12}" fill="#303734" stroke="#111615" stroke-width="2"/><path d="M-15-14v28m7-30v32m7-32v32m7-30v28" stroke="#9caea1" stroke-width="2"/><circle cx="${i.value === "compact" ? 9 : 17}" cy="0" r="12" fill="#5b7066" stroke="#17231e" stroke-width="2"/>${l ? P`<path d="M30-8h12m-12 8h16m-16 8h12" stroke="#effff7" stroke-width="2"/>` : I}`;
-					case "uv_sterilizer": return i.value === "inline" ? P`<rect x="-23" y="-12" width="46" height="24" rx="7" fill="#536a70" stroke="#344e58" stroke-width="2"/><path d="M-30 0h7m46 0h7M-14-5h28v10h-28z" fill="#b4e6d5" stroke="#344e58" stroke-width="3"/>` : P`<rect x="-10" y="-29" width="20" height="58" rx="9" fill="#536a70" stroke="#344e58" stroke-width="2"/><rect x="-4" y="-20" width="8" height="40" rx="3" fill=${l ? "#b4e6d5" : "#899c98"}/>`;
-					case "chiller": return i.value === "thermoelectric" ? P`<rect x="-18" y="-20" width="36" height="40" rx="5" fill="#9eb4ab" stroke="#344e46" stroke-width="2"/><path d="M-12-13h24m-24 7h24m-24 7h24m-24 7h24m-24 7h24" stroke="#4b645c" stroke-width="3"/>` : P`<path d="M-22-20h44v40h-44z" fill="#607873" stroke="#344e46" stroke-width="2"/><path d="M-14-12h28v24h-28z" fill="#a9c5b9"/><path d="M0-10v20m-10-10h20m-17-7L7 7m0-14L-7 7" stroke="#4b645c" stroke-width="2"/>`;
+					case "wavemaker": return i.value === "gyre" ? N`<rect x="-30" y="-12" width="60" height="24" rx="9" fill="#303734" stroke="#111615" stroke-width="2"/><path d="M-24-9v18m6-18v18m6-18v18m6-18v18m6-18v18m6-18v18m6-18v18m6-18v18m6-18v18" stroke="#9caea1" stroke-width="2"/>` : i.value === "submersible" ? N`<rect x="-22" y="-20" width="40" height="40" rx="7" fill="#394b43" stroke="#17231e" stroke-width="2"/><path d="M-16-13h25m-25 7h25m-25 7h25m-25 7h25M18-7h14v14H18" fill="none" stroke="#a8c6b5" stroke-width="3"/>` : i.value === "directional" ? N`<rect x="-22" y="-18" width="30" height="36" rx="8" fill="#394b43" stroke="#17231e" stroke-width="2"/><path d="M8-9h20l8 9-8 9H8z" fill="#789184" stroke="#17231e" stroke-width="2"/><circle cx="26" cy="0" r="4" fill="#233c35"/>` : i.value === "venturi" ? N`<rect x="-22" y="-18" width="35" height="36" rx="8" fill="#394b43" stroke="#17231e" stroke-width="2"/><path d="M13-7h19v14H13M2-18v-12h10" fill="none" stroke="#789184" stroke-width="4"/><circle cx="31" cy="0" r="3" fill="#effff7"/>` : N`<rect x="-24" y="-19" width="${i.value === "compact" ? 39 : 48}" height="38" rx="${i.value === "compact" ? 18 : 12}" fill="#303734" stroke="#111615" stroke-width="2"/><path d="M-15-14v28m7-30v32m7-32v32m7-30v28" stroke="#9caea1" stroke-width="2"/><circle cx="${i.value === "compact" ? 9 : 17}" cy="0" r="12" fill="#5b7066" stroke="#17231e" stroke-width="2"/>${l ? N`<path d="M30-8h12m-12 8h16m-16 8h12" stroke="#effff7" stroke-width="2"/>` : F}`;
+					case "uv_sterilizer": return i.value === "inline" ? N`<rect x="-23" y="-12" width="46" height="24" rx="7" fill="#536a70" stroke="#344e58" stroke-width="2"/><path d="M-30 0h7m46 0h7M-14-5h28v10h-28z" fill="#b4e6d5" stroke="#344e58" stroke-width="3"/>` : N`<rect x="-10" y="-29" width="20" height="58" rx="9" fill="#536a70" stroke="#344e58" stroke-width="2"/><rect x="-4" y="-20" width="8" height="40" rx="3" fill=${l ? "#b4e6d5" : "#899c98"}/>`;
+					case "chiller": return i.value === "thermoelectric" ? N`<rect x="-18" y="-20" width="36" height="40" rx="5" fill="#9eb4ab" stroke="#344e46" stroke-width="2"/><path d="M-12-13h24m-24 7h24m-24 7h24m-24 7h24m-24 7h24" stroke="#4b645c" stroke-width="3"/>` : N`<path d="M-22-20h44v40h-44z" fill="#607873" stroke="#344e46" stroke-width="2"/><path d="M-14-12h28v24h-28z" fill="#a9c5b9"/><path d="M0-10v20m-10-10h20m-17-7L7 7m0-14L-7 7" stroke="#4b645c" stroke-width="2"/>`;
 				}
-			})(), g = s === "right" && (r === "powerhead" || r === "wavemaker") ? -1 : 1;
-			return P`<g class="equipment-interior" data-equipment=${r} data-style=${i.value} data-position=${a} data-state=${c} transform="translate(${m} ${f}) scale(${g} 1)" aria-hidden="true">${h}${this.renderEquipmentActivity(r, i.value)}</g>`;
+			})(), g = s === "right" && (r === "powerhead" || r === "wavemaker" || r === "filter" && i.value === "canister") ? -1 : 1;
+			return N`<g class="equipment-interior" data-equipment=${r} data-style=${i.value} data-position=${a} data-state=${c} transform="translate(${m} ${f}) scale(${g} 1)" aria-hidden="true">${h}${this.renderEquipmentActivity(r, i.value, a)}</g>`;
 		});
 	}
 	openControlsDialog() {
@@ -1460,11 +1460,11 @@ var $ = class extends V {
 	}
 	renderBackgroundPlant(e) {
 		switch (e) {
-			case "vallisneria": return P`<g class="plant-back" aria-hidden="true">
+			case "vallisneria": return N`<g class="plant-back" aria-hidden="true">
           <path d="M300 304C278 246 276 153 300 93c-7 75 4 147 12 211zM310 304c-5-81 17-165 52-209-22 65-29 142-39 210zM328 304c19-92 59-154 94-182-34 51-54 113-78 185zM454 304c-6-94 15-164 49-204-23 74-23 135-35 206zM478 304c19-82 57-139 91-164-30 47-49 100-77 167zM523 304c-1-63 25-122 61-148-25 43-34 94-49 152z"/>
           <path class="plant-vein" d="M307 299q-15-99-7-185m21 185q8-110 32-175m112 175q-1-103 29-171m-19 171q23-91 63-139"/>
         </g>`;
-			case "rotala": return P`<g class="plant-back" aria-hidden="true">
+			case "rotala": return N`<g class="plant-back" aria-hidden="true">
             ${[
 				{
 					x: 286,
@@ -1508,18 +1508,18 @@ var $ = class extends V {
 				}
 			].map(({ x: e, top: t, lean: n }, r) => {
 				let i = 305 - t, a = Array.from({ length: 6 }, (e, t) => 280 - t * 26).filter((e) => e > t + 8);
-				return P`<g>
+				return N`<g>
                 <path class="stem" d="M${e} 305L${e + n} ${t}"/>
                 ${a.map((t, a) => {
 					let o = e + n * ((305 - t) / i), s = 17 + (r + a) % 3 * 2, c = 6 + (r * 2 + a) % 3;
-					return P`${Y(o, t, s, c, -58 - a % 2 * 8, "rotala-leaves", "rounded")}${Y(o, t, s - 1, c, 58 + r % 2 * 7, "rotala-leaves", "rounded")}`;
+					return N`${J(o, t, s, c, -58 - a % 2 * 8, "rotala-leaves", "rounded")}${J(o, t, s - 1, c, 58 + r % 2 * 7, "rotala-leaves", "rounded")}`;
 				})}
-                ${Y(e + n, t + 8, 15, 5, -24, "rotala-tip-leaf", "rounded")}
-                ${Y(e + n, t + 8, 16, 5, 23, "rotala-tip-leaf", "rounded")}
+                ${J(e + n, t + 8, 15, 5, -24, "rotala-tip-leaf", "rounded")}
+                ${J(e + n, t + 8, 16, 5, 23, "rotala-tip-leaf", "rounded")}
               </g>`;
 			})}
           </g>`;
-			case "limnophila": return P`<g class="plant-back" aria-hidden="true">
+			case "limnophila": return N`<g class="plant-back" aria-hidden="true">
             ${[
 				{
 					x: 284,
@@ -1587,17 +1587,17 @@ var $ = class extends V {
 			].map(({ x: e, top: t, lean: n, spacing: r, phase: i }, a) => {
 				let o = 305 - t, s = [], c = t + 16 + Math.sin(a * 1.7 + i) * 3;
 				for (; c < 292;) s.push(c), c += r + Math.sin(s.length * 2.4 + a * 1.3) * 3.5;
-				return P`<g>
+				return N`<g>
                 <path class="stem" d="M${e} 305L${e + n} ${t}"/>
                 ${s.map((t, r) => {
 					let s = e + n * ((305 - t) / o), c = 5 + Math.floor((Math.sin(a * 3.1 + r * 2.3) + 1) * 1.5), l = i + r * 43 + a * 19;
-					return P`${Array.from({ length: c }, (e, n) => {
+					return N`${Array.from({ length: c }, (e, n) => {
 						let i = (l + n * 360 / c) * Math.PI / 180, o = 15 + Math.floor((Math.sin(a * 1.9 + r * 2.7 + n * 3.4) + 1) * 7), u = s + Math.cos(i) * o, d = t + Math.sin(i) * o, f = Math.atan2(Math.cos(i), -Math.sin(i)) * 180 / Math.PI, p = 3 + Math.floor((Math.sin(a * 2.1 + n * 1.7) + 1) * 1.5), m = Array.from({ length: p }, (e, t) => .2 + t * (.66 / Math.max(1, p - 1)));
-						return P`<g>
+						return N`<g>
                       <path class="limnophila-rachis" d="M${s} ${t}L${u} ${d}"/>
                       ${m.map((e, i) => {
 							let o = s + (u - s) * e, c = t + (d - t) * e, l = 6 + (Math.sin(a * 1.4 + r * 2.6 + i * 4.1) + 1) * 1.8, p = 54 + (Math.sin(i * 2.8 + n) + 1) * 9;
-							return P`${Y(o, c, l, 2, f - p, "limnophila-leaves", "lanceolate")}${Y(o, c, l - .5, 1.9, f + p, "limnophila-leaves", "lanceolate")}`;
+							return N`${J(o, c, l, 2, f - p, "limnophila-leaves", "lanceolate")}${J(o, c, l - .5, 1.9, f + p, "limnophila-leaves", "lanceolate")}`;
 						})}
                     </g>`;
 					})}`;
@@ -1605,7 +1605,7 @@ var $ = class extends V {
               </g>`;
 			})}
           </g>`;
-			case "amazon_sword": return P`<g class="plant-back" aria-hidden="true">
+			case "amazon_sword": return N`<g class="plant-back" aria-hidden="true">
             ${[
 				{
 					x: 420,
@@ -1665,10 +1665,10 @@ var $ = class extends V {
 				}
 			].map(({ x: e, y: t, length: n, width: r, angle: i }) => {
 				let a = i * Math.PI / 180, o = e + n * Math.sin(a), s = t - n * Math.cos(a);
-				return P`${Y(e, t, n, r, i, "sword-leaf", "lanceolate")}${X(e, t, n, i)}<path class="sword-secondary-vein" d="M${e} ${t}Q${(e + o) / 2 + 8} ${(t + s) / 2} ${o} ${s}"/>`;
+				return N`${J(e, t, n, r, i, "sword-leaf", "lanceolate")}${Y(e, t, n, i)}<path class="sword-secondary-vein" d="M${e} ${t}Q${(e + o) / 2 + 8} ${(t + s) / 2} ${o} ${s}"/>`;
 			})}
           </g>`;
-			case "hygrophila": return P`<g class="plant-back" aria-hidden="true">
+			case "hygrophila": return N`<g class="plant-back" aria-hidden="true">
             ${[
 				{
 					x: 284,
@@ -1718,25 +1718,25 @@ var $ = class extends V {
 					178,
 					146
 				].filter((e) => e > t + 8);
-				return P`<g>
+				return N`<g>
                 <path class="stem" d="M${e} 305L${e + n} ${t}"/>
                 ${a.map((t, a) => {
 					let o = e + n * ((305 - t) / i), s = 30 + (r + a) % 3 * 5, c = 8 + (r * 2 + a) % 3 * 1.5;
-					return P`${Y(o, t, s, c, -63 - a % 2 * 7, "hygrophila-leaves", "lanceolate")}${Y(o, t, s - 2, c, 63 + r % 2 * 7, "hygrophila-leaves", "lanceolate")}`;
+					return N`${J(o, t, s, c, -63 - a % 2 * 7, "hygrophila-leaves", "lanceolate")}${J(o, t, s - 2, c, 63 + r % 2 * 7, "hygrophila-leaves", "lanceolate")}`;
 				})}
               </g>`;
 			})}
           </g>`;
-			default: return I;
+			default: return F;
 		}
 	}
 	renderMidgroundPlant(e) {
 		switch (e) {
-			case "cryptocoryne_wendtii": return P`<g class="plant-mid" aria-hidden="true">
+			case "cryptocoryne_wendtii": return N`<g class="plant-mid" aria-hidden="true">
           <path d="M426 304q-54-29-45-83 34 7 51 66-23-56-5-104 34 26 23 94 6-63 45-83 19 37-30 91 37-41 72-31-17 40-70 47 35-23 67-7-31 31-78 18zm-9-1q-42-43-18-87 30 20 28 75-2-57 33-80 22 34-22 87 30-33 58-19-20 35-61 36"/>
           <path class="plant-vein" d="M426 297 389 236m38 60 10-86m1 86 45-72m-45 72 77-37m-78 37 62-3"/>
         </g>`;
-			case "anubias_nana": return P`<g class="plant-mid" aria-hidden="true">
+			case "anubias_nana": return N`<g class="plant-mid" aria-hidden="true">
             <path class="rhizome" d="M371 301L500 299"/>
             ${[
 				{
@@ -1795,18 +1795,18 @@ var $ = class extends V {
 					width: 12,
 					angle: 38
 				}
-			].map(({ rootX: e, baseX: t, baseY: n, length: r, width: i, angle: a }) => P`<g>
-              ${lr(e, 300, t, n)}
-              ${Y(t, n, r, i, a, "anubias-leaves", "rounded")}
-              ${X(t, n, r, a)}
+			].map(({ rootX: e, baseX: t, baseY: n, length: r, width: i, angle: a }) => N`<g>
+              ${ur(e, 300, t, n)}
+              ${J(t, n, r, i, a, "anubias-leaves", "rounded")}
+              ${Y(t, n, r, a)}
             </g>`)}
           </g>`;
-			case "java_fern": return P`<g class="plant-mid" aria-hidden="true">
+			case "java_fern": return N`<g class="plant-mid" aria-hidden="true">
           <path class="rhizome" d="M378 300q44-8 88 0t76-2"/>
           <g class="java-fern-fronds"><path d="M396 296q-16-26-8-62 20 20 22 58zm19 1q-13-35 0-79 21 31 12 78zm21 0q-8-43 12-91 19 39 3 91zm22 0q-2-34 22-70 12 34-13 72zm23 0q2-26 24-52 8 28-15 54z"/></g>
           <path class="plant-vein" d="M403 293q-8-27-10-49m23 51q1-35 6-62m15 63q7-41 19-71m-1 72q10-30 27-54m-4 55q9-22 27-39"/>
         </g>`;
-			case "bucephalandra": return P`<g class="plant-mid" aria-hidden="true">
+			case "bucephalandra": return N`<g class="plant-mid" aria-hidden="true">
             <path class="rhizome" d="M378 301L500 300"/>
             ${[
 				{
@@ -1873,13 +1873,13 @@ var $ = class extends V {
 					width: 8,
 					angle: 15
 				}
-			].map(({ rootX: e, baseX: t, baseY: n, length: r, width: i, angle: a }) => P`<g>
-              ${lr(e, 300, t, n)}
-              ${Y(t, n, r, i, a, "buce-leaves", "wavy")}
-              ${X(t, n, r, a)}
+			].map(({ rootX: e, baseX: t, baseY: n, length: r, width: i, angle: a }) => N`<g>
+              ${ur(e, 300, t, n)}
+              ${J(t, n, r, i, a, "buce-leaves", "wavy")}
+              ${Y(t, n, r, a)}
             </g>`)}
           </g>`;
-			case "staurogyne_repens": return P`<g class="plant-mid" aria-hidden="true">
+			case "staurogyne_repens": return N`<g class="plant-mid" aria-hidden="true">
             ${[
 				{
 					x: 371,
@@ -1923,21 +1923,21 @@ var $ = class extends V {
 					250,
 					232
 				].filter((e) => e > t + 5);
-				return P`<g>
+				return N`<g>
                 <path class="stem" d="M${e} 305L${e + n} ${t}"/>
                 ${a.map((t, a) => {
 					let o = e + n * ((305 - t) / i), s = 12 + (r + a) % 3 * 2;
-					return P`${Y(o, t, s, 5 + a % 2, -57, "staurogyne-leaves", "rounded")}${Y(o, t, s - 1, 5, 57, "staurogyne-leaves", "rounded")}`;
+					return N`${J(o, t, s, 5 + a % 2, -57, "staurogyne-leaves", "rounded")}${J(o, t, s - 1, 5, 57, "staurogyne-leaves", "rounded")}`;
 				})}
               </g>`;
 			})}
           </g>`;
-			default: return I;
+			default: return F;
 		}
 	}
 	renderForegroundPlant(e) {
 		switch (e) {
-			case "dwarf_hairgrass": return P`<g class="plant-foreground" aria-hidden="true">
+			case "dwarf_hairgrass": return N`<g class="plant-foreground" aria-hidden="true">
             ${[
 				{
 					x: 275,
@@ -1963,14 +1963,14 @@ var $ = class extends V {
 					x: 590,
 					count: 7
 				}
-			].map(({ x: e, count: t }, n) => P`<g>
+			].map(({ x: e, count: t }, n) => N`<g>
               ${Array.from({ length: t }, (r, i) => {
 				let a = (i - (t - 1) / 2) * 3.2, o = 28 + (i * 3 + n * 5) % 4 * 5, s = (i * 7 + n * 3) % 11 - 5;
-				return P`<path class="grass-blades" d="M${e + a} 310Q${e + a + s * .6} ${310 - o * .48} ${e + a + s} ${310 - o}"/>`;
+				return N`<path class="grass-blades" d="M${e + a} 310Q${e + a + s * .6} ${310 - o * .48} ${e + a + s} ${310 - o}"/>`;
 			})}
             </g>`)}
           </g>`;
-			case "helanthium_tenellum": return P`<g class="plant-foreground" aria-hidden="true">
+			case "helanthium_tenellum": return N`<g class="plant-foreground" aria-hidden="true">
             ${[
 				{
 					x: 277,
@@ -1997,14 +1997,14 @@ var $ = class extends V {
 					leaves: 4,
 					height: 30
 				}
-			].map(({ x: e, leaves: t, height: n }, r) => P`<g>
+			].map(({ x: e, leaves: t, height: n }, r) => N`<g>
               ${Array.from({ length: t }, (i, a) => {
 				let o = -55 + a * (110 / Math.max(1, t - 1)) + (r % 2 ? 5 : -3), s = n - Math.abs(a - (t - 1) / 2) * 4 + (a + r) % 2 * 3, c = e + (a - (t - 1) / 2) * 4;
-				return P`${Y(c, 309, s, 8 + a % 2, o, "helanthium-leaves", "ribbon")}${X(c, 309, s, o)}`;
+				return N`${J(c, 309, s, 8 + a % 2, o, "helanthium-leaves", "ribbon")}${Y(c, 309, s, o)}`;
 			})}
             </g>`)}
           </g>`;
-			case "marsilea_hirsuta": return P`<g class="plant-foreground" aria-hidden="true">
+			case "marsilea_hirsuta": return N`<g class="plant-foreground" aria-hidden="true">
             <path class="runner" d="M260 306q52-11 97 0t91-1 91 0 91 0"/>
             ${[
 				{
@@ -2037,14 +2037,14 @@ var $ = class extends V {
 					y: 265,
 					size: .96
 				}
-			].map(({ x: e, y: t, size: n }, r) => P`<g>
+			].map(({ x: e, y: t, size: n }, r) => N`<g>
               <path class="petiole" d="M${e} 305Q${e + (r % 2 ? 3 : -2)} 291 ${e} ${t + 3}"/>
               ${[
 				-48,
 				48,
 				132,
 				228
-			].map((i, a) => Y(e, t, (8 + (r + a) % 3) * n, 4.5 * n, i, "marsilea-leaves", "rounded"))}
+			].map((i, a) => J(e, t, (8 + (r + a) % 3) * n, 4.5 * n, i, "marsilea-leaves", "rounded"))}
             </g>`)}
           </g>`;
 			case "glossostigma": {
@@ -2053,15 +2053,15 @@ var $ = class extends V {
 					305,
 					310
 				];
-				return P`<g class="plant-foreground" aria-hidden="true">
-            ${e.map((e, t) => P`<path class="runner" d="M257 ${e + 4}q44-12 83 0t83-1 82 0 86-1"/>`)}
+				return N`<g class="plant-foreground" aria-hidden="true">
+            ${e.map((e, t) => N`<path class="runner" d="M257 ${e + 4}q44-12 83 0t83-1 82 0 86-1"/>`)}
             ${e.map((e, t) => Array.from({ length: 22 }, (n, r) => {
 					let i = 263 + r * 17 + t % 2 * 8, a = e + Math.sin(r * 1.4 + t) * 2, o = 9 + (r + t) % 3 * 2, s = 4.5 + (r * 2 + t) % 3 * .8, c = 42 + r % 3 * 8;
-					return P`${Y(i, a, o, s, -c, "glosso-leaves", "rounded")}${Y(i + 2, a, o, s, c, "glosso-leaves", "rounded")}`;
+					return N`${J(i, a, o, s, -c, "glosso-leaves", "rounded")}${J(i + 2, a, o, s, c, "glosso-leaves", "rounded")}`;
 				}))}
           </g>`;
 			}
-			case "pogostemon_helferi": return P`<g class="plant-foreground" aria-hidden="true">
+			case "pogostemon_helferi": return N`<g class="plant-foreground" aria-hidden="true">
             ${[
 				{
 					x: 290,
@@ -2083,18 +2083,18 @@ var $ = class extends V {
 					size: .76,
 					leaves: 7
 				}
-			].map(({ x: e, size: t, leaves: n }, r) => P`<g class="pogostemon-rosette">
+			].map(({ x: e, size: t, leaves: n }, r) => N`<g class="pogostemon-rosette">
               ${Array.from({ length: n }, (i, a) => {
 				let o = -78 + a / (n - 1) * 156 + Math.sin(a * 1.8 + r) * 7, s = (17 + (a + r * 2) % 4 * 3) * t;
-				return P`${Y(e, 309, s, (5 + (a * 2 + r) % 3) * t, o, "pogostemon-leaf", "wavy")}${X(e, 309, s, o)}`;
+				return N`${J(e, 309, s, (5 + (a * 2 + r) % 3) * t, o, "pogostemon-leaf", "wavy")}${Y(e, 309, s, o)}`;
 			})}
             </g>`)}
           </g>`;
-			default: return I;
+			default: return F;
 		}
 	}
 	renderCarpetPlant(e) {
-		if (e === "none") return I;
+		if (e === "none") return F;
 		let t = (e, t) => Math.sin(e * 2.17 + t * 1.31);
 		if (e === "monte_carlo") {
 			let e = [
@@ -2111,11 +2111,11 @@ var $ = class extends V {
 					offset: 15
 				}
 			];
-			return P`<g class="plant-carpet" aria-hidden="true">
-        ${e.map(({ y: e, offset: t }, n) => P`<path class="runner" d="M${252 + t} ${e + 3}q44-12 84 1t85-1 83 0 83-1"/>`)}
+			return N`<g class="plant-carpet" aria-hidden="true">
+        ${e.map(({ y: e, offset: t }, n) => N`<path class="runner" d="M${252 + t} ${e + 3}q44-12 84 1t85-1 83 0 83-1"/>`)}
         ${e.map(({ y: e, offset: n }, r) => Array.from({ length: 22 }, (i, a) => {
 				let o = 258 + n + a * 17.4, s = e + t(a, r) * 2, c = 12 + Math.round((t(a, r + 5) + 1) * 2.5), l = 4.5 + a % 3 * .6, u = 44 + a % 4 * 7;
-				return P`${Y(o, s, c, l, -u, "monte-carlo-leaves", "rounded")}${Y(o + 2, s, c - 1, l, u, "monte-carlo-leaves", "rounded")}`;
+				return N`${J(o, s, c, l, -u, "monte-carlo-leaves", "rounded")}${J(o + 2, s, c - 1, l, u, "monte-carlo-leaves", "rounded")}`;
 			}))}
       </g>`;
 		}
@@ -2125,34 +2125,34 @@ var $ = class extends V {
 				326,
 				331
 			];
-			return P`<g class="plant-carpet" aria-hidden="true">
-        ${e.map((e, t) => P`<path class="runner" d="M252 ${e + 2}q46-6 87 1t86-1 86 0 84-1"/>`)}
+			return N`<g class="plant-carpet" aria-hidden="true">
+        ${e.map((e, t) => N`<path class="runner" d="M252 ${e + 2}q46-6 87 1t86-1 86 0 84-1"/>`)}
         ${e.map((e, n) => Array.from({ length: 38 }, (r, i) => {
 				let a = 255 + i * 10 + n % 2 * 4, o = e + t(i, n + 2) * 1.4, s = 5.2 + (i + n) % 3 * .5;
-				return P`${Y(a, o, s, 2.7, -47, "hc-cuba-leaves", "rounded")}${Y(a + 1.5, o, s, 2.7, 47, "hc-cuba-leaves", "rounded")}`;
+				return N`${J(a, o, s, 2.7, -47, "hc-cuba-leaves", "rounded")}${J(a + 1.5, o, s, 2.7, 47, "hc-cuba-leaves", "rounded")}`;
 			}))}
       </g>`;
 		}
-		return e === "java_moss" ? P`<g class="plant-carpet" aria-hidden="true">
+		return e === "java_moss" ? N`<g class="plant-carpet" aria-hidden="true">
         ${Array.from({ length: 19 }, (e, n) => {
 			let r = 258 + n * 20.5, i = 14 + Math.round((t(n, 1) + 1) * 5), a = t(n, 4) * 7, o = 331 - i;
-			return P`<g>
+			return N`<g>
             <path class="moss-branches" d="M${r} 333Q${r + a} ${o + 9} ${r + a * .4} ${o}M${r + a * .4} ${o + 7}l${-7 - a} -7m${8 + a} 4 8-8M${r + a * .7} ${o + 15}l-9-6m10 3 8-7"/>
-            ${Y(r + a * .4, o + 8, 7, 2.5, -55, "moss-leaves", "lanceolate")}
-            ${Y(r + a * .4, o + 8, 7, 2.5, 58, "moss-leaves", "lanceolate")}
-            ${Y(r + a, o + 15, 6, 2.2, -60, "moss-leaves", "lanceolate")}
-            ${Y(r + a, o + 15, 6, 2.2, 55, "moss-leaves", "lanceolate")}
+            ${J(r + a * .4, o + 8, 7, 2.5, -55, "moss-leaves", "lanceolate")}
+            ${J(r + a * .4, o + 8, 7, 2.5, 58, "moss-leaves", "lanceolate")}
+            ${J(r + a, o + 15, 6, 2.2, -60, "moss-leaves", "lanceolate")}
+            ${J(r + a, o + 15, 6, 2.2, 55, "moss-leaves", "lanceolate")}
           </g>`;
 		})}
-      </g>` : e === "riccia_fluitans" ? P`<g class="plant-carpet" aria-hidden="true">
+      </g>` : e === "riccia_fluitans" ? N`<g class="plant-carpet" aria-hidden="true">
         ${Array.from({ length: 2 }, (e, n) => Array.from({ length: 21 }, (e, r) => {
 			let i = 257 + r * 18 + n * 7, a = 332 - n * 5 + t(r, n + 3) * 2, o = 13 + Math.round((t(r, n + 8) + 1) * 4), s = i + t(r, n + 11) * 4, c = a - o * .55, l = 5 + r % 4 * 1.5;
-			return P`<path class="riccia-thallus" d="M${i} ${a}L${s} ${c}M${s} ${c}L${s - l} ${a - o}M${s} ${c}L${s + l} ${a - o * (.82 + r % 3 * .04)}M${s - l * .45} ${c + o * .25}l-${l * .7} -${o * .24}m${l * .9} ${o * .15}l${l * .75} -${o * .28}"/>`;
+			return N`<path class="riccia-thallus" d="M${i} ${a}L${s} ${c}M${s} ${c}L${s - l} ${a - o}M${s} ${c}L${s + l} ${a - o * (.82 + r % 3 * .04)}M${s - l * .45} ${c + o * .25}l-${l * .7} -${o * .24}m${l * .9} ${o * .15}l${l * .75} -${o * .28}"/>`;
 		}))}
-      </g>` : P`<g class="plant-carpet" aria-hidden="true">
+      </g>` : N`<g class="plant-carpet" aria-hidden="true">
       ${Array.from({ length: 2 }, (e, n) => Array.from({ length: 17 }, (e, r) => {
 			let i = 258 + r * 22 + n * 9, a = 333 - n * 5, o = 18 + Math.round((t(r, n + 14) + 1) * 5), s = t(r, n + 17) * 3, c = a - o;
-			return P`<g>
+			return N`<g>
           <path class="fissidens-fronds" d="M${i} ${a}Q${i + s} ${a - o * .55} ${i + s} ${c}"/>
           ${[
 				.2,
@@ -2162,7 +2162,7 @@ var $ = class extends V {
 				.9
 			].map((e, t) => {
 				let n = i + s * e, r = a - o * e, c = 55 + t * 3, l = 6 + t % 2;
-				return P`${Y(n, r, l, 2.2, -c, "fissidens-leaves", "lanceolate")}${Y(n, r, l, 2.2, c, "fissidens-leaves", "lanceolate")}`;
+				return N`${J(n, r, l, 2.2, -c, "fissidens-leaves", "lanceolate")}${J(n, r, l, 2.2, c, "fissidens-leaves", "lanceolate")}`;
 			})}
         </g>`;
 		}))}
@@ -2170,24 +2170,24 @@ var $ = class extends V {
 	}
 	renderRockStyle(e) {
 		switch (e) {
-			case "seiryu": return P`<g aria-hidden="true">
+			case "seiryu": return N`<g aria-hidden="true">
           <path class="hardscape-rock seiryu-rock" d="M399 322l9-29 15-13-3-18 17-28 12 13 13-21 17 13 8 22 17 12 7 49z"/>
           <path class="hardscape-rock seiryu-rock" d="M348 324l8-21 16-9 7-18 18 9 10 17-5 24zM478 323l14-25 19-4 12 15 20 8 2 9z"/>
           <path class="seiryu-face" d="M410 314l8-20 12-11-2-16 9-16 7 11-5 22-11 13-2 17zM360 319l5-14 12-7 6-11 12 7 5 10-5 15zM491 317l8-16 14-3 8 11-15-2z"/>
           <path class="seiryu-glint" d="M414 304l10-17 7-5-5 15zM437 281l8-16 6-5-4 16zM461 269l9-14 8 5-9 12zM362 308l10-12 5 3-8 12zM494 308l8-13 8-2 6 8z"/>
         </g>`;
-			case "dragon": return P`<g aria-hidden="true">
+			case "dragon": return N`<g aria-hidden="true">
           <path class="hardscape-rock dragon-rock" d="M398 322l-4-24 14-14-6-17 17-10 2-23 16 6 13-20 16 15 21-9 4 21 19 11-8 18 17 15-17 13-1 18z"/>
           <path class="hardscape-rock dragon-rock" d="M347 323l5-19 18-12 8-20 14 11 7 22-8 18zM478 323l12-22 23-6 8 17 22 8z"/>
           <path class="dragon-face" d="M400 296l12-12-5-14 13-8 3-16 5 4-2 17-12 8 6 12-17 14zM434 278l12-19 8-14 6 6-8 15-12 17zM463 284l15-11-3-12 16-7 2 6-13 7 4 12-17 11zM492 308l11-13-6-11 8 3 6 11-12 13z"/>
           <ellipse class="dragon-pit" cx="415" cy="291" rx="7" ry="4"/><ellipse class="dragon-pit" cx="432" cy="263" rx="5" ry="7" transform="rotate(18 432 263)"/><ellipse class="dragon-pit" cx="456" cy="291" rx="9" ry="5"/><ellipse class="dragon-pit" cx="477" cy="274" rx="6" ry="4"/><ellipse class="dragon-pit" cx="497" cy="306" rx="7" ry="4"/><ellipse class="dragon-pit" cx="371" cy="306" rx="6" ry="4"/>
         </g>`;
-			case "lava": return P`<g aria-hidden="true">
+			case "lava": return N`<g aria-hidden="true">
           <path class="hardscape-rock lava-rock" d="M403 322l-8-20 12-18-8-16 13-12 0-22 18 8 9-19 17 14 17-13 9 17 20-3 4 18 19 6-4 19 18 15-12 26z"/>
           <path class="hardscape-rock lava-rock" d="M356 323l-3-16 14-11 3-16 18 4 8 18-7 22zM466 322l12-18 18-9 11 14 19 5-3 10z"/>
           <ellipse class="lava-pore" cx="414" cy="288" rx="7" ry="5"/><circle class="lava-pore" cx="438" cy="268" r="5"/><ellipse class="lava-pore" cx="455" cy="301" rx="8" ry="5"/><circle class="lava-pore" cx="477" cy="281" r="5"/><ellipse class="lava-pore" cx="384" cy="305" rx="6" ry="4"/><circle class="lava-pore" cx="431" cy="314" r="4"/><ellipse class="lava-pore" cx="492" cy="313" rx="6" ry="3"/><circle class="lava-pore" cx="401" cy="254" r="4"/>
         </g>`;
-			case "slate": return P`<g aria-hidden="true">
+			case "slate": return N`<g aria-hidden="true">
           <path class="slate-rock" d="M347 323l13-30 20-25 15 7-8 25 21 9-9 14z"/>
           <path class="slate-rock" d="M378 320l17-28 35-18 16 9-23 14-9 22-24-5z"/>
           <path class="slate-rock" d="M418 323l18-24 39-12 17 9-29 11-18 19z"/>
@@ -2196,7 +2196,7 @@ var $ = class extends V {
           <path class="slate-rock" d="M389 286l9-24 26-19 14 10-23 20z"/>
           <path class="slate-face" d="M365 293l15-19 6 3-9 19zm35-1 25-13-10 15-14 8zm37-1 23-30 7 3-17 30zm48 5 19-4-10 8-17 5z"/>
         </g>`;
-			case "river": return P`<g aria-hidden="true">
+			case "river": return N`<g aria-hidden="true">
           <path class="river-rock" d="M310 323q-11-8-4-19 8-12 25-11 20 1 27 13 5 10-6 18z"/>
           <path class="river-rock" d="M348 323q-5-10 5-18 11-9 29-5 17 4 19 15l-6 10z"/>
           <path class="river-rock" d="M383 321q-12-9-6-23 6-15 24-17 19-1 27 13 6 13-5 26z"/>
@@ -2207,97 +2207,97 @@ var $ = class extends V {
           <path class="river-rock" d="M567 324q-6-8 0-15 8-8 19-5 13 3 14 12l-5 8z"/>
           <path class="river-highlight" d="M315 304q10-8 23-4M356 310q10-7 21-3M391 294q9-6 17 0M430 311q10-6 20-2M471 299q9-6 17-1M508 311q10-7 18-3M543 300q8-5 14 0M573 312q7-4 12-1"/>
         </g>`;
-			default: return I;
+			default: return F;
 		}
 	}
 	renderSubstrateStyle(e, t) {
-		let n = q.find((t) => t.value === e) ?? q[0], r = Math.ceil(408 / n.spacing), i = r * n.rows, a = `color-mix(in srgb, ${t} 68%, white)`, o = `color-mix(in srgb, ${t} 72%, #332c23)`;
-		return P`<g aria-hidden="true">
+		let n = K.find((t) => t.value === e) ?? K[0], r = Math.ceil(408 / n.spacing), i = r * n.rows, a = `color-mix(in srgb, ${t} 68%, white)`, o = `color-mix(in srgb, ${t} 72%, #332c23)`;
+		return N`<g aria-hidden="true">
       <path d="M248 300q45-13 94 0t96-1 92 2t110-4v37H248z" fill=${t}/>
       ${Array.from({ length: i }, (e, i) => {
-			let s = Math.floor(i / r), c = i % r, l = 408 / r, u = 250 + (c + .5 + s % 2 * .28) * l + (Z(i, 4) - .5) * l * .36, d = 301 + (s + 1) * 35 / (n.rows + 1) + (Z(i, 8) - .5) * 4, f = n.size * (.68 + Z(i, 2) * .62), p = Math.round(Z(i, 6) * 70 - 35), m = i % 4 == 0 ? a : t, h = o;
-			if (n.particle === "sand") return P`<circle cx=${u} cy=${d} r=${Math.max(2.2, f * (.38 + Z(i, 5) * .22))} fill=${m} opacity=${.72 + Z(i, 7) * .26}/>`;
+			let s = Math.floor(i / r), c = i % r, l = 408 / r, u = 250 + (c + .5 + s % 2 * .28) * l + (X(i, 4) - .5) * l * .36, d = 301 + (s + 1) * 35 / (n.rows + 1) + (X(i, 8) - .5) * 4, f = n.size * (.68 + X(i, 2) * .62), p = Math.round(X(i, 6) * 70 - 35), m = i % 4 == 0 ? a : t, h = o;
+			if (n.particle === "sand") return N`<circle cx=${u} cy=${d} r=${Math.max(2.2, f * (.38 + X(i, 5) * .22))} fill=${m} opacity=${.72 + X(i, 7) * .26}/>`;
 			if (n.particle === "round" || n.particle === "soil") {
-				let e = f * (.82 + Z(i, 9) * .42), t = f * (n.particle === "soil" ? .72 : .62) * (.8 + Z(i, 3) * .35);
-				return P`<g>
+				let e = f * (.82 + X(i, 9) * .42), t = f * (n.particle === "soil" ? .72 : .62) * (.8 + X(i, 3) * .35);
+				return N`<g>
           <ellipse cx=${u} cy=${d} rx=${e} ry=${t} transform="rotate(${p} ${u} ${d})" fill=${m} stroke=${h} stroke-width=${Math.max(.45, f * .12)}/>
           <path d="M${u - e * .5} ${d - t * .25}q${e * .35} -${t * .42} ${e * .8} -${t * .18}" fill="none" stroke=${a} stroke-width=${Math.max(.4, f * .11)} stroke-linecap="round" opacity=".8"/>
-          ${n.particle === "soil" ? P`<ellipse cx=${u + e * .16} cy=${d + t * .18} rx=${e * .23} ry=${t * .2} fill=${o} opacity=".58"/>` : I}
+          ${n.particle === "soil" ? N`<ellipse cx=${u + e * .16} cy=${d + t * .18} rx=${e * .23} ry=${t * .2} fill=${o} opacity=".58"/>` : F}
         </g>`;
 			}
-			return n.particle === "shell" ? P`<path d="M${u - f} ${d + f * .35}Q${u - f * .65} ${d - f} ${u} ${d - f * .65}Q${u + f * .9} ${d - f * .35} ${u + f} ${d + f * .45}Q${u} ${d + f * .9} ${u - f} ${d + f * .35}Z" transform="rotate(${p} ${u} ${d})" fill=${m} stroke=${h} stroke-width=".8"/>` : P`<g>
+			return n.particle === "shell" ? N`<path d="M${u - f} ${d + f * .35}Q${u - f * .65} ${d - f} ${u} ${d - f * .65}Q${u + f * .9} ${d - f * .35} ${u + f} ${d + f * .45}Q${u} ${d + f * .9} ${u - f} ${d + f * .35}Z" transform="rotate(${p} ${u} ${d})" fill=${m} stroke=${h} stroke-width=".8"/>` : N`<g>
         <polygon points=${Array.from({ length: 6 }, (e, t) => {
-				let n = Math.PI * 2 * t / 6 + p * Math.PI / 180, r = .68 + Z(i + t, 11) * .5;
+				let n = Math.PI * 2 * t / 6 + p * Math.PI / 180, r = .68 + X(i + t, 11) * .5;
 				return `${u + Math.cos(n) * f * r},${d + Math.sin(n) * f * r * .9}`;
 			}).join(" ")} fill=${m} stroke=${h} stroke-width=${Math.max(.55, f * .13)} stroke-linejoin="round"/>
-        ${n.particle === "porous" && i % 3 != 0 ? P`<circle cx=${u + (Z(i, 15) - .5) * f} cy=${d + (Z(i, 17) - .5) * f * .55} r=${Math.max(.7, f * .2)} fill=${o} opacity=".9"/>` : I}
-        ${n.particle === "angular" ? P`<path d="M${u - f * .45} ${d}l${f * .65} -${f * .28} ${f * .35} ${f * .12}" fill="none" stroke=${a} stroke-width=".8" opacity=".82"/>` : I}
+        ${n.particle === "porous" && i % 3 != 0 ? N`<circle cx=${u + (X(i, 15) - .5) * f} cy=${d + (X(i, 17) - .5) * f * .55} r=${Math.max(.7, f * .2)} fill=${o} opacity=".9"/>` : F}
+        ${n.particle === "angular" ? N`<path d="M${u - f * .45} ${d}l${f * .65} -${f * .28} ${f * .35} ${f * .12}" fill="none" stroke=${a} stroke-width=".8" opacity=".82"/>` : F}
       </g>`;
 		})}
     </g>`;
 	}
 	renderWoodStyle(e) {
 		switch (e) {
-			case "spider": return P`<g aria-hidden="true">
+			case "spider": return N`<g aria-hidden="true">
           <path class="wood-mass" d="M405 322q5-18 25-18 18-14 32 4l10 14-67 4z"/>
-          ${Q(436, 318, 440, 229, 22, 10, 4)}
-          ${Q(438, 285, 365, 247, 15, 6, -8)}
-          ${Q(368, 249, 332, 216, 8, 2.5, -5)}
-          ${Q(405, 268, 391, 210, 8, 2.5, 2)}
-          ${Q(439, 278, 508, 229, 14, 5, 8)}
-          ${Q(505, 231, 551, 198, 7, 2.5, 5)}
-          ${Q(442, 257, 466, 194, 11, 3.5, -4)}
-          ${Q(434, 300, 359, 311, 13, 3, 8)}
-          ${Q(450, 302, 545, 308, 11, 2.5, -7)}
-          ${Q(390, 260, 374, 222, 6, 2, -3)}
-          ${Q(492, 242, 512, 204, 6, 2, 4)}
+          ${Z(436, 318, 440, 229, 22, 10, 4)}
+          ${Z(438, 285, 365, 247, 15, 6, -8)}
+          ${Z(368, 249, 332, 216, 8, 2.5, -5)}
+          ${Z(405, 268, 391, 210, 8, 2.5, 2)}
+          ${Z(439, 278, 508, 229, 14, 5, 8)}
+          ${Z(505, 231, 551, 198, 7, 2.5, 5)}
+          ${Z(442, 257, 466, 194, 11, 3.5, -4)}
+          ${Z(434, 300, 359, 311, 13, 3, 8)}
+          ${Z(450, 302, 545, 308, 11, 2.5, -7)}
+          ${Z(390, 260, 374, 222, 6, 2, -3)}
+          ${Z(492, 242, 512, 204, 6, 2, 4)}
         </g>`;
-			case "manzanita": return P`<g aria-hidden="true">
+			case "manzanita": return N`<g aria-hidden="true">
           <path class="wood-mass" d="M418 322q6-19 25-19 13-14 28 1l11 18z"/>
-          ${Q(440, 318, 435, 190, 21, 8, -8)}
-          ${Q(436, 278, 374, 218, 14, 5, -8)}
-          ${Q(375, 219, 352, 185, 7, 2, -5)}
-          ${Q(437, 262, 486, 204, 13, 5, 7)}
-          ${Q(484, 207, 512, 172, 7, 2, 5)}
-          ${Q(433, 239, 401, 187, 10, 3, -5)}
-          ${Q(433, 294, 386, 274, 11, 3, 3)}
-          ${Q(447, 285, 508, 266, 10, 3, -4)}
-          ${Q(435, 224, 445, 174, 8, 2, 4)}
+          ${Z(440, 318, 435, 190, 21, 8, -8)}
+          ${Z(436, 278, 374, 218, 14, 5, -8)}
+          ${Z(375, 219, 352, 185, 7, 2, -5)}
+          ${Z(437, 262, 486, 204, 13, 5, 7)}
+          ${Z(484, 207, 512, 172, 7, 2, 5)}
+          ${Z(433, 239, 401, 187, 10, 3, -5)}
+          ${Z(433, 294, 386, 274, 11, 3, 3)}
+          ${Z(447, 285, 508, 266, 10, 3, -4)}
+          ${Z(435, 224, 445, 174, 8, 2, 4)}
         </g>`;
-			case "mopani": return P`<g aria-hidden="true">
+			case "mopani": return N`<g aria-hidden="true">
           <path class="mopani-wood" d="M395 322q7-15 26-16 17-11 34 1t30 15z"/>
-          ${Q(425, 316, 408, 206, 36, 18, -12, "mopani-limb")}
-          ${Q(418, 270, 371, 219, 22, 9, -8, "mopani-limb")}
-          ${Q(417, 263, 464, 191, 24, 9, 10, "mopani-limb")}
-          ${Q(435, 284, 514, 244, 22, 12, 12, "mopani-limb")}
-          ${Q(400, 297, 360, 320, 18, 5, 6, "mopani-limb")}
-          ${Q(451, 299, 490, 321, 18, 5, -6, "mopani-limb")}
-          ${Q(428, 235, 427, 181, 18, 7, -5, "mopani-limb")}
+          ${Z(425, 316, 408, 206, 36, 18, -12, "mopani-limb")}
+          ${Z(418, 270, 371, 219, 22, 9, -8, "mopani-limb")}
+          ${Z(417, 263, 464, 191, 24, 9, 10, "mopani-limb")}
+          ${Z(435, 284, 514, 244, 22, 12, 12, "mopani-limb")}
+          ${Z(400, 297, 360, 320, 18, 5, 6, "mopani-limb")}
+          ${Z(451, 299, 490, 321, 18, 5, -6, "mopani-limb")}
+          ${Z(428, 235, 427, 181, 18, 7, -5, "mopani-limb")}
         </g>`;
-			case "malaysian": return P`<g aria-hidden="true">
-          ${Q(300, 319, 411, 280, 31, 21, -15)}
-          ${Q(409, 281, 512, 291, 26, 18, 19)}
-          ${Q(510, 289, 604, 235, 22, 13, -14)}
-          ${Q(365, 296, 337, 226, 20, 8, -8)}
-          ${Q(412, 280, 430, 207, 20, 8, 5)}
-          ${Q(470, 286, 501, 220, 19, 7, -6)}
-          ${Q(541, 271, 585, 184, 18, 6, 7)}
-          ${Q(383, 289, 360, 322, 20, 5, 5)}
-          ${Q(470, 285, 494, 322, 20, 5, -6)}
-          ${Q(554, 264, 572, 314, 17, 5, 7)}
+			case "malaysian": return N`<g aria-hidden="true">
+          ${Z(300, 319, 411, 280, 31, 21, -15)}
+          ${Z(409, 281, 512, 291, 26, 18, 19)}
+          ${Z(510, 289, 604, 235, 22, 13, -14)}
+          ${Z(365, 296, 337, 226, 20, 8, -8)}
+          ${Z(412, 280, 430, 207, 20, 8, 5)}
+          ${Z(470, 286, 501, 220, 19, 7, -6)}
+          ${Z(541, 271, 585, 184, 18, 6, 7)}
+          ${Z(383, 289, 360, 322, 20, 5, 5)}
+          ${Z(470, 285, 494, 322, 20, 5, -6)}
+          ${Z(554, 264, 572, 314, 17, 5, 7)}
         </g>`;
-			case "cholla": return P`<g aria-hidden="true">
-          ${Q(352, 315, 425, 245, 30, 22, 4, "cholla-wood")}
-          ${Q(423, 247, 505, 188, 23, 16, -4, "cholla-wood")}
-          ${Q(423, 247, 485, 291, 19, 13, 5, "cholla-wood")}
-          ${Q(480, 207, 531, 220, 15, 9, 4, "cholla-wood")}
+			case "cholla": return N`<g aria-hidden="true">
+          ${Z(352, 315, 425, 245, 30, 22, 4, "cholla-wood")}
+          ${Z(423, 247, 505, 188, 23, 16, -4, "cholla-wood")}
+          ${Z(423, 247, 485, 291, 19, 13, 5, "cholla-wood")}
+          ${Z(480, 207, 531, 220, 15, 9, 4, "cholla-wood")}
           <ellipse class="wood-hole" cx="373" cy="293" rx="5" ry="7" transform="rotate(35 373 293)"/><ellipse class="wood-hole" cx="393" cy="274" rx="5" ry="7" transform="rotate(35 393 274)"/><ellipse class="wood-hole" cx="416" cy="253" rx="5" ry="7" transform="rotate(35 416 253)"/><ellipse class="wood-hole" cx="443" cy="230" rx="5" ry="7" transform="rotate(35 443 230)"/><ellipse class="wood-hole" cx="469" cy="210" rx="5" ry="7" transform="rotate(35 469 210)"/><ellipse class="wood-hole" cx="493" cy="198" rx="4" ry="6" transform="rotate(35 493 198)"/><ellipse class="wood-hole" cx="455" cy="270" rx="4" ry="6" transform="rotate(35 455 270)"/><ellipse class="wood-hole" cx="481" cy="278" rx="4" ry="6" transform="rotate(35 481 278)"/>
         </g>`;
-			default: return I;
+			default: return F;
 		}
 	}
 	renderScene(e) {
-		let { lightOn: t, showFish: n, showSchoolingFish: r, schoolingFishCount: i, schoolingFishColor: a, showGoldFish: o, goldFishCount: s, showShrimp: c, tankShape: l, substrateType: u, substrateColor: d, backgroundPlantStyle: f, midgroundPlantStyle: p, foregroundPlantStyle: m, carpetPlantStyle: h, rockStyle: g, woodStyle: _, fishCount: ee, fishColors: v, shrimpCount: y, shrimpColors: te, showBetta: ne, bettaColor: b, equipment: x } = e, re = l === "bowl" ? "M300 61h287l-8 124q-6 112-66 155H374q-60-43-66-155z" : l === "square" ? "M304 61h279v279H304z" : "M240 61h407v279H240z", S = l === "bowl" ? "M307 68h273l-7 113q-6 106-63 152H377q-57-46-63-152z" : l === "square" ? "M310 68h267v265H310z" : "M247 68h393v265H247z", ie = l === "bowl" ? "M307 68h273l-7 113q-6 106-63 152H377q-57-46-63-152z" : l === "square" ? "M310 68h267v265H310z" : "M247 68h393v265H247z", C = (e, t) => /^#[\da-f]{6}$/i.test(e) ? e : t, w = C(d, or), T = C(b, "#d24f62"), ae = [
+		let { lightOn: t, showFish: n, showSchoolingFish: r, schoolingFishCount: i, schoolingFishColor: a, showGoldFish: o, goldFishCount: s, showShrimp: c, tankShape: l, substrateType: u, substrateColor: d, backgroundPlantStyle: f, midgroundPlantStyle: p, foregroundPlantStyle: m, carpetPlantStyle: h, rockStyle: g, woodStyle: ee, fishCount: te, fishColors: _, shrimpCount: v, shrimpColors: ne, showBetta: re, bettaColor: y, equipment: b } = e, ie = l === "bowl" ? "M300 61h287l-8 124q-6 112-66 155H374q-60-43-66-155z" : l === "square" ? "M304 61h279v279H304z" : "M240 61h407v279H240z", x = l === "bowl" ? "M307 68h273l-7 113q-6 106-63 152H377q-57-46-63-152z" : l === "square" ? "M310 68h267v265H310z" : "M247 68h393v265H247z", ae = l === "bowl" ? "M307 68h273l-7 113q-6 106-63 152H377q-57-46-63-152z" : l === "square" ? "M310 68h267v265H310z" : "M247 68h393v265H247z", S = (e, t) => /^#[\da-f]{6}$/i.test(e) ? e : t, C = S(d, sr), w = S(y, "#d24f62"), oe = [
 			{
 				x: 405,
 				y: 180
@@ -2318,9 +2318,9 @@ var $ = class extends V {
 				x: 440,
 				y: 115
 			}
-		], E = Array.from({ length: n ? ee : 0 }, (e, t) => {
-			let n = ae[t] ?? ae[0], r = v[t] ?? ir[t % ir.length], i = t === 3 ? .78 : t === 2 ? .9 : 1;
-			return P`<g transform="translate(${n.x} ${n.y}) scale(${i})">
+		], T = Array.from({ length: n ? te : 0 }, (e, t) => {
+			let n = oe[t] ?? oe[0], r = _[t] ?? ar[t % ar.length], i = t === 3 ? .78 : t === 2 ? .9 : 1;
+			return N`<g transform="translate(${n.x} ${n.y}) scale(${i})">
         <g class="fish" style="animation-delay:${t * -3.2}s; animation-duration:${11 + t}s">
           <path d="M-15 0l-14-10v20z" fill="${r}" stroke="#765538" stroke-width="1.3"/>
           <ellipse cx="0" cy="0" rx="19" ry="10" fill="${r}" stroke="#765538" stroke-width="1.5"/>
@@ -2329,7 +2329,7 @@ var $ = class extends V {
           <circle cx="12" cy="-2" r="1.8" fill="#182b28" stroke="#fff" stroke-width="1"/>
         </g>
       </g>`;
-		}), D = [
+		}), E = [
 			[-30, -12],
 			[-10, -18],
 			[12, -12],
@@ -2340,17 +2340,17 @@ var $ = class extends V {
 			[32, 14],
 			[-15, 22],
 			[10, 23]
-		], O = C(a, "#62c6ca"), oe = Array.from({ length: r ? i : 0 }, (e, t) => {
-			let [n, r] = D[t] ?? D[0];
-			return P`<g transform="translate(${470 + n} ${157 + r}) scale(.58)">
+		], D = S(a, "#62c6ca"), se = Array.from({ length: r ? i : 0 }, (e, t) => {
+			let [n, r] = E[t] ?? E[0];
+			return N`<g transform="translate(${470 + n} ${157 + r}) scale(.58)">
         <g class="schooling-fish">
-          <path d="M-15 0l-14-10v20z" fill="${O}" stroke="#315d62" stroke-width="1.3"/>
-          <ellipse cx="0" cy="0" rx="19" ry="10" fill="${O}" stroke="#315d62" stroke-width="1.5"/>
-          <path d="M-5-8q3-10 13-9l3 11zM-3 7q4 9 12 7l-4-10z" fill="${O}" stroke="#315d62" stroke-width="1"/>
+          <path d="M-15 0l-14-10v20z" fill="${D}" stroke="#315d62" stroke-width="1.3"/>
+          <ellipse cx="0" cy="0" rx="19" ry="10" fill="${D}" stroke="#315d62" stroke-width="1.5"/>
+          <path d="M-5-8q3-10 13-9l3 11zM-3 7q4 9 12 7l-4-10z" fill="${D}" stroke="#315d62" stroke-width="1"/>
           <circle cx="12" cy="-2" r="1.8" fill="#182b28" stroke="#fff" stroke-width="1"/>
         </g>
       </g>`;
-		}), se = [
+		}), ce = [
 			{
 				x: 390,
 				y: 205
@@ -2371,9 +2371,9 @@ var $ = class extends V {
 				x: 365,
 				y: 155
 			}
-		], k = Array.from({ length: o ? s : 0 }, (e, t) => {
-			let n = se[t] ?? se[0], r = t === 4 ? .82 : t === 3 ? .9 : 1;
-			return P`<g transform="translate(${n.x} ${n.y}) scale(${r})">
+		], O = Array.from({ length: o ? s : 0 }, (e, t) => {
+			let n = ce[t] ?? ce[0], r = t === 4 ? .82 : t === 3 ? .9 : 1;
+			return N`<g transform="translate(${n.x} ${n.y}) scale(${r})">
         <g class="gold-fish" style="animation-delay:${t * -2.4}s">
           <path d="M-15 0q-17-19-30-13 3 10 17 15-14 5-17 15 14 7 30-10z" fill="#f49a32" stroke="#8a4c24" stroke-width="1.5"/>
           <path d="M-16 0q4-17 25-16 18 1 24 16-6 15-25 16Q-12 15-16 0z" fill="#f6ad3b" stroke="#8a4c24" stroke-width="1.5"/>
@@ -2382,7 +2382,7 @@ var $ = class extends V {
           <circle cx="21" cy="-3" r="2" fill="#182b28" stroke="#fff" stroke-width="1"/>
         </g>
       </g>`;
-		}), A = this.renderRockStyle(g), ce = this.renderWoodStyle(_), le = this.renderSubstrateStyle(u, w), j = this.renderBackgroundPlant(f), ue = this.renderMidgroundPlant(p), de = this.renderForegroundPlant(m), et = this.renderCarpetPlant(h), M = [
+		}), k = this.renderRockStyle(g), le = this.renderWoodStyle(ee), ue = this.renderSubstrateStyle(u, C), A = this.renderBackgroundPlant(f), de = this.renderMidgroundPlant(p), et = this.renderForegroundPlant(m), tt = this.renderCarpetPlant(h), j = [
 			{
 				x: 410,
 				y: 280
@@ -2395,9 +2395,9 @@ var $ = class extends V {
 				x: 455,
 				y: 270
 			}
-		], F = Array.from({ length: c ? y : 0 }, (e, t) => {
-			let n = M[t] ?? M[0], r = te[t] ?? ar[t % ar.length];
-			return P`<g transform="translate(${n.x} ${n.y})">
+		], P = Array.from({ length: c ? v : 0 }, (e, t) => {
+			let n = j[t] ?? j[0], r = ne[t] ?? or[t % or.length];
+			return N`<g transform="translate(${n.x} ${n.y})">
         <g class="shrimp-motion" style="animation-delay:${t * -1.7}s">
           <path d="M-18 1l-11-8 3 12 9 4z" fill="${r}" stroke="#7d3434" stroke-width="1.5"/>
           <path d="M-17 0q1-10 11-13l13 1q8 2 11 10l9 3-8 7q-8 7-22 4l-10-4z" fill="${r}" stroke="#7d3434" stroke-width="1.5"/>
@@ -2407,57 +2407,57 @@ var $ = class extends V {
           <circle cx="8" cy="-10" r="1.7" fill="#241e1b"/>
         </g>
       </g>`;
-		}), I = l === "square" ? "M315 83v199" : l === "bowl" ? "M318 83q4 125 50 190" : "M255 83v199", tt = l === "square" ? "M572 82v222" : l === "bowl" ? "M570 82q-4 125-50 222" : "M635 82v222", L = l === "square" ? 304 : l === "bowl" ? 348 : 240, R = l === "square" ? 279 : l === "bowl" ? 191 : 407;
-		return N`<svg class="${t ? "" : "light-off"}"
+		}), F = l === "square" ? "M315 83v199" : l === "bowl" ? "M318 83q4 125 50 190" : "M255 83v199", nt = l === "square" ? "M572 82v222" : l === "bowl" ? "M570 82q-4 125-50 222" : "M635 82v222", I = l === "square" ? 304 : l === "bowl" ? 348 : 240, L = l === "square" ? 279 : l === "bowl" ? 191 : 407;
+		return M`<svg class="${t ? "" : "light-off"}"
       viewBox="${l === "rectangle" ? "220 0 447 375" : "284 0 319 375"}" role="img" aria-label="${l} aquarium">
       <defs>
         <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--water-top)"/><stop offset="1" stop-color="var(--water-bottom)"/></linearGradient>
         <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#fff" stop-opacity=".5"/><stop offset=".12" stop-color="#fff" stop-opacity=".08"/><stop offset=".88" stop-color="#fff" stop-opacity=".02"/><stop offset="1" stop-color="#fff" stop-opacity=".3"/></linearGradient>
-        <clipPath id="tank-interior-clip"><path d="${ie}"/></clipPath>
+        <clipPath id="tank-interior-clip"><path d="${ae}"/></clipPath>
       </defs>
-      <ellipse cx="443.5" cy="354" rx="${R * .53}" ry="13" fill="#273f37" opacity=".13"/>
-      <path d="${re}" class="tank-outline"/>
-      <path d="${S}" class="water"/>
+      <ellipse cx="443.5" cy="354" rx="${L * .53}" ry="13" fill="#273f37" opacity=".13"/>
+      <path d="${ie}" class="tank-outline"/>
+      <path d="${x}" class="water"/>
       <g class="tank-interior" clip-path="url(#tank-interior-clip)">
       <path class="waterline" d="M249 104q39-5 78 0t78 0t78 0t78 0t79 0"/>
-      <path class="glass-glint" d="${I}"/>
-      <path d="${tt}" fill="none" stroke="url(#glass)" stroke-width="22"/>
-      ${le}
-      ${j}
-      ${A}
-      ${ce}
+      <path class="glass-glint" d="${F}"/>
+      <path d="${nt}" fill="none" stroke="url(#glass)" stroke-width="22"/>
       ${ue}
+      ${A}
+      ${k}
+      ${le}
       ${de}
       ${et}
-      ${this.renderEquipmentIllustrations(x, l, "interior")}
-      <g clip-path="url(#tank-interior-clip)" aria-hidden="true">${F}</g>
-      <g class="${n ? "fish-school" : "equipment-hidden"}" aria-hidden="true">${E}</g>
-      <g class="${r ? "fish-school" : "equipment-hidden"}" aria-hidden="true">${oe}</g>
-      <g class="${o ? "fish-school" : "equipment-hidden"}" aria-hidden="true">${k}</g>
-      <g class="${ne ? "fish-school" : "equipment-hidden"}" aria-hidden="true">
+      ${tt}
+      ${this.renderEquipmentIllustrations(b, l, "interior")}
+      <g clip-path="url(#tank-interior-clip)" aria-hidden="true">${P}</g>
+      <g class="${n ? "fish-school" : "equipment-hidden"}" aria-hidden="true">${T}</g>
+      <g class="${r ? "fish-school" : "equipment-hidden"}" aria-hidden="true">${se}</g>
+      <g class="${o ? "fish-school" : "equipment-hidden"}" aria-hidden="true">${O}</g>
+      <g class="${re ? "fish-school" : "equipment-hidden"}" aria-hidden="true">
         <g transform="translate(462 263)">
           <g class="fish betta-fish">
-            <path d="M-20 0q-20-24-34-4 10 18 34 8z" fill="${T}" stroke="#60404a" stroke-width="2"/>
-            <path d="M-16 0q4-17 26-15 17 1 22 15-7 15-27 15Q-12 14-16 0z" fill="${T}" stroke="#60404a" stroke-width="2"/>
-            <path d="M-8-12q5-17 21-16 8 11 6 17m-23 22q10 16 24 11l-5-15" fill="${T}" stroke="#60404a" stroke-width="1.5"/>
+            <path d="M-20 0q-20-24-34-4 10 18 34 8z" fill="${w}" stroke="#60404a" stroke-width="2"/>
+            <path d="M-16 0q4-17 26-15 17 1 22 15-7 15-27 15Q-12 14-16 0z" fill="${w}" stroke="#60404a" stroke-width="2"/>
+            <path d="M-8-12q5-17 21-16 8 11 6 17m-23 22q10 16 24 11l-5-15" fill="${w}" stroke="#60404a" stroke-width="1.5"/>
             <path d="M-7-7q-5 7 0 14" fill="none" stroke="#fff0c8" stroke-width="2" opacity=".8"/>
             <circle cx="20" cy="-3" r="2" fill="#182b28" stroke="#fff" stroke-width="1"/>
           </g>
         </g>
       </g>
       </g>
-      ${this.renderEquipmentIllustrations(x, l, "rim")}
-      <path d="M${L} 339h${R}" stroke="#66786d" stroke-width="4" stroke-linecap="round"/>
-      <path d="M${L + 9} 344v9m${R - 18} 0v-9" stroke="#66786d" stroke-width="4" stroke-linecap="round"/>
+      ${this.renderEquipmentIllustrations(b, l, "rim")}
+      <path d="M${I} 339h${L}" stroke="#66786d" stroke-width="4" stroke-linecap="round"/>
+      <path d="M${I + 9} 344v9m${L - 18} 0v-9" stroke="#66786d" stroke-width="4" stroke-linecap="round"/>
     </svg>`;
 	}
 	render() {
-		if (!this.config || !this.hass) return I;
-		let e = this.config.equipment, t = e ?? G.filter((e) => (e === "light" || !!this.entityId(e)) && this.accessory(e).show_in_illustration !== !1).map((e) => ({
+		if (!this.config || !this.hass) return F;
+		let e = this.config.equipment, t = e ?? W.filter((e) => (e === "light" || !!this.entityId(e)) && this.accessory(e).show_in_illustration !== !1).map((e) => ({
 			type: e,
 			entity: this.entityId(e),
 			position: e === "light" ? "top_center" : e === "co2" ? "bottom_right" : (this.accessory(e).illustration_side ?? (e === "wavemaker" ? "right" : "left")) === "right" ? "middle_right" : "middle_left"
-		})), n = e?.filter((e) => e.type === "light" && e.entity) ?? [], r = e ? !n.length || n.some((e) => this.hass?.states[e.entity]?.state === "on") : !this.entityId("light") || this.entity("light")?.state === "on", i = this.config.tank_shape ?? "rectangle", a = sr(this.config), o = cr(this.config), s = this.config.rocks_stones ?? "none", c = this.config.driftwood ?? "none", l = J(this.config.fish_count, 2, 5), u = J(this.config.schooling_fish_count, 5, 10), d = J(this.config.gold_fish_count, 1, 5), f = J(this.config.shrimp_count, 1, 3), p = e?.filter((e) => e.type && e.entity && e.show !== "illustration") ?? [], m = e ? e.filter((e) => e.type && e.entity).length : G.filter((e) => !!this.entityId(e)).length, h = e ? p.map((e) => e.type) : G.filter((e) => !!this.entityId(e) && this.accessory(e).show_control !== !1), g = this.resolvedControlsPosition(h), _ = this.inlineControls(h, g), ee = this.controlsAreIconOnly(h) ? "icons-only" : "", v = {
+		})), n = e?.filter((e) => e.type === "light" && e.entity) ?? [], r = e ? !n.length || n.some((e) => this.hass?.states[e.entity]?.state === "on") : !this.entityId("light") || this.entity("light")?.state === "on", i = this.config.tank_shape ?? "rectangle", a = cr(this.config), o = lr(this.config), s = this.config.rocks_stones ?? "none", c = this.config.driftwood ?? "none", l = q(this.config.fish_count, 2, 5), u = q(this.config.schooling_fish_count, 5, 10), d = q(this.config.gold_fish_count, 1, 5), f = q(this.config.shrimp_count, 1, 3), p = e?.filter((e) => e.type && e.entity && e.show !== "illustration") ?? [], m = e ? e.filter((e) => e.type && e.entity).length : W.filter((e) => !!this.entityId(e)).length, h = e ? p.map((e) => e.type) : W.filter((e) => !!this.entityId(e) && this.accessory(e).show_control !== !1), g = this.resolvedControlsPosition(h), ee = this.inlineControls(h, g), te = this.controlsAreIconOnly(h) ? "icons-only" : "", _ = {
 			equipment: t,
 			lightOn: r,
 			showFish: this.config.show_fish !== !1,
@@ -2483,17 +2483,17 @@ var $ = class extends V {
 			substrateType: a,
 			substrateColor: o
 		};
-		return N`<ha-card>
-      ${this.config.show_title === !1 ? I : N`<header class="header"><h2>${this.config.name?.trim() || "Planted aquarium"}</h2><span class="subtitle">${m} equipment connected</span></header>`}
+		return M`<ha-card>
+      ${this.config.show_title === !1 ? F : M`<header class="header"><h2>${this.config.name?.trim() || "Planted aquarium"}</h2><span class="subtitle">${m} equipment connected</span></header>`}
       <div class="content controls-${g}">
-        <div class="scene">${this.renderScene(v)}</div>
-        <div class="controls ${ee}">
-          ${_ ? e ? p.map((e) => this.renderEquipmentControl(e)) : h.map((e) => this.renderControl(e)) : h.length ? N`
-            <button class="more-controls" @click=${this.openControlsDialog}>Accessories (${h.length})</button>` : I}
-          ${m === 0 ? N`<p class="missing">Choose accessory entities in the card editor.</p>` : I}
+        <div class="scene">${this.renderScene(_)}</div>
+        <div class="controls ${te}">
+          ${ee ? e ? p.map((e) => this.renderEquipmentControl(e)) : h.map((e) => this.renderControl(e)) : h.length ? M`
+            <button class="more-controls" @click=${this.openControlsDialog}>Accessories (${h.length})</button>` : F}
+          ${m === 0 ? M`<p class="missing">Choose accessory entities in the card editor.</p>` : F}
         </div>
       </div>
-      ${_ || h.length === 0 ? I : N`<dialog aria-labelledby="accessories-title" @click=${(e) => {
+      ${ee || h.length === 0 ? F : M`<dialog aria-labelledby="accessories-title" @click=${(e) => {
 			e.target === e.currentTarget && this.closeControlsDialog();
 		}}>
         <div class="dialog-header"><h3 id="accessories-title">Accessories</h3><button aria-label="Close" @click=${this.closeControlsDialog}>×</button></div>
@@ -2502,10 +2502,10 @@ var $ = class extends V {
     </ha-card>`;
 	}
 };
-U([rn({ attribute: !1 })], $.prototype, "hass", void 0), U([H()], $.prototype, "config", void 0), U([H()], $.prototype, "cardWidth", void 0), U([H()], $.prototype, "cardHeight", void 0), $ = U([en("planted-aquarium-card")], $);
-var ur = class extends V {
+H([an({ attribute: !1 })], Q.prototype, "hass", void 0), H([V()], Q.prototype, "config", void 0), H([V()], Q.prototype, "cardWidth", void 0), H([V()], Q.prototype, "cardHeight", void 0), Q = H([tn("planted-aquarium-card")], Q);
+var $ = class extends B {
 	constructor(...e) {
-		super(...e), this.config = { entities: {} };
+		super(...e), this.config = { entities: {} }, this.selectedEquipment = 0;
 	}
 	static {
 		this.styles = o`
@@ -2527,6 +2527,10 @@ var ur = class extends V {
     details:not(.section) { display: grid; gap: 10px; min-width: 0; padding: 8px 0; border-top: 1px solid var(--divider-color); }
     summary { overflow: hidden; color: var(--primary-text-color); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
     .section > summary { padding: 0 6px; }
+    .equipment-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--divider-color); }
+    .equipment-tab { flex: 0 0 auto; max-width: 180px; overflow: hidden; padding: 10px 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--secondary-text-color); font: inherit; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+    .equipment-tab[aria-selected="true"] { border-bottom-color: var(--primary-color); color: var(--primary-text-color); font-weight: 600; }
+    .equipment-tab:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
     .equipment-form { display: grid; gap: 10px; padding: 12px 0; border-top: 1px solid var(--divider-color); }
     .equipment-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .equipment-button { min-height: 36px; padding: 6px 12px; border: 1px solid var(--divider-color); border-radius: 6px; background: var(--secondary-background-color); color: var(--primary-text-color); font: inherit; cursor: pointer; }
@@ -2536,7 +2540,7 @@ var ur = class extends V {
 		this.config = {
 			...e,
 			equipment: e.equipment ? [...e.equipment] : []
-		};
+		}, this.selectedEquipment = Math.min(this.selectedEquipment, Math.max(0, (e.equipment?.length ?? 0) - 1));
 	}
 	fireConfig(e) {
 		this.config = e, this.dispatchEvent(new CustomEvent("config-changed", {
@@ -2572,6 +2576,15 @@ var ur = class extends V {
 			...this.config,
 			equipment: n
 		});
+	}
+	selectEquipmentWithKeyboard(e, t) {
+		let n = this.config.equipment?.length ?? 0, r = t;
+		if (e.key === "ArrowRight") r = (t + 1) % n;
+		else if (e.key === "ArrowLeft") r = (t - 1 + n) % n;
+		else if (e.key === "Home") r = 0;
+		else if (e.key === "End") r = n - 1;
+		else return;
+		e.preventDefault(), this.selectedEquipment = r, this.updateComplete.then(() => this.renderRoot.querySelector(`#equipment-tab-${r}`)?.focus());
 	}
 	updateAccessory(e, t, n) {
 		this.fireConfig({
@@ -2658,15 +2671,15 @@ var ur = class extends V {
 	}
 	updated() {
 		let e = {
-			"substrate-type": sr(this.config),
+			"substrate-type": cr(this.config),
 			"rocks-stones": this.config.rocks_stones ?? "none",
 			driftwood: this.config.driftwood ?? "none",
 			"background-plants": this.config.background_plants ?? "none",
 			"midground-plants": this.config.midground_plants ?? "none",
 			"foreground-plants": this.config.foreground_plants ?? "none",
 			"carpet-plants": this.config.carpet_plants ?? "none",
-			"schooling-fish-count": String(J(this.config.schooling_fish_count, 5, 10)),
-			"gold-fish-count": String(J(this.config.gold_fish_count, 1, 5))
+			"schooling-fish-count": String(q(this.config.schooling_fish_count, 5, 10)),
+			"gold-fish-count": String(q(this.config.gold_fish_count, 1, 5))
 		};
 		for (let [t, n] of Object.entries(e)) {
 			let e = this.renderRoot.querySelector(`#${t}`);
@@ -2674,7 +2687,7 @@ var ur = class extends V {
 		}
 	}
 	render() {
-		return N`<div class="editor">
+		return M`<div class="editor">
       <details class="section"><summary>Card</summary>
         <div class="field"><label for="name">Card title</label><input id="name" .value=${this.config.name ?? "Planted aquarium"} @input=${this.updateName}></div>
         <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_title !== !1} @change=${this.updateShowTitle}>Show title</label>
@@ -2694,82 +2707,104 @@ var ur = class extends V {
       <details class="section"><summary>Substrate</summary>
         <div class="field"><label for="substrate-type">Substrate</label>
           <select id="substrate-type" @change=${this.updateSubstrateType}>
-            ${q.map(({ value: e, label: t }) => N`<option value=${e}>${t}</option>`)}
+            ${K.map(({ value: e, label: t }) => M`<option value=${e}>${t}</option>`)}
           </select>
         </div>
         <div class="field"><label for="substrate-color">Color</label>
-          <input id="substrate-color" class="color-input" type="color" .value=${cr(this.config)} @input=${(e) => this.updateColor("substrate_color", e)}></div>
+          <input id="substrate-color" class="color-input" type="color" .value=${lr(this.config)} @input=${(e) => this.updateColor("substrate_color", e)}></div>
       </details>
       <details class="section"><summary>Hardscape</summary>
         <div class="field"><label for="rocks-stones">Rocks and Stones</label>
           <select id="rocks-stones" @change=${this.updateRockStyle}>
-            ${nr.map(({ value: e, label: t }) => N`<option value=${e}>${t}</option>`)}
+            ${rr.map(({ value: e, label: t }) => M`<option value=${e}>${t}</option>`)}
           </select>
         </div>
         <div class="field"><label for="driftwood">Wood</label>
           <select id="driftwood" @change=${this.updateWoodStyle}>
-            ${rr.map(({ value: e, label: t }) => N`<option value=${e}>${t}</option>`)}
+            ${ir.map(({ value: e, label: t }) => M`<option value=${e}>${t}</option>`)}
           </select>
         </div>
       </details>
       <details class="section"><summary>Softscape</summary>
         <div class="field"><label for="background-plants">Background Plants</label>
           <select id="background-plants" @change=${(e) => this.updatePlantStyle("background_plants", e)}>
-            ${un.map(({ value: e, label: t }) => N`<option value=${e}>${t}</option>`)}
+            ${dn.map(({ value: e, label: t }) => M`<option value=${e}>${t}</option>`)}
           </select>
         </div>
         <div class="field"><label for="midground-plants">Midground Plants</label>
           <select id="midground-plants" @change=${(e) => this.updatePlantStyle("midground_plants", e)}>
-            ${dn.map(({ value: e, label: t }) => N`<option value=${e}>${t}</option>`)}
+            ${er.map(({ value: e, label: t }) => M`<option value=${e}>${t}</option>`)}
           </select>
         </div>
         <div class="field"><label for="foreground-plants">Foreground Plants</label>
           <select id="foreground-plants" @change=${(e) => this.updatePlantStyle("foreground_plants", e)}>
-            ${er.map(({ value: e, label: t }) => N`<option value=${e}>${t}</option>`)}
+            ${tr.map(({ value: e, label: t }) => M`<option value=${e}>${t}</option>`)}
           </select>
         </div>
         <div class="field"><label for="carpet-plants">Carpet Plants</label>
           <select id="carpet-plants" @change=${(e) => this.updatePlantStyle("carpet_plants", e)}>
-            ${tr.map(({ value: e, label: t }) => N`<option value=${e}>${t}</option>`)}
+            ${nr.map(({ value: e, label: t }) => M`<option value=${e}>${t}</option>`)}
           </select>
         </div>
       </details>
       <details class="section"><summary>Livestock</summary>
         <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_fish !== !1} @change=${(e) => this.updateVisibility("show_fish", e)}>Show fish</label>
-        ${this.config.show_fish === !1 ? I : N`
+        ${this.config.show_fish === !1 ? F : M`
           <div class="number-field"><label for="fish-count">Number of fish</label>
-            <select id="fish-count" class="number-input" .value=${String(J(this.config.fish_count, 2, 5))} @change=${(e) => this.updateCount("fish_count", e)}>
+            <select id="fish-count" class="number-input" .value=${String(q(this.config.fish_count, 2, 5))} @change=${(e) => this.updateCount("fish_count", e)}>
               <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
             </select>
           </div>`}
         <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_schooling_fish === !0} @change=${(e) => this.updateVisibility("show_schooling_fish", e)}>Show schooling fish</label>
-        ${this.config.show_schooling_fish === !0 ? N`
+        ${this.config.show_schooling_fish === !0 ? M`
           <div class="number-field"><label for="schooling-fish-count">Number of schooling fish</label>
             <select id="schooling-fish-count" class="number-input" @change=${(e) => this.updateCount("schooling_fish_count", e)}>
-              ${Array.from({ length: 10 }, (e, t) => N`<option value=${t + 1}>${t + 1}</option>`)}
+              ${Array.from({ length: 10 }, (e, t) => M`<option value=${t + 1}>${t + 1}</option>`)}
             </select>
           </div>
           <div class="field"><label for="schooling-fish-color">Schooling fish color</label>
-            <input id="schooling-fish-color" class="color-input" type="color" .value=${this.config.schooling_fish_color ?? "#62c6ca"} @input=${(e) => this.updateColor("schooling_fish_color", e)}></div>` : I}
+            <input id="schooling-fish-color" class="color-input" type="color" .value=${this.config.schooling_fish_color ?? "#62c6ca"} @input=${(e) => this.updateColor("schooling_fish_color", e)}></div>` : F}
         <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_betta === !0} @change=${(e) => this.updateVisibility("show_betta", e)}>Show betta</label>
-        ${this.config.show_betta === !0 ? N`<div class="field"><label for="betta-color">Betta color</label>
-          <input id="betta-color" class="color-input" type="color" .value=${this.config.betta_color ?? "#d24f62"} @input=${(e) => this.updateColor("betta_color", e)}></div>` : I}
+        ${this.config.show_betta === !0 ? M`<div class="field"><label for="betta-color">Betta color</label>
+          <input id="betta-color" class="color-input" type="color" .value=${this.config.betta_color ?? "#d24f62"} @input=${(e) => this.updateColor("betta_color", e)}></div>` : F}
         <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_shrimp === !0} @change=${(e) => this.updateVisibility("show_shrimp", e)}>Show cherry shrimp</label>
-        ${this.config.show_shrimp === !0 ? N`<div class="number-field"><label for="shrimp-count">Number of shrimp</label>
-          <select id="shrimp-count" class="number-input" .value=${String(J(this.config.shrimp_count, 1, 3))} @change=${(e) => this.updateCount("shrimp_count", e)}>
+        ${this.config.show_shrimp === !0 ? M`<div class="number-field"><label for="shrimp-count">Number of shrimp</label>
+          <select id="shrimp-count" class="number-input" .value=${String(q(this.config.shrimp_count, 1, 3))} @change=${(e) => this.updateCount("shrimp_count", e)}>
             <option value="1">1</option><option value="2">2</option><option value="3">3</option>
           </select>
-        </div>` : I}
+        </div>` : F}
         <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_gold_fish === !0} @change=${(e) => this.updateVisibility("show_gold_fish", e)}>Show goldfish</label>
-        ${this.config.show_gold_fish === !0 ? N`<div class="number-field"><label for="gold-fish-count">Number of goldfish</label>
+        ${this.config.show_gold_fish === !0 ? M`<div class="number-field"><label for="gold-fish-count">Number of goldfish</label>
           <select id="gold-fish-count" class="number-input" @change=${(e) => this.updateCount("gold_fish_count", e)}>
-            ${Array.from({ length: 5 }, (e, t) => N`<option value=${t + 1}>${t + 1}</option>`)}
+            ${Array.from({ length: 5 }, (e, t) => M`<option value=${t + 1}>${t + 1}</option>`)}
           </select>
-        </div>` : I}
+        </div>` : F}
       </details>
       <details class="section"><summary>Equipment</summary>
+        ${(this.config.equipment?.length ?? 0) > 0 ? M`<div class="equipment-tabs" role="tablist" aria-label="Equipment">
+          ${this.config.equipment.map((e, t) => M`<button class="equipment-tab" id="equipment-tab-${t}" type="button" role="tab" aria-selected=${t === this.selectedEquipment} aria-controls="equipment-panel-${t}" tabindex=${t === this.selectedEquipment ? 0 : -1} @click=${() => {
+			this.selectedEquipment = t;
+		}} @keydown=${(e) => this.selectEquipmentWithKeyboard(e, t)}>${t + 1}. ${e.name?.trim() || (e.type ? U[e.type] : "New equipment")}</button>`)}
+        </div>` : F}
         ${(this.config.equipment ?? []).map((e, t) => {
-			let n = e.type === "light" ? [
+			if (t !== this.selectedEquipment) return M`<div role="tabpanel" id="equipment-panel-${t}" aria-labelledby="equipment-tab-${t}" hidden></div>`;
+			let n = e.type ? sn(e) : void 0, r = !!n?.top || e.type === "filter" && n?.value === "canister", i = r ? [
+				{
+					value: "middle_left",
+					label: "Left"
+				},
+				{
+					value: "middle_center",
+					label: "Center"
+				},
+				{
+					value: "middle_right",
+					label: "Right"
+				}
+			] : cn.map((e) => ({
+				value: e,
+				label: ln(e)
+			})), a = r ? `middle_${(e.position ?? "middle_center").split("_")[1]}` : e.position ?? "middle_center", o = e.type === "light" ? [
 				"switch",
 				"light",
 				"input_boolean",
@@ -2778,59 +2813,65 @@ var ur = class extends V {
 				"switch",
 				"input_boolean",
 				"binary_sensor"
-			], r = (e, n) => this.updateEquipment(t, { [e]: n.currentTarget.value });
-			return N`<div class="equipment-form">
-            <div class="equipment-heading"><strong>${e.type ? e.name || W[e.type] : "New equipment"}</strong><button class="equipment-button" type="button" @click=${() => this.fireConfig({
-				...this.config,
-				equipment: this.config.equipment?.filter((e, n) => n !== t)
-			})}>Remove</button></div>
+			], s = (e, n) => this.updateEquipment(t, { [e]: n.currentTarget.value });
+			return M`<div class="equipment-form" role="tabpanel" id="equipment-panel-${t}" aria-labelledby="equipment-tab-${t}">
+            <div class="equipment-heading"><strong>${e.type ? e.name || U[e.type] : "New equipment"}</strong><button class="equipment-button" type="button" @click=${() => {
+				let e = (this.config.equipment ?? []).filter((e, n) => n !== t);
+				this.selectedEquipment = Math.min(t, Math.max(0, e.length - 1)), this.fireConfig({
+					...this.config,
+					equipment: e
+				});
+			}}>Remove</button></div>
             <div class="field"><label for="equipment-type-${t}">Equipment</label><select id="equipment-type-${t}" @change=${(e) => {
 				let n = e.currentTarget.value;
 				this.updateEquipment(t, {
 					type: n,
 					style: void 0,
 					entity: void 0,
-					name: W[n],
-					icon: K[n],
+					name: U[n],
+					icon: G[n],
 					control_type: void 0
 				});
-			}}><option value="" ?selected=${!e.type}>Select equipment</option>${G.map((t) => N`<option value=${t} ?selected=${e.type === t}>${W[t]}</option>`)}</select></div>
-            ${e.type ? N`
-              <div class="field"><label for="equipment-style-${t}">Style</label><select id="equipment-style-${t}" @change=${(e) => r("style", e)}>${an[e.type].map((t) => N`<option value=${t.value} ?selected=${on(e).value === t.value}>${t.label}</option>`)}</select></div>
-              <div class="field"><label>Entity</label><ha-entity-picker .hass=${this.hass} .value=${e.entity ?? ""} .includeDomains=${n} @value-changed=${(n) => this.updateEquipment(t, {
+			}}><option value="" ?selected=${!e.type}>Select equipment</option>${W.map((t) => M`<option value=${t} ?selected=${e.type === t}>${U[t]}</option>`)}</select></div>
+            ${e.type ? M`
+              <div class="field"><label for="equipment-style-${t}">Style</label><select id="equipment-style-${t}" @change=${(e) => s("style", e)}>${on[e.type].map((t) => M`<option value=${t.value} ?selected=${sn(e).value === t.value}>${t.label}</option>`)}</select></div>
+              <div class="field"><label>Entity</label><ha-entity-picker .hass=${this.hass} .value=${e.entity ?? ""} .includeDomains=${o} @value-changed=${(n) => this.updateEquipment(t, {
 				entity: n.detail.value,
 				control_type: n.detail.value?.startsWith("binary_sensor.") && e.control_type === "allow" ? "view" : e.control_type
 			})}></ha-entity-picker></div>
-              <div class="field"><label for="equipment-name-${t}">Name</label><input id="equipment-name-${t}" .value=${e.name ?? W[e.type]} @input=${(e) => this.updateEquipment(t, { name: e.currentTarget.value })}></div>
-              <div class="field"><label>Icon</label><ha-icon-picker .hass=${this.hass} .value=${e.icon ?? K[e.type]} @value-changed=${(e) => this.updateEquipment(t, { icon: e.detail.value })}></ha-icon-picker></div>
-              <div class="field"><label for="equipment-label-${t}">Label</label><select id="equipment-label-${t}" @change=${(e) => r("label", e)}>${[
+              <div class="field"><label for="equipment-name-${t}">Name</label><input id="equipment-name-${t}" .value=${e.name ?? U[e.type]} @input=${(e) => this.updateEquipment(t, { name: e.currentTarget.value })}></div>
+              <div class="field"><label>Icon</label><ha-icon-picker .hass=${this.hass} .value=${e.icon ?? G[e.type]} @value-changed=${(e) => this.updateEquipment(t, { icon: e.detail.value })}></ha-icon-picker></div>
+              <div class="field"><label for="equipment-label-${t}">Label</label><select id="equipment-label-${t}" @change=${(e) => s("label", e)}>${[
 				["icon_name", "Icon & Name"],
 				["icon", "Icon Only"],
 				["name", "Name Only"]
-			].map(([t, n]) => N`<option value=${t} ?selected=${(e.label ?? "icon_name") === t}>${n}</option>`)}</select></div>
-              <div class="field"><label for="equipment-show-${t}">Show</label><select id="equipment-show-${t}" @change=${(e) => r("show", e)}>${[
+			].map(([t, n]) => M`<option value=${t} ?selected=${(e.label ?? "icon_name") === t}>${n}</option>`)}</select></div>
+              <div class="field"><label for="equipment-show-${t}">Show</label><select id="equipment-show-${t}" @change=${(e) => s("show", e)}>${[
 				["both", "Illustration & Control"],
 				["illustration", "Illustration Only"],
 				["control", "Control Only"]
-			].map(([t, n]) => N`<option value=${t} ?selected=${(e.show ?? "both") === t}>${n}</option>`)}</select></div>
-              <div class="field"><label for="equipment-control-${t}">Control Type</label><select id="equipment-control-${t}" @change=${(e) => r("control_type", e)}>${[
+			].map(([t, n]) => M`<option value=${t} ?selected=${(e.show ?? "both") === t}>${n}</option>`)}</select></div>
+              <div class="field"><label for="equipment-control-${t}">Control Type</label><select id="equipment-control-${t}" @change=${(e) => s("control_type", e)}>${[
 				["allow", "Allow control"],
 				["view", "View Only"],
 				["more_info", "More Info"]
-			].filter(([t]) => t !== "allow" || !e.entity?.startsWith("binary_sensor.")).map(([t, n]) => N`<option value=${t} ?selected=${ln(e) === t}>${n}</option>`)}</select></div>
-              <div class="field"><label for="equipment-position-${t}">Position</label><select id="equipment-position-${t}" @change=${(e) => r("position", e)}>${sn.map((t) => N`<option value=${t} ?selected=${(e.position ?? "middle_center") === t}>${cn(t)}</option>`)}</select></div>
-            ` : I}
+			].filter(([t]) => t !== "allow" || !e.entity?.startsWith("binary_sensor.")).map(([t, n]) => M`<option value=${t} ?selected=${un(e) === t}>${n}</option>`)}</select></div>
+              <div class="field"><label for="equipment-position-${t}">Position</label><select id="equipment-position-${t}" @change=${(e) => s("position", e)}>${i.map(({ value: e, label: t }) => M`<option value=${e} ?selected=${a === e}>${t}</option>`)}</select></div>
+            ` : F}
           </div>`;
 		})}
-        <button class="equipment-button" type="button" @click=${() => this.fireConfig({
-			...this.config,
-			equipment: [...this.config.equipment ?? [], {}]
-		})}>Add Equipment</button>
+        <button class="equipment-button" type="button" @click=${() => {
+			let e = [...this.config.equipment ?? [], {}];
+			this.selectedEquipment = e.length - 1, this.fireConfig({
+				...this.config,
+				equipment: e
+			});
+		}}>Add Equipment</button>
       </details>
     </div>`;
 	}
 };
-U([rn({ attribute: !1 })], ur.prototype, "hass", void 0), U([H()], ur.prototype, "config", void 0), ur = U([en("planted-aquarium-card-editor")], ur), window.customCards = window.customCards || [], window.customCards.push({
+H([an({ attribute: !1 })], $.prototype, "hass", void 0), H([V()], $.prototype, "config", void 0), H([V()], $.prototype, "selectedEquipment", void 0), $ = H([tn("planted-aquarium-card-editor")], $), window.customCards = window.customCards || [], window.customCards.push({
 	type: "planted-aquarium-card",
 	name: "Planted Aquarium",
 	description: "Illustrated planted aquarium with Light, Filter, and CO₂ switch controls.",

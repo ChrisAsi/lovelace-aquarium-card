@@ -60,14 +60,14 @@ equipment:
     position: bottom_right
 ```
 
-Use **Add Equipment** to add any number of Light, Filter, CO₂, Heater, Air Pump, Powerhead, Wavemaker, UV Sterilizer, Protein Skimmer, or Chiller entries. Each accepts a `switch`, `input_boolean`, or `binary_sensor`; Light also accepts a `light` entity. Names and icons default to the equipment type. `label` is `icon_name` (default), `icon`, or `name`; `show` is `both` (default), `illustration`, or `control`. `control_type` is `allow` (a switch), `view` (On/Off), or `more_info` (opens Home Assistant's entity dialog). Binary sensors default to view-only and cannot be switched. `position` defaults to `middle_center` and accepts `top_left`, `top_center`, `top_right`, `middle_left`, `middle_center`, `middle_right`, `bottom_left`, `bottom_center`, or `bottom_right`. Separate external equipment is not illustrated.
+Use **Add Equipment** to add any number of Light, Filter, CO₂, Heater, Air Pump, Powerhead, Wavemaker, UV Sterilizer, Protein Skimmer, or Chiller entries. Select an equipment tab to edit that entry; newly added entries open automatically. Each accepts a `switch`, `input_boolean`, or `binary_sensor`; Light also accepts a `light` entity. Names and icons default to the equipment type. `label` is `icon_name` (default), `icon`, or `name`; `show` is `both` (default), `illustration`, or `control`. `control_type` is `allow` (a switch), `view` (On/Off), or `more_info` (opens Home Assistant's entity dialog). Binary sensors default to view-only and cannot be switched. `position` defaults to `middle_center` and accepts `top_left`, `top_center`, `top_right`, `middle_left`, `middle_center`, `middle_right`, `bottom_left`, `bottom_center`, or `bottom_right`. Styles with fixed vertical placement expose only Left, Center, and Right in the editor. Separate external equipment is not illustrated.
 
 Each equipment entry has a `style` selector with three illustrated designs. The first is the default when `style` is omitted:
 
 | Equipment | Style values |
 | --- | --- |
 | Light | `led_bar`, `clip_on`, `pendant` |
-| Filter | `hang_on_back`, `canister`, `sponge` |
+| Filter | `hang_on_back`, `canister` (spray nozzle), `sponge` |
 | CO₂ | `ceramic_diffuser`, `glass_diffuser`, `reactor` |
 | Heater | `glass`, `titanium`, `guarded` |
 | Air Pump | `air_stone`, `bubble_bar`, `ring` |
@@ -77,7 +77,7 @@ Each equipment entry has a `style` selector with three illustrated designs. The 
 | Protein Skimmer | `hang_on_back`, `internal`, `nano` |
 | Chiller | `compressor`, `thermoelectric`, `cooling_fan` |
 
-Lights and cooling fans sit above the water; hang-on filters, hang-on UV units, and protein skimmers span the rim and waterline. These styles remain at the top regardless of the vertical position selected; the horizontal position still applies. Heaters and powerheads remain submerged. Air-pump styles depict an air stone, bubble bar, or bubble ring inside the tank. Equipment illustrations are informed by references including [aquarium lights](https://www.aquariumcoop.com/blogs/aquarium/aquarium-lighting), [filter types](https://en.wikipedia.org/wiki/Aquarium_filter), [heaters](https://www.aquariumcoop.com/blogs/aquarium/aquarium-heater), [air pumps](https://www.aquariumcoop.com/blogs/aquarium/aquarium-air-pump), and [protein skimmers](https://en.wikipedia.org/wiki/Protein_skimmer).
+Lights and cooling fans sit above the water; hang-on filters, hang-on UV units, and protein skimmers span the rim and waterline. These top-mounted styles remain at the top regardless of the vertical position selected; the horizontal position still applies. The canister filter is illustrated as a spray nozzle just below the waterline: left and right positions spray inward, while center sprays in both directions. Other interior equipment can be positioned at the top, middle, or bottom of the tank. Air-pump styles depict an air stone, bubble bar, or bubble ring inside the tank. Equipment illustrations are informed by references including [aquarium lights](https://www.aquariumcoop.com/blogs/aquarium/aquarium-lighting), [filter types](https://en.wikipedia.org/wiki/Aquarium_filter), [heaters](https://www.aquariumcoop.com/blogs/aquarium/aquarium-heater), [air pumps](https://www.aquariumcoop.com/blogs/aquarium/aquarium-air-pump), and [protein skimmers](https://en.wikipedia.org/wiki/Protein_skimmer).
 
 Each illustrated item shows animated activity while its entity is on. Off and unavailable items appear inactive, with activity stopped. Reduced-motion settings keep the on indicator visible without animation.
 
