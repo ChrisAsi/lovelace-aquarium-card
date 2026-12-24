@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aquarium Equipment Study</title>
+  <style>
+    :root { font-family: Georgia, serif; color: #233c35; background: #e8eee9; --primary-text-color: #233c35; --secondary-text-color: #60736a; --divider-color: #c3d0c7; --secondary-background-color: #fff; --primary-color: #246c60; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { width: min(1500px, calc(100% - 40px)); margin: auto; padding: 32px 0 70px; }
+    header { display: flex; justify-content: space-between; align-items: end; gap: 20px; padding-bottom: 20px; border-bottom: 1px solid #aebfb4; }
+    h1 { margin: 5px 0 0; font-size: 46px; font-weight: 500; }
+    h2 { font-size: 24px; font-weight: 500; }
+    .eyebrow, label, figcaption, button, select { font-family: Arial, sans-serif; }
+    .eyebrow { font-size: 11px; font-weight: bold; color: #a45b40; text-transform: uppercase; }
+    .settings { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 24px 0; }
+    .field { display: grid; gap: 5px; min-width: 180px; }
+    label { font-size: 12px; font-weight: bold; }
+    select, button { min-height: 38px; padding: 7px 10px; border: 1px solid #aebfb4; border-radius: 4px; background: white; color: #233c35; font-size: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    figure { min-width: 0; margin: 0; padding: 10px; background: #f7faf7; border: 1px solid #c3d0c7; }
+    figcaption { margin: 0 0 6px; font-size: 13px; font-weight: bold; }
+    .tank { height: 245px; }
+    planted-aquarium-card { display: block; width: 100%; height: 100%; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); gap: 20px; align-items: start; margin-top: 40px; }
+    .live { height: 440px; }
+    .editor { padding: 16px; background: #f7faf7; border: 1px solid #c3d0c7; }
+    .editor h2 { margin: 0 0 12px; }
+    @media (max-width: 850px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .workspace { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { main { width: calc(100% - 24px); padding-top: 20px; } h1 { font-size: 34px; } .grid { grid-template-columns: 1fr; } .tank { height: 220px; } .live { height: 320px; } .field { flex: 1 1 100%; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header><div><div class="eyebrow">Aquascape field notes / 04</div><h1>Equipment study</h1></div></header>
+    <div class="settings">
+      <div class="field"><label for="type">Equipment</label><select id="type"></select></div>
+      <div class="field"><label for="style">Style</label><select id="style"></select></div>
+      <div class="field"><label for="shape">Tank shape</label><select id="shape"><option value="rectangle">Rectangle</option><option value="square">Square</option><option value="bowl">Bowl</option></select></div>
+      <div class="field"><label for="state">State</label><select id="state"><option value="on">On</option><option value="off">Off</option><option value="unavailable">Unavailable</option></select></div>
+    </div>
+    <div class="grid" id="gallery"></div>
+    <section class="workspace">
+      <div><h2>Live configuration</h2><div class="live" id="live"></div></div>
+      <div class="editor"><h2>Card editor</h2><planted-aquarium-card-editor></planted-aquarium-card-editor></div>
+    </section>
+  </main>
+  <script type="module">
+    import { EQUIPMENT_STYLES } from "/src/aquarium-card.ts";
+
+    class PreviewEntityPicker extends HTMLElement {
+      connectedCallback() { this.render(); }
+      set hass(value) { this._hass = value; this.render(); }
+      set value(value) { this._value = value; this.render(); }
+      set includeDomains(value) { this._domains = value; this.render(); }
+      render() {
+        if (!this.isConnected) return;
+        const select = document.createElement("select");
+        select.style.width = "100%";
+        select.add(new Option("Select entity", ""));
+        for (const entity of Object.keys(this._hass?.states ?? {})) {
+          if (this._domains?.includes(entity.split(".")[0])) select.add(new Option(entity, entity));
+        }
+        select.value = this._value ?? "";
+        select.addEventListener("change", () => this.dispatchEvent(new CustomEvent("value-changed", { detail: { value: select.value }, bubbles: true, composed: true })));
+        this.replaceChildren(select);
+      }
+    }
+    class PreviewIconPicker extends HTMLElement {
+      connectedCallback() { this.render(); }
+      set hass(value) {}
+      set value(value) { this._value = value; this.render(); }
+      render() {
+        if (!this.isConnected) return;
+        const input = document.createElement("input");
+        input.style.cssText = "width:100%;min-height:40px;padding:8px;border:1px solid #c3d0c7;border-radius:4px;box-sizing:border-box";
+        input.value = this._value ?? "";
+        input.addEventListener("change", () => this.dispatchEvent(new CustomEvent("value-changed", { detail: { value: input.value }, bubbles: true, composed: true })));
+        this.replaceChildren(input);
+      }
+    }
+    customElements.define("ha-entity-picker", PreviewEntityPicker);
+    customElements.define("ha-icon-picker", PreviewIconPicker);
+    customElements.define("ha-icon", class extends HTMLElement { set icon(value) { this.textContent = "◉"; this.title = value; } });
+
+    const types = [["light", "Light"], ["filter", "Filter"], ["co2", "CO₂"], ["heater", "Heater"], ["air_pump", "Air Pump"], ["powerhead", "Powerhead"], ["wavemaker", "Wavemaker"], ["uv_sterilizer", "UV Sterilizer"], ["protein_skimmer", "Protein Skimmer"], ["chiller", "Chiller"]];
+    const positions = ["top_left", "top_center", "top_right", "middle_left", "middle_center", "middle_right", "bottom_left", "bottom_center", "bottom_right"];
+    const hass = { states: { "switch.preview": { state: "on", attributes: { friendly_name: "Equipment" } }, "light.preview": { state: "on", attributes: { friendly_name: "Light" } }, "input_boolean.preview": { state: "off", attributes: {} }, "binary_sensor.preview": { state: "on", attributes: {} } }, callService: async (domain, service, data) => {
+      hass.states[data.entity_id].state = service === "turn_on" ? "on" : "off";
+      if (data.entity_id === "switch.preview") {
+        statePicker.value = hass.states[data.entity_id].state;
+        updateGallery();
+      }
+      updateLive();
+    } };
+    const base = { show_title: false, show_fish: false, controls_position: "bottom", tank_shape: "rectangle", equipment: [] };
+    const typePicker = document.querySelector("#type");
+    const stylePicker = document.querySelector("#style");
+    const shapePicker = document.querySelector("#shape");
+    const statePicker = document.querySelector("#state");
+    for (const [value, label] of types) typePicker.add(new Option(label, value));
+    const cards = positions.map((position) => {
+      const figure = document.createElement("figure");
+      const caption = document.createElement("figcaption");
+      caption.textContent = position.split("_").map((word) => word[0].toUpperCase() + word.slice(1)).join(" ");
+      const frame = document.createElement("div");
+      frame.className = "tank";
+      const card = document.createElement("planted-aquarium-card");
+      frame.append(card); figure.append(caption, frame); document.querySelector("#gallery").append(figure);
+      card.hass = hass;
+      return { position, card };
+    });
+    const updateGallery = () => cards.forEach(({ position, card }) => {
+      card.hass = { ...hass };
+      card.setConfig({ ...base, tank_shape: shapePicker.value, equipment: [{ type: typePicker.value, style: stylePicker.value, entity: "switch.preview", position, show: "illustration" }] });
+    });
+    const updateStyles = () => {
+      stylePicker.replaceChildren(...EQUIPMENT_STYLES[typePicker.value].map(({ value, label }) => new Option(label, value)));
+      updateGallery();
+    };
+    typePicker.addEventListener("change", updateStyles);
+    stylePicker.addEventListener("change", updateGallery);
+    shapePicker.addEventListener("change", updateGallery);
+    statePicker.addEventListener("change", () => {
+      hass.states["switch.preview"].state = statePicker.value;
+      updateGallery();
+      updateLive();
+    });
+    updateStyles();
+    const live = document.createElement("planted-aquarium-card");
+    document.querySelector("#live").append(live);
+    live.hass = hass;
+    const editor = document.querySelector("planted-aquarium-card-editor");
+    editor.hass = hass;
+    let config = { ...base, equipment: [{ type: "filter", entity: "switch.preview", position: "top_left" }, { type: "co2", entity: "binary_sensor.preview", position: "bottom_right" }] };
+    const updateLive = () => { live.hass = { ...hass }; live.setConfig(config); };
+    editor.setConfig(config);
+    editor.addEventListener("config-changed", (event) => { config = event.detail.config; updateLive(); });
+    updateLive();
+  </script>
+</body>
+</html>

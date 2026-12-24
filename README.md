@@ -40,23 +40,46 @@ foreground_plants: none
 carpet_plants: none
 show_shrimp: false
 shrimp_count: 1
-entities:
-  light: switch.aquarium_light
-  filter: switch.aquarium_filter
-  co2: switch.aquarium_co2
-accessories:
-  heater:
+equipment:
+  - type: light
+    entity: light.aquarium
+    style: led_bar
+    position: top_center
+  - type: heater
     entity: switch.aquarium_heater
     name: Heater
     icon: mdi:thermometer
-    show_icon: true
-    show_name: true
-    show_in_illustration: true
-    show_control: true
-    view_only: false
+    label: icon_name
+    show: both
+    control_type: allow
+    position: middle_left
+  - type: filter
+    entity: binary_sensor.filter_running
+    style: sponge
+    control_type: view
+    position: bottom_right
 ```
 
-The Equipment section includes Light, Filter, CO₂, Heater, Air Pump, Powerhead, Wavemaker, UV Sterilizer, Protein Skimmer, and Chiller. Each can use a `switch` or `input_boolean`; Light also supports `light`, and all equipment support read-only `binary_sensor` entities. Per-equipment settings support `name`, `icon`, `show_icon`, `show_name`, `show_in_illustration`, `show_control`, and `view_only`. Icons, illustrations, controls, and names default to visible, and view-only defaults to false. Powerhead and Wavemaker also support `illustration_side` (`left` or `right`) and `illustration_size` (`small`, `medium`, or `large`); they default to left/large and right/large, respectively. Binary sensors are always read-only. Legacy `entities:` entries remain supported.
+Use **Add Equipment** to add any number of Light, Filter, CO₂, Heater, Air Pump, Powerhead, Wavemaker, UV Sterilizer, Protein Skimmer, or Chiller entries. Each accepts a `switch`, `input_boolean`, or `binary_sensor`; Light also accepts a `light` entity. Names and icons default to the equipment type. `label` is `icon_name` (default), `icon`, or `name`; `show` is `both` (default), `illustration`, or `control`. `control_type` is `allow` (a switch), `view` (On/Off), or `more_info` (opens Home Assistant's entity dialog). Binary sensors default to view-only and cannot be switched. `position` defaults to `middle_center` and accepts `top_left`, `top_center`, `top_right`, `middle_left`, `middle_center`, `middle_right`, `bottom_left`, `bottom_center`, or `bottom_right`. Separate external equipment is not illustrated.
+
+Each equipment entry has a `style` selector with three illustrated designs. The first is the default when `style` is omitted:
+
+| Equipment | Style values |
+| --- | --- |
+| Light | `led_bar`, `clip_on`, `pendant` |
+| Filter | `hang_on_back`, `canister`, `sponge` |
+| CO₂ | `ceramic_diffuser`, `glass_diffuser`, `reactor` |
+| Heater | `glass`, `titanium`, `guarded` |
+| Air Pump | `air_stone`, `bubble_bar`, `ring` |
+| Powerhead | `submersible`, `directional`, `venturi` |
+| Wavemaker | `propeller`, `gyre`, `compact` |
+| UV Sterilizer | `internal`, `inline`, `hang_on` |
+| Protein Skimmer | `hang_on_back`, `internal`, `nano` |
+| Chiller | `compressor`, `thermoelectric`, `cooling_fan` |
+
+Lights and cooling fans sit above the water; hang-on filters, hang-on UV units, and protein skimmers span the rim and waterline. These styles remain at the top regardless of the vertical position selected; the horizontal position still applies. Heaters and powerheads remain submerged. Air-pump styles depict an air stone, bubble bar, or bubble ring inside the tank. Equipment illustrations are informed by references including [aquarium lights](https://www.aquariumcoop.com/blogs/aquarium/aquarium-lighting), [filter types](https://en.wikipedia.org/wiki/Aquarium_filter), [heaters](https://www.aquariumcoop.com/blogs/aquarium/aquarium-heater), [air pumps](https://www.aquariumcoop.com/blogs/aquarium/aquarium-air-pump), and [protein skimmers](https://en.wikipedia.org/wiki/Protein_skimmer).
+
+Each illustrated item shows animated activity while its entity is on. Off and unavailable items appear inactive, with activity stopped. Reduced-motion settings keep the on indicator visible without animation.
 
 The title is shown by default; set `show_title: false` to hide the header. `controls_position` defaults to `auto`, which chooses the right side or bottom based on the card's current size and updates as the layout changes. Set it to `bottom` or `right` to pin the position; right-side controls use a compact layout. When the card is too small or there are too many controls to fit, an Accessories button opens a scrollable control dialog. Hiding accessory names lets more controls fit inline. Each switch-like control calls the selected entity domain's `turn_on` or `turn_off` service. The filter spray, tank lighting, and CO₂ bubbles reflect their current entity states. The visual editor groups settings into collapsed Card, Tank, Substrate, Hardscape, Softscape, Livestock, and Equipment sections. Regular fish counts can be set from 1 to 5 and shrimp counts from 1 to 3; both use random colors. Schooling fish counts can be set from 1 to 10 and share a selectable color and synchronized movement. Betta remains a single fish with a selectable color, while goldfish counts can be set from 1 to 5 with no color option.
 
@@ -78,3 +101,5 @@ For the plant review gallery, run `npx vite --host 127.0.0.1` and open `http://1
 For the hardscape style gallery, use the same Vite server and open `http://127.0.0.1:5173/hardscape-preview.html`.
 
 For the substrate study, use the same Vite server and open `http://127.0.0.1:5173/substrate-preview.html`.
+
+For the equipment position gallery and interactive editor, open `http://127.0.0.1:5173/equipment-preview.html`.

@@ -2,6 +2,10 @@ import { LitElement, css, html, nothing, svg } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 
 type AquariumControl = "light" | "filter" | "co2" | "heater" | "air_pump" | "powerhead" | "wavemaker" | "uv_sterilizer" | "protein_skimmer" | "chiller";
+type EquipmentPosition = "top_left" | "top_center" | "top_right" | "middle_left" | "middle_center" | "middle_right" | "bottom_left" | "bottom_center" | "bottom_right";
+type EquipmentLabel = "icon_name" | "icon" | "name";
+type EquipmentShow = "both" | "illustration" | "control";
+type EquipmentControlType = "allow" | "view" | "more_info";
 type TankShape = "square" | "rectangle" | "bowl";
 type SubstrateType = "gravel" | "fine_gravel" | "pea_gravel" | "black_gravel" | "river_pebbles" | "coarse_sand" | "fine_sand" | "aragonite_sand" | "active_aquasoil" | "clay_gravel";
 type SubstrateParticle = "round" | "angular" | "sand" | "porous" | "shell" | "soil";
@@ -42,8 +46,21 @@ interface AquariumCardConfig {
   show_betta?: boolean;
   betta_color?: string;
   tank_shape?: TankShape;
+  equipment?: AquariumEquipment[];
   entities?: Partial<Record<AquariumControl, string>>;
   accessories?: Partial<Record<AquariumControl, AquariumAccessoryConfig>>;
+}
+
+interface AquariumEquipment {
+  type?: AquariumControl;
+  style?: string;
+  entity?: string;
+  name?: string;
+  icon?: string;
+  label?: EquipmentLabel;
+  show?: EquipmentShow;
+  control_type?: EquipmentControlType;
+  position?: EquipmentPosition;
 }
 
 interface AquariumAccessoryConfig {
@@ -60,11 +77,8 @@ interface AquariumAccessoryConfig {
 }
 
 interface AquariumSceneOptions {
+  equipment: AquariumEquipment[];
   lightOn: boolean;
-  filterOn: boolean;
-  co2On: boolean;
-  showFilter: boolean;
-  showCo2: boolean;
   showFish: boolean;
   showSchoolingFish: boolean;
   schoolingFishCount: number;
@@ -87,7 +101,6 @@ interface AquariumSceneOptions {
   tankShape: TankShape;
   substrateType: SubstrateType;
   substrateColor: string;
-  showAccessories: Partial<Record<AquariumControl, boolean>>;
 }
 
 interface HassEntity {
@@ -120,6 +133,26 @@ const CONTROL_LABELS: Record<AquariumControl, string> = {
 };
 
 const ACCESSORIES = Object.keys(CONTROL_LABELS) as AquariumControl[];
+export const EQUIPMENT_STYLES: Record<AquariumControl, Array<{ value: string; label: string; top?: boolean }>> = {
+  light: [{ value: "led_bar", label: "LED Bar", top: true }, { value: "clip_on", label: "Clip-on Light", top: true }, { value: "pendant", label: "Pendant Light", top: true }],
+  filter: [{ value: "hang_on_back", label: "Hang-on-back", top: true }, { value: "canister", label: "Canister" }, { value: "sponge", label: "Sponge" }],
+  co2: [{ value: "ceramic_diffuser", label: "Ceramic Diffuser" }, { value: "glass_diffuser", label: "Glass Diffuser" }, { value: "reactor", label: "Internal Reactor" }],
+  heater: [{ value: "glass", label: "Glass Heater" }, { value: "titanium", label: "Titanium Heater" }, { value: "guarded", label: "Guarded Heater" }],
+  air_pump: [{ value: "air_stone", label: "Diaphragm Pump & Air Stone" }, { value: "bubble_bar", label: "Dual-outlet Pump & Bubble Bar" }, { value: "ring", label: "Linear Pump & Bubble Ring" }],
+  powerhead: [{ value: "submersible", label: "Submersible Pump" }, { value: "directional", label: "Directional Powerhead" }, { value: "venturi", label: "Venturi Powerhead" }],
+  wavemaker: [{ value: "propeller", label: "Propeller" }, { value: "gyre", label: "Crossflow Gyre" }, { value: "compact", label: "Compact Propeller" }],
+  uv_sterilizer: [{ value: "internal", label: "Internal UV" }, { value: "inline", label: "Inline UV" }, { value: "hang_on", label: "Hang-on UV", top: true }],
+  protein_skimmer: [{ value: "hang_on_back", label: "Hang-on-back", top: true }, { value: "internal", label: "Internal Skimmer", top: true }, { value: "nano", label: "Nano Skimmer", top: true }],
+  chiller: [{ value: "compressor", label: "Compressor Chiller" }, { value: "thermoelectric", label: "Thermoelectric Chiller" }, { value: "cooling_fan", label: "Cooling Fan", top: true }],
+};
+const resolveEquipmentStyle = (item: AquariumEquipment) => {
+  const styles = EQUIPMENT_STYLES[item.type!];
+  return styles.find((style) => style.value === item.style) ?? styles[0];
+};
+const EQUIPMENT_POSITIONS: EquipmentPosition[] = ["top_left", "top_center", "top_right", "middle_left", "middle_center", "middle_right", "bottom_left", "bottom_center", "bottom_right"];
+const optionLabel = (value: string) => value.split("_").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
+const equipmentControlType = (item: AquariumEquipment): EquipmentControlType =>
+  item.entity?.startsWith("binary_sensor.") && (!item.control_type || item.control_type === "allow") ? "view" : item.control_type ?? "allow";
 const DEFAULT_ICONS: Record<AquariumControl, string> = {
   light: "mdi:lightbulb",
   filter: "mdi:air-filter",
@@ -262,7 +295,7 @@ export class PlantedAquariumCard extends LitElement {
   private resizeObserver?: ResizeObserver;
 
   static getStubConfig(): AquariumCardConfig {
-    return { name: "Planted aquarium", show_title: true, controls_position: "auto", entities: {} };
+    return { name: "Planted aquarium", show_title: true, controls_position: "auto", equipment: [] };
   }
 
   static getConfigElement(): HTMLElement {
@@ -282,8 +315,6 @@ export class PlantedAquariumCard extends LitElement {
       --leaf: #397c55;
       --leaf-light: #76a96a;
       --sand: #d3bb88;
-      --co2: #272d2c;
-      --co2-accent: #d2e27a;
       --control-off: #e7e9dc;
       font-family: var(--primary-font-family, "Trebuchet MS", sans-serif);
     }
@@ -306,6 +337,16 @@ export class PlantedAquariumCard extends LitElement {
     .scene { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; min-height: 0; padding: 4px 12px 0; }
     svg { display: block; width: 100%; height: auto; max-height: 100%; object-fit: contain; overflow: visible; }
     .equipment-hidden { display: none; }
+    .equipment-top, .equipment-interior { transition: opacity .25s ease, filter .25s ease; }
+    .equipment-top:not([data-state="on"]), .equipment-interior:not([data-state="on"]) { opacity: .6; filter: saturate(.55); }
+    .equipment-activity { opacity: 0; transition: opacity .25s ease; pointer-events: none; }
+    [data-state="on"] > .equipment-activity { opacity: 1; }
+    [data-state="on"] .activity-bubble { animation: equipment-bubble 2.2s ease-out infinite; }
+    [data-state="on"] .activity-bubble:nth-child(2) { animation-delay: -.75s; }
+    [data-state="on"] .activity-bubble:nth-child(3) { animation-delay: -1.5s; }
+    [data-state="on"] .activity-flow { animation: equipment-flow .9s linear infinite; }
+    [data-state="on"] .activity-glow { animation: equipment-glow 2s ease-in-out infinite alternate; }
+    [data-state="on"] .activity-rotor { transform-box: fill-box; transform-origin: center; animation: equipment-spin 1.4s linear infinite; }
     .tank-outline { fill: rgb(223 247 238 / 30%); stroke: #547e75; stroke-width: 3; }
     .water { fill: url(#water); opacity: .9; }
     .light-off .water, .light-off .tank-interior { filter: brightness(.38) saturate(.8); }
@@ -366,17 +407,6 @@ export class PlantedAquariumCard extends LitElement {
     .mopani-limb { fill: #73503a; stroke: #453126; stroke-width: 2; stroke-linejoin: round; }
     .cholla-wood { fill: #a47d55; stroke: #634a34; stroke-width: 2; stroke-linejoin: round; }
     .wood-hole { fill: #40352a; stroke: #c09a6b; stroke-width: 1.6; }
-    .diffuser { fill: #4a5750; stroke: #d1d9bf; stroke-width: 1.5; }
-    .diffuser-stone { fill: #b9d1c1; stroke: #5a7668; stroke-width: 1.5; }
-    .hose { fill: none; stroke: #253938; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-    .hose-highlight { fill: none; stroke: #89aaa0; stroke-width: 1; opacity: .8; }
-    .canister { fill: var(--co2); stroke: #151a19; stroke-width: 2; }
-    .canister-band { fill: var(--co2-accent); }
-    .metal { fill: #bac5b8; stroke: #505d56; stroke-width: 1.5; }
-    .gauge { fill: #f2f0dc; stroke: #555e55; stroke-width: 2; }
-    .bubble { fill: #effff7; stroke: #71ac9a; stroke-width: 1.4; opacity: .82; transform-box: fill-box; transform-origin: center; animation: rise 2.8s ease-in infinite; }
-    .bubble:nth-of-type(2n) { animation-delay: .8s; }
-    .bubble:nth-of-type(3n) { animation-delay: 1.5s; }
     .fish-school { clip-path: url(#tank-interior-clip); transform-box: view-box; transition: transform .75s ease; }
     .light-off .fish-school { transform: translateY(14%); }
     .fish { transform-box: fill-box; transform-origin: center; animation: swim 11s ease-in-out infinite; }
@@ -395,12 +425,6 @@ export class PlantedAquariumCard extends LitElement {
     .shrimp { fill: #d84e4e; stroke: #7d3434; stroke-width: 1.5; }
     .shrimp-leg { fill: none; stroke: #7d3434; stroke-width: 1.5; stroke-linecap: round; animation: shrimp-legs .45s ease-in-out infinite alternate; }
     .shrimp-antenna { fill: none; stroke: #7d3434; stroke-width: 1; stroke-linecap: round; }
-    .filter-spray { fill: none; stroke: #d4fff0; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 2 7; animation: flow 1.2s linear infinite; }
-    .filter-off .filter-spray { opacity: .15; animation: none; }
-    .equipment-flow { fill: none; stroke: #effff7; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 5 7; opacity: 0; }
-    .pump-on .equipment-flow { opacity: .9; animation: current-flow 1s linear infinite; }
-    .pump-on .pump-rotor { transform-box: fill-box; transform-origin: center; animation: rotor-spin .85s linear infinite; }
-    .co2-off .bubble { opacity: .15; animation-play-state: paused; }
     .content { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; }
     .controls { display: grid; flex: 0 0 auto; grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr)); gap: 8px; padding: 10px 18px 18px; }
     .content.controls-right { display: grid; grid-template-columns: minmax(0, 1fr) minmax(128px, .38fr); grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: 0; padding: 2px 12px 12px; }
@@ -425,6 +449,9 @@ export class PlantedAquariumCard extends LitElement {
     .control.icon-only button[role="switch"]::after { width: 16px; min-width: 16px; max-width: 16px; height: 16px; min-height: 16px; max-height: 16px; }
     .control.icon-only button[role="switch"][aria-checked="true"]::after { transform: translateX(14px); }
     .control-status { display: inline-flex; flex: 0 0 42px; align-items: center; justify-content: center; width: 42px; box-sizing: border-box; color: var(--secondary-text-color, #61746d); font-size: .85rem; }
+    .control-status.unavailable { flex-basis: auto; width: auto; font-size: .72rem; }
+    .control .more-info { flex: 0 0 auto; padding: 6px; border: 0; background: transparent; color: var(--primary-color, #29776a); font: inherit; font-size: .75rem; cursor: pointer; }
+    .content.controls-right .control:has(.more-info) { grid-template-columns: minmax(0, 1fr) auto; }
     .control.icon-only .control-status { flex-basis: 36px; width: 36px; }
     .control.is-off .control-label, .control.is-off .control-status, .control.is-off button[role="switch"] { opacity: .48; }
     button[role="switch"] { position: relative; display: block; flex: 0 0 42px; width: 42px; min-width: 42px; max-width: 42px; height: 24px; min-height: 24px; max-height: 24px; box-sizing: border-box; padding: 0; border: 0; border-radius: 99px; appearance: none; background: var(--control-off); cursor: pointer; line-height: 0; transition: background .2s ease; }
@@ -441,10 +468,6 @@ export class PlantedAquariumCard extends LitElement {
     .dialog-header button { min-width: 36px; min-height: 36px; border: 0; border-radius: 6px; background: transparent; color: inherit; font-size: 1.25rem; cursor: pointer; }
     .dialog-controls { display: grid; gap: 8px; max-height: calc(80vh - 70px); overflow: auto; padding: 12px; }
     .missing { grid-column: 1 / -1; margin: 0; color: var(--secondary-text-color, #61746d); font-size: .8rem; text-align: center; }
-    @keyframes rise { from { transform: translateY(8px); opacity: .35; } to { transform: translateY(-20px); opacity: .9; } }
-    @keyframes flow { to { stroke-dashoffset: -28; } }
-    @keyframes current-flow { to { stroke-dashoffset: -24; } }
-    @keyframes rotor-spin { to { transform: rotate(360deg); } }
     @keyframes swim {
       0% { transform: translateX(-22px) scaleX(1); }
       44% { transform: translateX(22px) scaleX(1); }
@@ -455,6 +478,10 @@ export class PlantedAquariumCard extends LitElement {
     @keyframes tail-wag { to { transform: rotate(12deg); } }
     @keyframes shrimp-walk { 0%, 100% { transform: translateX(-18px) translateY(1px); } 50% { transform: translateX(18px) translateY(-2px); } }
     @keyframes shrimp-legs { to { transform: translateY(2px); } }
+    @keyframes equipment-bubble { 0% { transform: translateY(5px); opacity: .35; } 80% { opacity: 1; } 100% { transform: translateY(-13px); opacity: 0; } }
+    @keyframes equipment-flow { to { stroke-dashoffset: -14; } }
+    @keyframes equipment-glow { from { opacity: .35; } to { opacity: 1; } }
+    @keyframes equipment-spin { to { transform: rotate(360deg); } }
     @container (max-width: 440px) {
       .header { padding: 16px 16px 2px; }
       .scene { padding-inline: 5px; }
@@ -471,6 +498,7 @@ export class PlantedAquariumCard extends LitElement {
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+      .equipment-activity * { animation: none !important; }
     }
   `;
 
@@ -526,6 +554,10 @@ export class PlantedAquariumCard extends LitElement {
   }
 
   private controlsAreIconOnly(controls: AquariumControl[]): boolean {
+    if (this.config?.equipment) {
+      const items = this.config.equipment.filter((item) => item.type && item.entity && item.show !== "illustration");
+      return items.length > 0 && items.every((item) => item.label === "icon");
+    }
     return controls.length > 0 && controls.every((control) => this.accessory(control).show_name === false);
   }
 
@@ -566,6 +598,102 @@ export class PlantedAquariumCard extends LitElement {
         <button role="switch" aria-label="${name}: ${status}" aria-checked=${isOn ? "true" : "false"} ?disabled=${unavailable}
           @click=${() => this.toggle(control)}></button>`}
     </div>`;
+  }
+
+  private renderEquipmentControl(item: AquariumEquipment, forceDetails = false) {
+    if (!item.type || !item.entity) return nothing;
+    const entity = this.hass?.states[item.entity];
+    const unavailable = !entity || ["unknown", "unavailable"].includes(entity.state);
+    const isOn = entity?.state === "on";
+    const status = unavailable ? "Unavailable" : isOn ? "On" : "Off";
+    const name = item.name?.trim() || CONTROL_LABELS[item.type];
+    const showIcon = item.label !== "name";
+    const showName = item.label !== "icon";
+    const controlType = equipmentControlType(item);
+    return html`<div class="control ${showName ? "" : "icon-only"} ${!unavailable && !isOn ? "is-off" : ""}">
+      <div class="control-label">
+        ${showIcon ? html`<ha-icon .icon=${item.icon || DEFAULT_ICONS[item.type]} title=${name}></ha-icon>` : nothing}
+        ${showName ? html`<div class="control-copy"><strong>${name}</strong></div>` : nothing}
+      </div>
+      ${controlType === "more_info" ? html`<button class="more-info" @click=${() => this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: item.entity }, bubbles: true, composed: true }))}>More Info</button>`
+        : controlType === "view" ? html`<span class="control-status ${unavailable ? "unavailable" : ""}" aria-label="${name}: ${status}">${status}</span>`
+        : html`<button role="switch" aria-label="${name}: ${status}" aria-checked=${isOn ? "true" : "false"} ?disabled=${unavailable}
+          @click=${() => this.hass?.callService(item.entity!.split(".")[0], isOn ? "turn_off" : "turn_on", { entity_id: item.entity })}></button>`}
+    </div>`;
+  }
+
+  private renderEquipmentActivity(type: AquariumControl, style: string) {
+    const bubbles = (positions: Array<[number, number, number]>) => positions.map(([x, y, radius]) => svg`<circle class="activity-bubble" cx=${x} cy=${y} r=${radius} fill="#effff7" stroke="#76b8a5" stroke-width=".7"/>`);
+    switch (type) {
+      case "light": {
+        const lampY = style === "led_bar" ? -3 : style === "clip_on" ? -26 : -19;
+        const lampX = style === "clip_on" ? 13 : 0;
+        return svg`<g class="equipment-activity"><path class="activity-glow" d="M${lampX - 12} ${lampY + 2}l-8 12m20-12v15m12-15 8 12" fill="none" stroke="#f9e99c" stroke-width="2.5" stroke-linecap="round"/></g>`;
+      }
+      case "filter":
+        return style === "hang_on_back" ? svg`<g class="equipment-activity"><path class="activity-flow" d="M9 40v10m7-10v10m7-10v10" fill="none" stroke="#effff7" stroke-width="2" stroke-dasharray="3 4"/></g>`
+          : style === "sponge" ? svg`<g class="equipment-activity">${bubbles([[-5, -27, 2.5], [2, -33, 3], [7, -25, 2]])}</g>`
+          : svg`<g class="equipment-activity"><path class="activity-flow" d="M-12-23v35M10 12v-35" fill="none" stroke="#d5fff1" stroke-width="2" stroke-dasharray="4 5"/></g>`;
+      case "co2":
+        return svg`<g class="equipment-activity">${bubbles([[-7, -4, 2.5], [5, -14, 3], [-3, -23, 2]])}</g>`;
+      case "heater":
+        return svg`<g class="equipment-activity"><path class="activity-glow" d="M-13 13q-4-5 0-10t0-10M13 13q4-5 0-10t0-10" fill="none" stroke="#ffb36b" stroke-width="2.5" stroke-linecap="round"/><circle class="activity-glow" cx="0" cy="-23" r="3" fill="#ffb36b"/></g>`;
+      case "air_pump":
+        return svg`<g class="equipment-activity">${bubbles([[-10, 8, 3], [2, -4, 3.5], [10, -16, 2.5]])}</g>`;
+      case "powerhead":
+      case "wavemaker":
+        return svg`<g class="equipment-activity"><path class="activity-flow" d="M31-9h13M31 0h17M31 9h13" fill="none" stroke="#e9fff7" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 4"/></g>`;
+      case "uv_sterilizer":
+        return style === "hang_on" ? svg`<g class="equipment-activity"><rect class="activity-glow" x="-5" y="4" width="10" height="39" rx="4" fill="#d5e5ff"/></g>`
+          : style === "inline" ? svg`<g class="equipment-activity"><rect class="activity-glow" x="-12" y="-4" width="24" height="8" rx="3" fill="#d5e5ff"/></g>`
+          : svg`<g class="equipment-activity"><rect class="activity-glow" x="-3" y="-18" width="6" height="36" rx="3" fill="#d5e5ff"/></g>`;
+      case "protein_skimmer":
+        return svg`<g class="equipment-activity">${bubbles([[-5, 23, 2.5], [5, 37, 3], [-2, 51, 2]])}</g>`;
+      case "chiller":
+        return style === "cooling_fan" ? svg`<g class="equipment-activity"><g transform="translate(-12 -7)"><path class="activity-rotor" d="M-6 0h12M0-6v12M-4-4l8 8m0-8-8 8" stroke="#effff7" stroke-width="2"/></g><g transform="translate(12 -7)"><path class="activity-rotor" d="M-6 0h12M0-6v12M-4-4l8 8m0-8-8 8" stroke="#effff7" stroke-width="2"/></g></g>`
+          : svg`<g class="equipment-activity"><path class="activity-glow" d="M-9-13l18 26m0-26L-9 13M0-15v30m-12-15h24" fill="none" stroke="#d7f6ff" stroke-width="2"/></g>`;
+    }
+  }
+
+  private renderEquipmentIllustrations(items: AquariumEquipment[], tankShape: TankShape, layer: "interior" | "rim") {
+    const visible = items.filter((item) => item.type && item.show !== "control");
+    return visible.map((item) => {
+      const type = item.type!;
+      const style = resolveEquipmentStyle(item);
+      if (Boolean(style.top) !== (layer === "rim")) return nothing;
+      const position = item.position ?? "middle_center";
+      const [row, column] = position.split("_");
+      const state = !item.entity ? "on" : this.hass?.states[item.entity]?.state === "on" ? "on" : this.hass?.states[item.entity]?.state === "off" ? "off" : "unavailable";
+      const on = state === "on";
+      const bounds: Record<AquariumControl, [number, number]> = { light: [-12, 6], filter: [-39, 28], co2: [-31, 30], heater: [-30, 30], air_pump: [-22, 30], powerhead: [-19, 19], wavemaker: [-19, 19], uv_sterilizer: [-30, 30], protein_skimmer: [-30, 27], chiller: [-21, 21] };
+      const [top, bottom] = bounds[type];
+      const rowY = row === "top" ? 108 - top : row === "bottom" ? 294 - bottom : (402 - top - bottom) / 2;
+      const edge = (tankShape === "rectangle" ? 292 : tankShape === "square" ? 352 : style.top ? 352 : row === "bottom" ? 394 : row === "middle" ? 369 : 352) + (type === "light" && style.value === "led_bar" ? 16 : 0);
+      const x = column === "left" ? edge : column === "right" ? 887 - edge : 443.5;
+      if (style.top) {
+        const lamp = on ? "#f4e99c" : "#8c9990";
+        const body = type === "light" ? style.value === "clip_on" ? svg`<path d="M-24 0v-21q0-12 15-12H9" fill="none" stroke="#344e46" stroke-width="5"/><path d="M-5-38h35l-5 12H0z" fill="#344e46"/><path d="M1-27h24" stroke=${lamp} stroke-width="4"/>` : style.value === "pendant" ? svg`<path d="M0-57v20" stroke="#465e55" stroke-width="2"/><path d="M-12-37h24l12 16h-48z" fill="#344e46"/><path d="M-18-20h36" stroke=${lamp} stroke-width="5"/>` : svg`<path d="M-48 0v-7h96V0" fill="none" stroke="#536f64" stroke-width="4"/><rect x="-45" y="-15" width="90" height="10" rx="4" fill="#344e46"/><path d="M-39-5h78" stroke=${lamp} stroke-width="4"/>`
+          : type === "filter" ? svg`<rect x="-26" y="-12" width="52" height="27" rx="4" fill="#536f64" stroke="#344e46" stroke-width="2"/><path d="M-19-12v-5h38v5M-15 14v62h8V14M7 14v26h19" fill="none" stroke="#344e46" stroke-width="4"/>`
+          : type === "protein_skimmer" ? style.value === "nano" ? svg`<rect x="-11" y="-8" width="22" height="70" rx="6" fill="#86a99c" stroke="#344e46" stroke-width="2"/><rect x="-14" y="-19" width="28" height="13" rx="3" fill="#536f64" stroke="#344e46"/>` : style.value === "internal" ? svg`<path d="M-8-12h16v10l13 64h-42L-8-2z" fill="#91b8a8" stroke="#344e46" stroke-width="2"/><rect x="-15" y="-24" width="30" height="14" rx="3" fill="#536f64"/>` : svg`<rect x="-19" y="-11" width="38" height="73" rx="6" fill="#87a99b" stroke="#344e46" stroke-width="2"/><rect x="-14" y="-24" width="28" height="14" rx="3" fill="#536f64" stroke="#344e46"/><path d="M19 3h12v45H19" fill="none" stroke="#536f64" stroke-width="4"/>`
+          : type === "uv_sterilizer" ? svg`<rect x="-15" y="-9" width="30" height="69" rx="8" fill="#536a70" stroke="#344e58" stroke-width="2"/><path d="M-7-9v-7h14v7M-6 2h12v43H-6z" fill="#b4e6d5" stroke="#344e58"/>`
+          : svg`<path d="M-26 0v-12h52V0" fill="#536f64" stroke="#344e46" stroke-width="3"/><circle cx="-12" cy="-7" r="9" fill="#a8c6b5" stroke="#344e46"/><circle cx="12" cy="-7" r="9" fill="#a8c6b5" stroke="#344e46"/><path d="M-12-14v14m-7-7h14M12-14v14m-7-7h14" stroke="#42675d" stroke-width="2"/>`;
+        return svg`<g class="equipment-top" data-equipment=${type} data-style=${style.value} data-position=${position} data-state=${state} transform="translate(${x} 61)" aria-hidden="true">${body}${this.renderEquipmentActivity(type, style.value)}</g>`;
+      }
+      const body = (() => {
+        switch (type) {
+          case "light": return svg`<rect x="-28" y="-12" width="56" height="18" rx="5" fill="#344e46"/><rect x="-23" y="-6" width="46" height="7" rx="3" fill=${on ? "#f4e99c" : "#8c9990"}/>`;
+          case "filter": return style.value === "sponge" ? svg`<rect x="-19" y="-10" width="38" height="38" rx="8" fill="#40554c" stroke="#263c33" stroke-width="2"/><path d="M-15-2h30m-30 8h30m-30 8h30m-30 8h30" stroke="#799588" stroke-width="3"/><path d="M-4-10v-19h8v19" fill="#a8c6b5" stroke="#344e46" stroke-width="2"/>${on ? svg`<circle cx="0" cy="-35" r="3" fill="#effff7"/>` : nothing}` : svg`<path d="M-16-29v45q0 8 8 8h5V-29M5-29v45q0 8 8 8h5V-29" fill="none" stroke="#58776b" stroke-width="4"/><rect x="-18" y="11" width="15" height="18" rx="3" fill="#344e46"/><path d="M-15 15h9m-9 4h9m-9 4h9" stroke="#aec7b7" stroke-width="2"/>`;
+          case "co2": return svg`${style.value === "glass_diffuser" ? svg`<path d="M-16 4q0 25 16 25T16 4z" fill="#cfe2d7" fill-opacity=".6" stroke="#58776b" stroke-width="2"/><path d="M-16 4h32M0 29v6" fill="none" stroke="#58776b" stroke-width="3"/>` : style.value === "reactor" ? svg`<rect x="-12" y="-23" width="24" height="52" rx="7" fill="#8eb3a4" stroke="#58776b" stroke-width="2"/><path d="M-8-15q16 5 0 10t0 10 0 10 0 10" fill="none" stroke="#d9efe4" stroke-width="3"/>` : svg`<path d="M-13 9v14q0 7 7 7H6q7 0 7-7V9" fill="#cfe2d7" stroke="#58776b" stroke-width="2"/><rect x="-16" y="5" width="32" height="9" rx="4" fill="#89a89b"/>`}${on ? svg`<circle cx="-7" cy="-4" r="3" fill="#effff7"/><circle cx="5" cy="-16" r="4" fill="#effff7"/><circle cx="-4" cy="-28" r="2.5" fill="#effff7"/>` : nothing}`;
+          case "heater": return style.value === "titanium" ? svg`<rect x="-7" y="-29" width="14" height="58" rx="7" fill="#a9b5b1" stroke="#40554c" stroke-width="2"/><path d="M-4-17v35" stroke="#eef5ef" stroke-width="3"/><rect x="-8" y="-29" width="16" height="9" rx="3" fill="#40554c"/>` : style.value === "guarded" ? svg`<rect x="-11" y="-29" width="22" height="58" rx="8" fill="#344e46"/><rect x="-5" y="-22" width="10" height="44" rx="4" fill=${on ? "#e2744c" : "#a4b7aa"}/><path d="M-10-18h20m-20 9h20m-20 9h20m-20 9h20m-20 9h20" stroke="#9db2a4" stroke-width="3"/>` : svg`<rect x="-8" y="-29" width="16" height="58" rx="8" fill="#4b5553" stroke="#d7ded0" stroke-width="2"/><rect x="-3" y="-19" width="6" height="38" rx="3" fill=${on ? "#e2744c" : "#9ba9a1"}/>`;
+          case "air_pump": return svg`${style.value === "bubble_bar" ? svg`<rect x="-28" y="20" width="56" height="9" rx="4" fill="#657a72" stroke="#344e46" stroke-width="2"/>` : style.value === "ring" ? svg`<ellipse cx="0" cy="23" rx="24" ry="8" fill="none" stroke="#657a72" stroke-width="6"/>` : svg`<path d="M-21 20h42l-5 10h-32z" fill="#657a72" stroke="#344e46" stroke-width="2"/>`}${on ? svg`<circle cx="-10" cy="8" r="3" fill="#effff7"/><circle cx="2" cy="-5" r="4" fill="#effff7"/><circle cx="10" cy="-19" r="3" fill="#effff7"/>` : nothing}`;
+          case "powerhead": case "wavemaker": return style.value === "gyre" ? svg`<rect x="-30" y="-12" width="60" height="24" rx="9" fill="#303734" stroke="#111615" stroke-width="2"/><path d="M-24-9v18m6-18v18m6-18v18m6-18v18m6-18v18m6-18v18m6-18v18m6-18v18m6-18v18" stroke="#9caea1" stroke-width="2"/>` : style.value === "submersible" ? svg`<rect x="-22" y="-20" width="40" height="40" rx="7" fill="#394b43" stroke="#17231e" stroke-width="2"/><path d="M-16-13h25m-25 7h25m-25 7h25m-25 7h25M18-7h14v14H18" fill="none" stroke="#a8c6b5" stroke-width="3"/>` : style.value === "directional" ? svg`<rect x="-22" y="-18" width="30" height="36" rx="8" fill="#394b43" stroke="#17231e" stroke-width="2"/><path d="M8-9h20l8 9-8 9H8z" fill="#789184" stroke="#17231e" stroke-width="2"/><circle cx="26" cy="0" r="4" fill="#233c35"/>` : style.value === "venturi" ? svg`<rect x="-22" y="-18" width="35" height="36" rx="8" fill="#394b43" stroke="#17231e" stroke-width="2"/><path d="M13-7h19v14H13M2-18v-12h10" fill="none" stroke="#789184" stroke-width="4"/><circle cx="31" cy="0" r="3" fill="#effff7"/>` : svg`<rect x="-24" y="-19" width="${style.value === "compact" ? 39 : 48}" height="38" rx="${style.value === "compact" ? 18 : 12}" fill="#303734" stroke="#111615" stroke-width="2"/><path d="M-15-14v28m7-30v32m7-32v32m7-30v28" stroke="#9caea1" stroke-width="2"/><circle cx="${style.value === "compact" ? 9 : 17}" cy="0" r="12" fill="#5b7066" stroke="#17231e" stroke-width="2"/>${on ? svg`<path d="M30-8h12m-12 8h16m-16 8h12" stroke="#effff7" stroke-width="2"/>` : nothing}`;
+          case "uv_sterilizer": return style.value === "inline" ? svg`<rect x="-23" y="-12" width="46" height="24" rx="7" fill="#536a70" stroke="#344e58" stroke-width="2"/><path d="M-30 0h7m46 0h7M-14-5h28v10h-28z" fill="#b4e6d5" stroke="#344e58" stroke-width="3"/>` : svg`<rect x="-10" y="-29" width="20" height="58" rx="9" fill="#536a70" stroke="#344e58" stroke-width="2"/><rect x="-4" y="-20" width="8" height="40" rx="3" fill=${on ? "#b4e6d5" : "#899c98"}/>`;
+          case "chiller": return style.value === "thermoelectric" ? svg`<rect x="-18" y="-20" width="36" height="40" rx="5" fill="#9eb4ab" stroke="#344e46" stroke-width="2"/><path d="M-12-13h24m-24 7h24m-24 7h24m-24 7h24m-24 7h24" stroke="#4b645c" stroke-width="3"/>` : svg`<path d="M-22-20h44v40h-44z" fill="#607873" stroke="#344e46" stroke-width="2"/><path d="M-14-12h28v24h-28z" fill="#a9c5b9"/><path d="M0-10v20m-10-10h20m-17-7L7 7m0-14L-7 7" stroke="#4b645c" stroke-width="2"/>`;
+        }
+      })();
+      const mirror = column === "right" && (type === "powerhead" || type === "wavemaker") ? -1 : 1;
+      return svg`<g class="equipment-interior" data-equipment=${type} data-style=${style.value} data-position=${position} data-state=${state} transform="translate(${x} ${rowY}) scale(${mirror} 1)" aria-hidden="true">${body}${this.renderEquipmentActivity(type, style.value)}</g>`;
+    });
   }
 
   private openControlsDialog(): void {
@@ -609,60 +737,6 @@ export class PlantedAquariumCard extends LitElement {
     const rightFits = this.cardWidth >= 360 && this.inlineControls(controls, "right");
     const isWide = this.cardWidth > this.cardHeight * 1.15;
     return rightFits && (!bottomFits || isWide) ? "right" : "bottom";
-  }
-
-  private renderAccessoryIllustration(control: AquariumControl, visible: boolean, tankShape: TankShape) {
-    if (!visible || ["light", "filter", "co2"].includes(control)) return nothing;
-    const positions = {
-      square: { left: 319, right: 568, center: 444, outer: 590 },
-      rectangle: { left: 256, right: 631, center: 444, outer: 651 },
-      bowl: { left: 319, right: 568, center: 444, outer: 590 },
-    }[tankShape];
-    const { left, right, center, outer } = positions;
-    switch (control) {
-      case "heater":
-        return svg`<g aria-hidden="true"><rect x="${left + 22}" y="153" width="13" height="104" rx="6" fill="#4b5553" stroke="#d7ded0" stroke-width="2"/><rect x="${left + 26}" y="164" width="5" height="78" rx="2" fill="#e2744c"/><circle cx="${left + 28}" cy="151" r="8" fill="#d5ddd1" stroke="#4b5553" stroke-width="2"/></g>`;
-      case "air_pump":
-        return svg`<g aria-hidden="true"><rect x="77" y="39" width="66" height="42" rx="8" fill="#536960" stroke="#304b42" stroke-width="2"/><path d="M87 49h26v19H87z" fill="#9fb8a9" stroke="#304b42" stroke-width="2"/><circle cx="129" cy="51" r="4" fill="#d5e18a"/><path d="M110 81v19q0 12 13 12h26q12 0 12 12v146q0 18 18 18h252q14 0 14-14v-13" fill="none" stroke="#526a61" stroke-width="3"/><path d="M${center - 13} 293h26l-4 9h-18z" fill="#657a72" stroke="#344e46" stroke-width="2"/><circle cx="${center - 8}" cy="277" r="3" fill="#effff7"/><circle cx="${center + 1}" cy="265" r="4" fill="#effff7"/><circle cx="${center + 8}" cy="249" r="2.5" fill="#effff7"/></g>`;
-      case "powerhead":
-      case "wavemaker": {
-        const isPowerhead = control === "powerhead";
-        const settings = this.accessory(control);
-        const side = settings.illustration_side ?? (isPowerhead ? "left" : "right");
-        const size = settings.illustration_size ?? "large";
-        const scale = size === "small" ? 0.5 : size === "medium" ? 0.75 : 1;
-        const anchorX = side === "left" ? left + 2 : right - 2;
-        const scaleX = side === "left" ? scale : -scale;
-        const pumpTransform = `translate(${anchorX} 198) scale(${scaleX} ${scale}) translate(-10 -198)`;
-        const pumpOn = this.entity(control)?.state === "on";
-        return svg`<g class="${pumpOn ? "pump-on" : ""}" transform="${pumpTransform}" aria-hidden="true">
-          <ellipse cx="10" cy="198" rx="11" ry="28" fill="#151918" stroke="#89948d" stroke-width="2"/>
-          <ellipse cx="10" cy="198" rx="6" ry="21" fill="#303734" stroke="#69766e" stroke-width="1.5"/>
-          <path d="M18 184h10v28H18m-1-20 12 3m-12 9 12-3" fill="none" stroke="#929c94" stroke-width="4" stroke-linecap="round"/>
-          <path d="M25 181q8-5 18-3l19 5q8 2 10 10v10q-2 8-10 10l-19 5q-10 2-18-3z" fill="#252a28" stroke="#101514" stroke-width="2"/>
-          <path d="M31 183q8-4 15-2l13 4q6 2 7 8v10q-1 6-7 8l-13 4q-7 2-15-2z" fill="#39403d" stroke="#717b73" stroke-width="1.5"/>
-          <path d="M32 185v26m7-27v28m7-27v26m7-24v22m7-19v16" fill="none" stroke="#111615" stroke-width="3"/>
-          <circle cx="70" cy="198" r="17" fill="#171c1a" stroke="#7d8981" stroke-width="3"/>
-          <circle cx="70" cy="198" r="12" fill="#303734" stroke="#0f1312" stroke-width="2"/>
-          <g class="pump-rotor" fill="#929d94" stroke="#111615" stroke-width="1.2">
-            <path d="M69 196q-6-12 0-13 7 1 4 13z"/>
-            <path d="M72 198q12-6 13 0-1 7-13 4z"/>
-            <path d="M70 200q6 12 0 13-7-1-4-13z"/>
-            <path d="M67 198q-12 6-13 0 1-7 13-4z"/>
-          </g>
-          <circle cx="70" cy="198" r="3" fill="#c1cbc2"/>
-          <path class="equipment-flow" d="M88 181q8 8 16 0t16 0 16 0 16 0M88 198h58m-58 17q8-8 16 0t16 0 16 0 16 0"/>
-        </g>`;
-      }
-      case "uv_sterilizer":
-        return svg`<g aria-hidden="true"><rect x="${center + 37}" y="157" width="19" height="113" rx="9" fill="#536a70" stroke="#344e58" stroke-width="2"/><rect x="${center + 43}" y="168" width="7" height="90" rx="3" fill="#b4e6d5" opacity=".9"/><path d="M${center + 36} 169h21m-21 88h21" stroke="#d7e8d8" stroke-width="3"/></g>`;
-      case "protein_skimmer":
-        return svg`<g aria-hidden="true"><rect x="${left + 49}" y="47" width="51" height="42" rx="7" fill="#506960" stroke="#304b42" stroke-width="2"/><path d="M${left + 57} 47v-9q0-5 5-5h25q5 0 5 5v9M${left + 61} 60h27v19h-27z" fill="#a8c6b5" stroke="#304b42" stroke-width="2"/><circle cx="${left + 74}" cy="71" r="3" fill="#effff7"/><circle cx="${left + 82}" cy="64" r="2.5" fill="#effff7"/><path d="M${left + 99} 68h16v13h-16" fill="none" stroke="#506960" stroke-width="4"/></g>`;
-      case "chiller":
-        return svg`<g aria-hidden="true"><rect x="${outer}" y="191" width="55" height="91" rx="8" fill="#607873" stroke="#344e46" stroke-width="2"/><path d="M${outer + 11} 206h33v33h-33z" fill="#a9c5b9" stroke="#344e46" stroke-width="2"/><circle cx="${outer + 27}" cy="222" r="10" fill="none" stroke="#4b645c" stroke-width="2"/><path d="M${outer + 27} 212v20m-9-10h18m-16-7 14 14m0-14-14 14M${right - 7} 197h10v13h-10m0 64h10v10h-10" fill="none" stroke="#506960" stroke-width="2"/></g>`;
-      default:
-        return nothing;
-    }
   }
 
   private renderBackgroundPlant(style: BackgroundPlantStyle) {
@@ -1230,13 +1304,13 @@ export class PlantedAquariumCard extends LitElement {
 
   private renderScene(options: AquariumSceneOptions) {
     const {
-      lightOn, filterOn, co2On, showFilter, showCo2, showFish,
+      lightOn, showFish,
       showSchoolingFish, schoolingFishCount, schoolingFishColor, showGoldFish, goldFishCount,
       showShrimp, tankShape, substrateType, substrateColor,
       backgroundPlantStyle, midgroundPlantStyle, foregroundPlantStyle, carpetPlantStyle,
       rockStyle, woodStyle, fishCount, fishColors,
       shrimpCount, shrimpColors, showBetta, bettaColor,
-      showAccessories,
+      equipment,
     } = options;
     const tankOutline = tankShape === "bowl"
       ? "M300 61h287l-8 124q-6 112-66 155H374q-60-43-66-155z"
@@ -1317,71 +1391,25 @@ export class PlantedAquariumCard extends LitElement {
         </g>
       </g>`;
     });
-    const filterTransform = tankShape === "square" ? "translate(64 0)" : "";
-    const diffuserTransform = tankShape === "square" ? "translate(-58 0)" : tankShape === "bowl" ? "translate(-150 20)" : "";
     const glassGlint = tankShape === "square" ? "M315 83v199" : tankShape === "bowl" ? "M318 83q4 125 50 190" : "M255 83v199";
     const glassRight = tankShape === "square" ? "M572 82v222" : tankShape === "bowl" ? "M570 82q-4 125-50 222" : "M635 82v222";
     const standX = tankShape === "square" ? 304 : tankShape === "bowl" ? 348 : 240;
     const standWidth = tankShape === "square" ? 279 : tankShape === "bowl" ? 191 : 407;
-    const hosePath = tankShape === "rectangle"
-      ? "M149 135h33q12 0 12 13v13q0 11 12 11h34q14 0 14 14v20q0 12 12 12h26q13 0 13 14v64q0 12 12 12h280q12 0 12-12v-67"
-      : `M149 135h33q12 0 12 13v13q0 11 12 11h34q14 0 14 14v20q0 12 12 12h26q13 0 13 14v64q0 12 12 12h${tankShape === "square" ? 222 : 130}q12 0 12-12v-67`;
-    const hoseHighlight = tankShape === "rectangle"
-      ? "M151 137h29q11 0 11 12v13q0 13 14 13h34q12 0 12 15v20q0 14 14 14h25q12 0 12 12v62q0 12 12 12h278q10 0 10-10v-66"
-      : `M151 137h29q11 0 11 12v13q0 13 14 13h34q12 0 12 15v20q0 14 14 14h25q12 0 12 12v62q0 12 12 12h${tankShape === "square" ? 220 : 128}q10 0 10-10v-66`;
-    return html`<svg class="${lightOn ? "" : "light-off"} ${filterOn ? "" : "filter-off"} ${co2On ? "" : "co2-off"}"
-      viewBox="0 0 760 390" role="img" aria-label="${tankShape} aquarium">
+    const viewBox = tankShape === "rectangle" ? "220 0 447 375" : "284 0 319 375";
+    return html`<svg class="${lightOn ? "" : "light-off"}"
+      viewBox="${viewBox}" role="img" aria-label="${tankShape} aquarium">
       <defs>
         <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--water-top)"/><stop offset="1" stop-color="var(--water-bottom)"/></linearGradient>
         <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#fff" stop-opacity=".5"/><stop offset=".12" stop-color="#fff" stop-opacity=".08"/><stop offset=".88" stop-color="#fff" stop-opacity=".02"/><stop offset="1" stop-color="#fff" stop-opacity=".3"/></linearGradient>
         <clipPath id="tank-interior-clip"><path d="${clipShape}"/></clipPath>
       </defs>
-      <ellipse cx="405" cy="354" rx="312" ry="19" fill="#273f37" opacity=".13"/>
-      <g class="${showCo2 ? "" : "equipment-hidden"}" aria-hidden="true">
-        <rect class="canister" x="62" y="141" width="94" height="194" rx="27"/>
-        <path class="canister-band" d="M64 182h90v13H64zM64 301h90v12H64z"/>
-        <path d="M76 155q33-19 66 0v9q-33-10-66 0" fill="#606966" opacity=".62"/>
-        <rect class="metal" x="91" y="123" width="37" height="24" rx="5"/>
-        <rect class="metal" x="82" y="114" width="54" height="12" rx="3"/>
-        <path class="metal" d="M108 101v13m-13-5h26" stroke="#69766d" stroke-width="4" stroke-linecap="round"/>
-        <circle class="gauge" cx="135" cy="129" r="17"/>
-        <path d="M125 131a11 11 0 0 1 19-8" fill="none" stroke="#658857" stroke-width="3"/>
-        <path d="m135 129 7-8" stroke="#43534a" stroke-width="2" stroke-linecap="round"/>
-        <rect x="76" y="220" width="66" height="36" rx="4" fill="#242b28" opacity=".82"/>
-        <text x="109" y="236" fill="#d5e18a" font-size="9" font-family="sans-serif" text-anchor="middle" letter-spacing="1">PAINTBALL</text>
-        <text x="109" y="248" fill="#f2f0dd" font-size="8" font-family="sans-serif" text-anchor="middle">CO₂ SYSTEM</text>
-      </g>
+      <ellipse cx="443.5" cy="354" rx="${standWidth * .53}" ry="13" fill="#273f37" opacity=".13"/>
       <path d="${tankOutline}" class="tank-outline"/>
       <path d="${waterShape}" class="water"/>
-      <g class="${showAccessories.light === false ? "equipment-hidden" : ""}" aria-hidden="true">
-        <g class="${tankShape === "bowl" ? "equipment-hidden" : ""}">
-          <rect x="350" y="50" width="187" height="9" rx="4" fill="#344e46"/>
-          <rect x="356" y="47" width="175" height="5" rx="2.5" fill="#d9ec9b" opacity=".9"/>
-          <path class="${lightOn ? "" : "equipment-hidden"}" d="M356 57h175v5H356z" fill="#fff2b0" opacity=".55"/>
-        </g>
-        <g class="${tankShape === "bowl" ? "" : "equipment-hidden"}">
-          <path d="M343 59v-8q0-8 9-8h182q9 0 9 8v8" fill="none" stroke="#344e46" stroke-width="6" stroke-linecap="round"/>
-          <path class="${lightOn ? "" : "equipment-hidden"}" d="M351 57h184" stroke="#fff2b0" stroke-width="5" opacity=".65"/>
-        </g>
-      </g>
-      <g class="${showFilter && tankShape !== "bowl" ? "" : "equipment-hidden"}" transform="${filterTransform}" aria-hidden="true">
-        <rect x="251" y="42" width="43" height="23" rx="4" fill="#536f64" stroke="#344e46" stroke-width="2"/>
-        <path d="M258 59v18h14v-8h23v10h-31v-13h-12V59z" fill="#536f64" stroke="#344e46" stroke-width="2" stroke-linejoin="round"/>
-      </g>
       <g class="tank-interior" clip-path="url(#tank-interior-clip)">
-      <g class="${showFilter && tankShape !== "bowl" ? "" : "equipment-hidden"}" transform="${filterTransform}" aria-hidden="true">
-        <path class="filter-spray" d="M293 79q20 3 34 14t18 8"/>
-        <circle cx="304" cy="84" r="1.7" fill="#effff7"/><circle cx="315" cy="90" r="1.5" fill="#effff7"/><circle cx="326" cy="98" r="1.8" fill="#effff7"/>
-      </g>
-      <g class="${showFilter && tankShape === "bowl" ? "" : "equipment-hidden"}" aria-hidden="true">
-        <rect x="345" y="139" width="22" height="142" rx="9" fill="#536f64" stroke="#344e46" stroke-width="2"/>
-        <path d="M349 151v112m14-112v112" stroke="#91aa91" stroke-width="2" stroke-dasharray="3 5"/>
-        <path class="filter-spray" d="M356 139q9-8 18 0"/>
-        <rect x="338" y="273" width="36" height="13" rx="5" fill="#344e46"/>
-      </g>
       <path class="waterline" d="M249 104q39-5 78 0t78 0t78 0t78 0t79 0"/>
       <path class="glass-glint" d="${glassGlint}"/>
-      <path d="${glassRight}" stroke="url(#glass)" stroke-width="22"/>
+      <path d="${glassRight}" fill="none" stroke="url(#glass)" stroke-width="22"/>
       ${substrateMarkup}
       ${backgroundPlantMarkup}
       ${rockMarkup}
@@ -1389,6 +1417,7 @@ export class PlantedAquariumCard extends LitElement {
       ${midgroundPlantMarkup}
       ${foregroundPlantMarkup}
       ${carpetPlantMarkup}
+      ${this.renderEquipmentIllustrations(equipment, tankShape, "interior")}
       <g clip-path="url(#tank-interior-clip)" aria-hidden="true">${shrimpMarkup}</g>
       <g class="${showFish ? "fish-school" : "equipment-hidden"}" aria-hidden="true">${fishMarkup}</g>
       <g class="${showSchoolingFish ? "fish-school" : "equipment-hidden"}" aria-hidden="true">${schoolingFishMarkup}</g>
@@ -1405,20 +1434,7 @@ export class PlantedAquariumCard extends LitElement {
         </g>
       </g>
       </g>
-      <g class="${showCo2 ? "" : "equipment-hidden"}" aria-hidden="true">
-        <path class="hose" d="${hosePath}"/>
-        <path class="hose-highlight" d="${hoseHighlight}"/>
-      </g>
-      <g class="${showCo2 ? "" : "equipment-hidden"}" clip-path="url(#tank-interior-clip)" aria-hidden="true">
-      <g transform="${diffuserTransform}">
-        <circle cx="630" cy="232" r="6" fill="#d9e3d6" stroke="#5a7668" stroke-width="2"/>
-        <path class="diffuser" d="M602 226v20q0 5 5 5h5q5 0 5-5v-20"/>
-        <rect class="diffuser-stone" x="599" y="220" width="23" height="10" rx="5"/>
-        <circle class="bubble" cx="604" cy="211" r="3"/><circle class="bubble" cx="590" cy="199" r="4"/><circle class="bubble" cx="610" cy="185" r="2.5"/>
-        <circle class="bubble" cx="595" cy="169" r="3"/><circle class="bubble" cx="607" cy="153" r="2.5"/>
-      </g>
-      </g>
-      ${ACCESSORIES.map((control) => this.renderAccessoryIllustration(control, showAccessories[control] === true, tankShape))}
+      ${this.renderEquipmentIllustrations(equipment, tankShape, "rim")}
       <path d="M${standX} 339h${standWidth}" stroke="#66786d" stroke-width="4" stroke-linecap="round"/>
       <path d="M${standX + 9} 344v9m${standWidth - 18} 0v-9" stroke="#66786d" stroke-width="4" stroke-linecap="round"/>
     </svg>`;
@@ -1426,11 +1442,16 @@ export class PlantedAquariumCard extends LitElement {
 
   render() {
     if (!this.config || !this.hass) return nothing;
-    const lightOn = !this.entityId("light") || this.entity("light")?.state === "on";
-    const filterOn = this.entity("filter")?.state === "on";
-    const co2On = this.entity("co2")?.state === "on";
-    const showFilter = Boolean(this.entityId("filter")) && this.accessory("filter").show_in_illustration !== false;
-    const showCo2 = Boolean(this.entityId("co2")) && this.accessory("co2").show_in_illustration !== false;
+    const equipment = this.config.equipment;
+    const sceneEquipment: AquariumEquipment[] = equipment ?? ACCESSORIES
+      .filter((control) => (control === "light" || Boolean(this.entityId(control))) && this.accessory(control).show_in_illustration !== false)
+      .map((control) => ({
+        type: control,
+        entity: this.entityId(control),
+        position: control === "light" ? "top_center" : control === "co2" ? "bottom_right" : (this.accessory(control).illustration_side ?? (control === "wavemaker" ? "right" : "left")) === "right" ? "middle_right" : "middle_left",
+      }));
+    const lightItems = equipment?.filter((item) => item.type === "light" && item.entity) ?? [];
+    const lightOn = equipment ? !lightItems.length || lightItems.some((item) => this.hass?.states[item.entity!]?.state === "on") : !this.entityId("light") || this.entity("light")?.state === "on";
     const tankShape = this.config.tank_shape ?? "rectangle";
     const substrateType = resolveSubstrateType(this.config);
     const substrateColor = resolveSubstrateColor(this.config);
@@ -1440,21 +1461,15 @@ export class PlantedAquariumCard extends LitElement {
     const schoolingFishCount = boundedCount(this.config.schooling_fish_count, 5, 10);
     const goldFishCount = boundedCount(this.config.gold_fish_count, 1, 5);
     const shrimpCount = boundedCount(this.config.shrimp_count, 1, 3);
-    const assigned = ACCESSORIES.filter((control) => Boolean(this.entityId(control))).length;
-    const configuredControls = ACCESSORIES.filter((control) => Boolean(this.entityId(control)) && this.accessory(control).show_control !== false);
+    const equipmentControls = equipment?.filter((item) => item.type && item.entity && item.show !== "illustration") ?? [];
+    const assigned = equipment ? equipment.filter((item) => item.type && item.entity).length : ACCESSORIES.filter((control) => Boolean(this.entityId(control))).length;
+    const configuredControls = equipment ? equipmentControls.map((item) => item.type!) : ACCESSORIES.filter((control) => Boolean(this.entityId(control)) && this.accessory(control).show_control !== false);
     const controlsPosition = this.resolvedControlsPosition(configuredControls);
     const showInline = this.inlineControls(configuredControls, controlsPosition);
     const controlsClass = this.controlsAreIconOnly(configuredControls) ? "icons-only" : "";
-    const showAccessories = Object.fromEntries(ACCESSORIES.map((control) => [
-      control,
-      (control === "light" || Boolean(this.entityId(control))) && this.accessory(control).show_in_illustration !== false,
-    ])) as Partial<Record<AquariumControl, boolean>>;
     const sceneOptions: AquariumSceneOptions = {
+      equipment: sceneEquipment,
       lightOn,
-      filterOn,
-      co2On,
-      showFilter,
-      showCo2,
       showFish: this.config.show_fish !== false,
       showSchoolingFish: this.config.show_schooling_fish === true,
       schoolingFishCount,
@@ -1477,21 +1492,20 @@ export class PlantedAquariumCard extends LitElement {
       tankShape,
       substrateType,
       substrateColor,
-      showAccessories,
     };
     return html`<ha-card>
-      ${this.config.show_title !== false ? html`<header class="header"><h2>${this.config.name?.trim() || "Planted aquarium"}</h2><span class="subtitle">${assigned}/10 accessories connected</span></header>` : nothing}
+      ${this.config.show_title !== false ? html`<header class="header"><h2>${this.config.name?.trim() || "Planted aquarium"}</h2><span class="subtitle">${assigned} equipment connected</span></header>` : nothing}
       <div class="content controls-${controlsPosition}">
         <div class="scene">${this.renderScene(sceneOptions)}</div>
         <div class="controls ${controlsClass}">
-          ${showInline ? configuredControls.map((control) => this.renderControl(control)) : configuredControls.length ? html`
+          ${showInline ? equipment ? equipmentControls.map((item) => this.renderEquipmentControl(item)) : configuredControls.map((control) => this.renderControl(control)) : configuredControls.length ? html`
             <button class="more-controls" @click=${this.openControlsDialog}>Accessories (${configuredControls.length})</button>` : nothing}
           ${assigned === 0 ? html`<p class="missing">Choose accessory entities in the card editor.</p>` : nothing}
         </div>
       </div>
       ${showInline || configuredControls.length === 0 ? nothing : html`<dialog aria-labelledby="accessories-title" @click=${(event: Event) => { if (event.target === event.currentTarget) this.closeControlsDialog(); }}>
         <div class="dialog-header"><h3 id="accessories-title">Accessories</h3><button aria-label="Close" @click=${this.closeControlsDialog}>×</button></div>
-        <div class="dialog-controls">${configuredControls.map((control) => this.renderControl(control, true))}</div>
+        <div class="dialog-controls">${equipment ? equipmentControls.map((item) => this.renderEquipmentControl(item, true)) : configuredControls.map((control) => this.renderControl(control, true))}</div>
       </dialog>`}
     </ha-card>`;
   }
@@ -1521,10 +1535,13 @@ class PlantedAquariumCardEditor extends LitElement {
     details:not(.section) { display: grid; gap: 10px; min-width: 0; padding: 8px 0; border-top: 1px solid var(--divider-color); }
     summary { overflow: hidden; color: var(--primary-text-color); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
     .section > summary { padding: 0 6px; }
+    .equipment-form { display: grid; gap: 10px; padding: 12px 0; border-top: 1px solid var(--divider-color); }
+    .equipment-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .equipment-button { min-height: 36px; padding: 6px 12px; border: 1px solid var(--divider-color); border-radius: 6px; background: var(--secondary-background-color); color: var(--primary-text-color); font: inherit; cursor: pointer; }
   `;
 
   setConfig(config: AquariumCardConfig): void {
-    this.config = { ...config, entities: { ...config.entities }, accessories: { ...config.accessories } };
+    this.config = { ...config, equipment: config.equipment ? [...config.equipment] : [] };
   }
 
   private fireConfig(config: AquariumCardConfig): void {
@@ -1546,6 +1563,12 @@ class PlantedAquariumCardEditor extends LitElement {
 
   private updateControlsPosition(event: Event): void {
     this.fireConfig({ ...this.config, controls_position: (event.currentTarget as HTMLSelectElement).value as "auto" | "bottom" | "right" });
+  }
+
+  private updateEquipment(index: number, patch: Partial<AquariumEquipment>): void {
+    const equipment = [...(this.config.equipment ?? [])];
+    equipment[index] = { ...equipment[index], ...patch };
+    this.fireConfig({ ...this.config, equipment });
   }
 
   private updateAccessory(control: AquariumControl, key: keyof AquariumAccessoryConfig, value: string | boolean | undefined): void {
@@ -1731,48 +1754,28 @@ class PlantedAquariumCardEditor extends LitElement {
         </div>` : nothing}
       </details>
       <details class="section"><summary>Equipment</summary>
-        ${ACCESSORIES.map((control) => {
-          const settings = this.config.accessories?.[control] ?? {};
-          const entityId = settings.entity || this.config.entities?.[control] || "";
-          const binarySensor = entityId.startsWith("binary_sensor.");
-          const domains = control === "light" ? ["switch", "input_boolean", "light", "binary_sensor"] : ["switch", "input_boolean", "binary_sensor"];
-          return html`<details>
-            <summary>${CONTROL_LABELS[control]}${entityId ? `: ${entityId}` : ""}</summary>
-            <div class="field"><label>${CONTROL_LABELS[control]} entity</label>
-              <ha-entity-picker .hass=${this.hass} .value=${entityId}
-                .includeDomains=${domains}
-                @value-changed=${(event: CustomEvent<{ value?: string }>) => this.updateAccessoryEntity(control, event)}></ha-entity-picker>
-            </div>
-            ${entityId ? html`
-              <div class="field"><label>Name</label><input .value=${settings.name ?? CONTROL_LABELS[control]} @input=${(event: Event) => this.updateAccessoryName(control, event)}></div>
-              <div class="field"><label>Icon</label><ha-icon-picker .hass=${this.hass} .value=${settings.icon ?? DEFAULT_ICONS[control]}
-                @value-changed=${(event: CustomEvent<{ value?: string }>) => this.updateAccessoryIcon(control, event)}></ha-icon-picker></div>
-              <label class="checkbox-field"><input type="checkbox" .checked=${settings.show_icon !== false}
-                @change=${(event: Event) => this.updateAccessoryToggle(control, "show_icon", event)}>Show icon</label>
-              <label class="checkbox-field"><input type="checkbox" .checked=${settings.show_name !== false}
-                @change=${(event: Event) => this.updateAccessoryToggle(control, "show_name", event)}>Show name</label>
-              <label class="checkbox-field"><input type="checkbox" .checked=${settings.show_in_illustration !== false}
-                @change=${(event: Event) => this.updateAccessoryToggle(control, "show_in_illustration", event)}>Show in aquarium illustration</label>
-              ${control === "powerhead" || control === "wavemaker" ? html`
-                <div class="field"><label>Illustration side</label>
-                  <select .value=${settings.illustration_side ?? (control === "powerhead" ? "left" : "right")}
-                    @change=${(event: Event) => this.updateAccessory(control, "illustration_side", (event.currentTarget as HTMLSelectElement).value)}>
-                    <option value="left">Left</option><option value="right">Right</option>
-                  </select>
-                </div>
-                <div class="field"><label>Illustration size</label>
-                  <select .value=${settings.illustration_size ?? "large"}
-                    @change=${(event: Event) => this.updateAccessory(control, "illustration_size", (event.currentTarget as HTMLSelectElement).value)}>
-                    <option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option>
-                  </select>
-                </div>` : nothing}
-              <label class="checkbox-field"><input type="checkbox" .checked=${settings.show_control !== false}
-                @change=${(event: Event) => this.updateAccessoryToggle(control, "show_control", event)}>Show control</label>
-              <label class="checkbox-field"><input type="checkbox" .checked=${binarySensor || settings.view_only === true} ?disabled=${binarySensor}
-                @change=${(event: Event) => this.updateAccessoryToggle(control, "view_only", event)}>Display as view only</label>
+        ${(this.config.equipment ?? []).map((item, index) => {
+          const domains = item.type === "light" ? ["switch", "light", "input_boolean", "binary_sensor"] : ["switch", "input_boolean", "binary_sensor"];
+          const updateSelect = (key: "style" | "label" | "show" | "control_type" | "position", event: Event) => this.updateEquipment(index, { [key]: (event.currentTarget as HTMLSelectElement).value });
+          return html`<div class="equipment-form">
+            <div class="equipment-heading"><strong>${item.type ? item.name || CONTROL_LABELS[item.type] : "New equipment"}</strong><button class="equipment-button" type="button" @click=${() => this.fireConfig({ ...this.config, equipment: this.config.equipment?.filter((_, itemIndex) => itemIndex !== index) })}>Remove</button></div>
+            <div class="field"><label for="equipment-type-${index}">Equipment</label><select id="equipment-type-${index}" @change=${(event: Event) => {
+              const type = (event.currentTarget as HTMLSelectElement).value as AquariumControl;
+              this.updateEquipment(index, { type, style: undefined, entity: undefined, name: CONTROL_LABELS[type], icon: DEFAULT_ICONS[type], control_type: undefined });
+            }}><option value="" ?selected=${!item.type}>Select equipment</option>${ACCESSORIES.map((type) => html`<option value=${type} ?selected=${item.type === type}>${CONTROL_LABELS[type]}</option>`)}</select></div>
+            ${item.type ? html`
+              <div class="field"><label for="equipment-style-${index}">Style</label><select id="equipment-style-${index}" @change=${(event: Event) => updateSelect("style", event)}>${EQUIPMENT_STYLES[item.type].map((style) => html`<option value=${style.value} ?selected=${resolveEquipmentStyle(item).value === style.value}>${style.label}</option>`)}</select></div>
+              <div class="field"><label>Entity</label><ha-entity-picker .hass=${this.hass} .value=${item.entity ?? ""} .includeDomains=${domains} @value-changed=${(event: CustomEvent<{ value?: string }>) => this.updateEquipment(index, { entity: event.detail.value, control_type: event.detail.value?.startsWith("binary_sensor.") && item.control_type === "allow" ? "view" : item.control_type })}></ha-entity-picker></div>
+              <div class="field"><label for="equipment-name-${index}">Name</label><input id="equipment-name-${index}" .value=${item.name ?? CONTROL_LABELS[item.type]} @input=${(event: Event) => this.updateEquipment(index, { name: (event.currentTarget as HTMLInputElement).value })}></div>
+              <div class="field"><label>Icon</label><ha-icon-picker .hass=${this.hass} .value=${item.icon ?? DEFAULT_ICONS[item.type]} @value-changed=${(event: CustomEvent<{ value?: string }>) => this.updateEquipment(index, { icon: event.detail.value })}></ha-icon-picker></div>
+              <div class="field"><label for="equipment-label-${index}">Label</label><select id="equipment-label-${index}" @change=${(event: Event) => updateSelect("label", event)}>${[["icon_name", "Icon & Name"], ["icon", "Icon Only"], ["name", "Name Only"]].map(([value, label]) => html`<option value=${value} ?selected=${(item.label ?? "icon_name") === value}>${label}</option>`)}</select></div>
+              <div class="field"><label for="equipment-show-${index}">Show</label><select id="equipment-show-${index}" @change=${(event: Event) => updateSelect("show", event)}>${[["both", "Illustration & Control"], ["illustration", "Illustration Only"], ["control", "Control Only"]].map(([value, label]) => html`<option value=${value} ?selected=${(item.show ?? "both") === value}>${label}</option>`)}</select></div>
+              <div class="field"><label for="equipment-control-${index}">Control Type</label><select id="equipment-control-${index}" @change=${(event: Event) => updateSelect("control_type", event)}>${[["allow", "Allow control"], ["view", "View Only"], ["more_info", "More Info"]].filter(([value]) => value !== "allow" || !item.entity?.startsWith("binary_sensor.")).map(([value, label]) => html`<option value=${value} ?selected=${equipmentControlType(item) === value}>${label}</option>`)}</select></div>
+              <div class="field"><label for="equipment-position-${index}">Position</label><select id="equipment-position-${index}" @change=${(event: Event) => updateSelect("position", event)}>${EQUIPMENT_POSITIONS.map((position) => html`<option value=${position} ?selected=${(item.position ?? "middle_center") === position}>${optionLabel(position)}</option>`)}</select></div>
             ` : nothing}
-          </details>`;
+          </div>`;
         })}
+        <button class="equipment-button" type="button" @click=${() => this.fireConfig({ ...this.config, equipment: [...(this.config.equipment ?? []), {}] })}>Add Equipment</button>
       </details>
     </div>`;
   }
