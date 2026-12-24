@@ -3,12 +3,18 @@ import { customElement, property, state } from "lit/decorators.js";
 
 type AquariumControl = "light" | "filter" | "co2" | "heater" | "air_pump" | "powerhead" | "wavemaker" | "uv_sterilizer" | "protein_skimmer" | "chiller";
 type TankShape = "square" | "rectangle" | "bowl";
-type SubstrateType = "gravel" | "sand" | "soil" | "none";
-type HardscapeType = "rocks" | "coral" | "none";
-type HardscapeAmount = "few" | "some" | "many";
-type PlantDensity = "none" | "few" | "some" | "many";
-type AquariumVisibilityOption = "show_fish" | "show_plants" | "show_substrate" | "show_sand" | "show_gravel" | "show_shrimp" | "show_betta" | "show_schooling_fish" | "show_gold_fish" | "show_background_plants" | "show_midground_plants";
-type AquariumColorOption = "sand_color" | "gravel_color" | "substrate_color" | "hardscape_color" | "betta_color" | "schooling_fish_color";
+type SubstrateType = "gravel" | "fine_gravel" | "pea_gravel" | "black_gravel" | "river_pebbles" | "coarse_sand" | "fine_sand" | "aragonite_sand" | "active_aquasoil" | "clay_gravel";
+type SubstrateParticle = "round" | "angular" | "sand" | "porous" | "shell" | "soil";
+type RockStyle = "none" | "seiryu" | "dragon" | "lava" | "slate" | "river";
+type WoodStyle = "none" | "spider" | "manzanita" | "mopani" | "malaysian" | "cholla";
+type BackgroundPlantStyle = "none" | "vallisneria" | "rotala" | "limnophila" | "amazon_sword" | "hygrophila";
+type MidgroundPlantStyle = "none" | "cryptocoryne_wendtii" | "anubias_nana" | "java_fern" | "bucephalandra" | "staurogyne_repens";
+type ForegroundPlantStyle = "none" | "dwarf_hairgrass" | "helanthium_tenellum" | "marsilea_hirsuta" | "glossostigma" | "pogostemon_helferi";
+type CarpetPlantStyle = "none" | "monte_carlo" | "hc_cuba" | "java_moss" | "riccia_fluitans" | "fissidens_fontanus";
+type PlantLayer = "background_plants" | "midground_plants" | "foreground_plants" | "carpet_plants";
+type PlantStyle = BackgroundPlantStyle | MidgroundPlantStyle | ForegroundPlantStyle | CarpetPlantStyle;
+type AquariumVisibilityOption = "show_fish" | "show_shrimp" | "show_betta" | "show_schooling_fish" | "show_gold_fish";
+type AquariumColorOption = "substrate_color" | "betta_color" | "schooling_fish_color";
 type AquariumCountOption = "fish_count" | "shrimp_count" | "schooling_fish_count" | "gold_fish_count";
 
 interface AquariumCardConfig {
@@ -23,19 +29,12 @@ interface AquariumCardConfig {
   schooling_fish_color?: string;
   show_gold_fish?: boolean;
   gold_fish_count?: number;
-  show_plants?: boolean;
-  show_background_plants?: boolean;
-  show_midground_plants?: boolean;
-  foreground_plants?: PlantDensity;
-  carpet_plants?: PlantDensity;
-  hardscape_type?: HardscapeType;
-  hardscape_amount?: HardscapeAmount;
-  hardscape_color?: string;
-  show_substrate?: boolean;
-  show_sand?: boolean;
-  show_gravel?: boolean;
-  sand_color?: string;
-  gravel_color?: string;
+  background_plants?: BackgroundPlantStyle;
+  midground_plants?: MidgroundPlantStyle;
+  foreground_plants?: ForegroundPlantStyle;
+  carpet_plants?: CarpetPlantStyle;
+  rocks_stones?: RockStyle;
+  driftwood?: WoodStyle;
   substrate_type?: SubstrateType;
   substrate_color?: string;
   show_shrimp?: boolean;
@@ -72,13 +71,12 @@ interface AquariumSceneOptions {
   schoolingFishColor: string;
   showGoldFish: boolean;
   goldFishCount: number;
-  showBackgroundPlants: boolean;
-  showMidgroundPlants: boolean;
-  foregroundPlantDensity: PlantDensity;
-  carpetPlantDensity: PlantDensity;
-  hardscapeType: HardscapeType;
-  hardscapeAmount: HardscapeAmount;
-  hardscapeColor: string;
+  backgroundPlantStyle: BackgroundPlantStyle;
+  midgroundPlantStyle: MidgroundPlantStyle;
+  foregroundPlantStyle: ForegroundPlantStyle;
+  carpetPlantStyle: CarpetPlantStyle;
+  rockStyle: RockStyle;
+  woodStyle: WoodStyle;
   showShrimp: boolean;
   fishCount: number;
   fishColors: string[];
@@ -135,35 +133,122 @@ const DEFAULT_ICONS: Record<AquariumControl, string> = {
   chiller: "mdi:snowflake",
 };
 
+const BACKGROUND_PLANT_OPTIONS: Array<{ value: BackgroundPlantStyle; label: string }> = [
+  { value: "none", label: "None" },
+  { value: "vallisneria", label: "Vallisneria (ribbon leaves)" },
+  { value: "rotala", label: "Rotala (paired round leaves)" },
+  { value: "limnophila", label: "Limnophila (feathery stems)" },
+  { value: "amazon_sword", label: "Amazon Sword (broad rosette)" },
+  { value: "hygrophila", label: "Hygrophila (opposite oval leaves)" },
+];
+const MIDGROUND_PLANT_OPTIONS: Array<{ value: MidgroundPlantStyle; label: string }> = [
+  { value: "none", label: "None" },
+  { value: "cryptocoryne_wendtii", label: "Cryptocoryne wendtii (wavy rosette)" },
+  { value: "anubias_nana", label: "Anubias nana (thick oval leaves)" },
+  { value: "java_fern", label: "Java Fern (pinnate fronds)" },
+  { value: "bucephalandra", label: "Bucephalandra (small wavy leaves)" },
+  { value: "staurogyne_repens", label: "Staurogyne repens (compact bush)" },
+];
+const FOREGROUND_PLANT_OPTIONS: Array<{ value: ForegroundPlantStyle; label: string }> = [
+  { value: "none", label: "None" },
+  { value: "dwarf_hairgrass", label: "Dwarf Hairgrass (fine blades)" },
+  { value: "helanthium_tenellum", label: "Helanthium tenellum (short swords)" },
+  { value: "marsilea_hirsuta", label: "Marsilea hirsuta (clover leaves)" },
+  { value: "glossostigma", label: "Glossostigma (paired round leaves)" },
+  { value: "pogostemon_helferi", label: "Pogostemon helferi (star rosettes)" },
+];
+const CARPET_PLANT_OPTIONS: Array<{ value: CarpetPlantStyle; label: string }> = [
+  { value: "none", label: "None" },
+  { value: "monte_carlo", label: "Monte Carlo (round runner leaves)" },
+  { value: "hc_cuba", label: "HC Cuba (tiny dense leaves)" },
+  { value: "java_moss", label: "Java Moss (branching moss)" },
+  { value: "riccia_fluitans", label: "Riccia fluitans (forked thalli)" },
+  { value: "fissidens_fontanus", label: "Fissidens fontanus (feather moss)" },
+];
+const ROCK_STYLE_OPTIONS: Array<{ value: RockStyle; label: string }> = [
+  { value: "none", label: "None" },
+  { value: "seiryu", label: "Seiryu Stone (jagged, veined limestone)" },
+  { value: "dragon", label: "Dragon Stone (eroded, pitted ridges)" },
+  { value: "lava", label: "Lava Rock (porous volcanic stone)" },
+  { value: "slate", label: "Slate (layered, flat shards)" },
+  { value: "river", label: "River Stones (smooth, rounded pebbles)" },
+];
+const WOOD_STYLE_OPTIONS: Array<{ value: WoodStyle; label: string }> = [
+  { value: "none", label: "None" },
+  { value: "spider", label: "Spider Wood (radiating roots)" },
+  { value: "manzanita", label: "Manzanita (branching hardwood)" },
+  { value: "mopani", label: "Mopani (heavy, twisted trunk)" },
+  { value: "malaysian", label: "Malaysian Driftwood (sinuous roots)" },
+  { value: "cholla", label: "Cholla Wood (hollow cactus skeleton)" },
+];
+
 const FISH_COLORS = ["#e6a354", "#65b9a2", "#e17f5f", "#d8c65c", "#8a9bda", "#ef91a8"];
 const SHRIMP_COLORS = ["#d84e4e", "#ed7a42", "#d84e83", "#bb5540"];
-const SUBSTRATE_DEFAULT_COLORS: Record<SubstrateType, string> = {
-  gravel: "#867761",
-  sand: "#d3bb88",
-  soil: "#563c2d",
-  none: "#867761",
-};
+const DEFAULT_SUBSTRATE_COLOR = "#867761";
+const SUBSTRATE_OPTIONS: Array<{ value: SubstrateType; label: string; particle: SubstrateParticle; spacing: number; size: number; rows: number }> = [
+  { value: "gravel", label: "Gravel", particle: "round", spacing: 13, size: 8, rows: 4 },
+  { value: "fine_gravel", label: "Fine Gravel", particle: "round", spacing: 8, size: 5.5, rows: 5 },
+  { value: "pea_gravel", label: "Pea Gravel", particle: "round", spacing: 18, size: 11, rows: 3 },
+  { value: "black_gravel", label: "Black Aquarium Gravel", particle: "angular", spacing: 12, size: 8, rows: 4 },
+  { value: "river_pebbles", label: "Small River Pebbles", particle: "round", spacing: 23, size: 16, rows: 3 },
+  { value: "coarse_sand", label: "Coarse Sand", particle: "angular", spacing: 7, size: 4.5, rows: 5 },
+  { value: "fine_sand", label: "Fine Sand", particle: "sand", spacing: 4, size: 3.8, rows: 6 },
+  { value: "aragonite_sand", label: "Aragonite Sand", particle: "shell", spacing: 8, size: 6.5, rows: 4 },
+  { value: "active_aquasoil", label: "Active Aquasoil", particle: "soil", spacing: 9, size: 7, rows: 4 },
+  { value: "clay_gravel", label: "Clay-Based Gravel", particle: "porous", spacing: 13, size: 9, rows: 4 },
+];
 
 function boundedCount(value: number | undefined, fallback: number, maximum: number): number {
   return Number.isFinite(value) ? Math.min(maximum, Math.max(1, Math.floor(value as number))) : fallback;
 }
 
-function densityCount(density: PlantDensity): number {
-  return density === "few" ? 2 : density === "some" ? 4 : density === "many" ? 6 : 0;
-}
-
 function resolveSubstrateType(config: AquariumCardConfig): SubstrateType {
-  if (["gravel", "sand", "soil", "none"].includes(config.substrate_type ?? "")) return config.substrate_type as SubstrateType;
-  if (config.show_substrate === false) return "none";
-  if (config.show_gravel === true) return "gravel";
-  if (config.show_sand === true) return "sand";
-  return "gravel";
+  return SUBSTRATE_OPTIONS.some(({ value }) => value === config.substrate_type)
+    ? config.substrate_type as SubstrateType
+    : "gravel";
 }
 
-function resolveSubstrateColor(config: AquariumCardConfig, substrateType: SubstrateType): string {
-  return config.substrate_color
-    ?? (substrateType === "sand" ? config.sand_color : substrateType === "gravel" ? config.gravel_color : undefined)
-    ?? SUBSTRATE_DEFAULT_COLORS[substrateType];
+function resolveSubstrateColor(config: AquariumCardConfig): string {
+  return config.substrate_color ?? DEFAULT_SUBSTRATE_COLOR;
+}
+
+type PlantLeafShape = "rounded" | "lanceolate" | "ribbon" | "wavy";
+
+function aquariumLeaf(x: number, y: number, length: number, width: number, angle: number, className: string, shape: PlantLeafShape = "lanceolate") {
+  const path = shape === "rounded"
+    ? `M0 0C${width * 1.65} -${length * 0.2} ${width * 1.25} -${length * 0.82} 0 -${length}C-${width * 1.25} -${length * 0.82} -${width * 1.65} -${length * 0.2} 0 0Z`
+    : shape === "ribbon"
+      ? `M0 0C${width} -${length * 0.28} ${width * 0.55} -${length * 0.76} 1 -${length}C-${width * 0.8} -${length * 0.7} -${width * 0.5} -${length * 0.25} 0 0Z`
+      : shape === "wavy"
+        ? `M0 0C${width * 1.3} -${length * 0.16} ${width * 0.35} -${length * 0.3} ${width} -${length * 0.43}C${width * 1.65} -${length * 0.58} ${width * 0.35} -${length * 0.76} 0 -${length}C-${width * 0.8} -${length * 0.78} -${width * 0.3} -${length * 0.65} -${width} -${length * 0.5}C-${width * 1.5} -${length * 0.32} -${width * 0.25} -${length * 0.16} 0 0Z`
+        : `M0 0Q${width} -${length * 0.34} 0 -${length}Q-${width} -${length * 0.34} 0 0Z`;
+  return svg`<path class=${className} d=${path} transform="translate(${x} ${y}) rotate(${angle})"/>`;
+}
+
+function aquariumLeafVein(x: number, y: number, length: number, angle: number) {
+  return svg`<path class="plant-vein" d="M0 0Q-1 -${length * 0.48} 0 -${length}" transform="translate(${x} ${y}) rotate(${angle})"/>`;
+}
+
+function aquariumPetioles(rootX: number, rootY: number, baseX: number, baseY: number) {
+  return svg`<path class="petiole" d="M${rootX} ${rootY}Q${(rootX + baseX) / 2} ${rootY - 5} ${baseX} ${baseY}"/>`;
+}
+
+function substrateNoise(index: number, salt: number): number {
+  return Math.sin(index * 12.9898 + salt * 78.233) * 0.5 + 0.5;
+}
+
+function aquariumBranch(startX: number, startY: number, endX: number, endY: number, baseWidth: number, tipWidth: number, bend: number, className = "wood-limb") {
+  const deltaX = endX - startX;
+  const deltaY = endY - startY;
+  const length = Math.hypot(deltaX, deltaY) || 1;
+  const normalX = -deltaY / length;
+  const normalY = deltaX / length;
+  const controlX = (startX + endX) / 2 + normalX * bend;
+  const controlY = (startY + endY) / 2 + normalY * bend;
+  return svg`<g>
+    <path class=${className} d="M${startX + normalX * baseWidth / 2} ${startY + normalY * baseWidth / 2}Q${controlX + normalX * tipWidth / 2} ${controlY + normalY * tipWidth / 2} ${endX + normalX * tipWidth / 2} ${endY + normalY * tipWidth / 2}L${endX - normalX * tipWidth / 2} ${endY - normalY * tipWidth / 2}Q${controlX - normalX * tipWidth / 2} ${controlY - normalY * tipWidth / 2} ${startX - normalX * baseWidth / 2} ${startY - normalY * baseWidth / 2}Z"/>
+    <path class="wood-ridge" d="M${startX + normalX * baseWidth * 0.18} ${startY + normalY * baseWidth * 0.18}Q${controlX + normalX * tipWidth * 0.12} ${controlY + normalY * tipWidth * 0.12} ${endX + normalX * tipWidth * 0.12} ${endY + normalY * tipWidth * 0.12}"/>
+  </g>`;
 }
 
 @customElement("planted-aquarium-card")
@@ -228,16 +313,59 @@ export class PlantedAquariumCard extends LitElement {
     .glass-glint { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; opacity: .52; }
     .substrate-shadow { opacity: .38; }
     .gravel { stroke: #645646; stroke-width: 1.2; }
-    .plant-back { fill: var(--leaf); stroke: #285d43; stroke-width: 1.4; }
-    .plant-mid { fill: var(--leaf-light); stroke: #477a50; stroke-width: 1.3; }
-    .plant-foreground { fill: #5f9955; stroke: #3e7041; stroke-width: 1.3; }
-    .plant-carpet { fill: #43885a; stroke: #2f6946; stroke-width: 1.1; }
-    .plant-vein { fill: none; stroke: #bad17b; stroke-width: 1.3; opacity: .82; }
+    .plant-back { fill: #397c55; stroke: #285d43; stroke-width: 1.5; stroke-linejoin: round; }
+    .plant-mid { fill: #63965d; stroke: #416f49; stroke-width: 1.35; stroke-linejoin: round; }
+    .plant-foreground { fill: #78a65e; stroke: #456f42; stroke-width: 1.15; stroke-linejoin: round; }
+    .plant-carpet { fill: #4d8956; stroke: #316a43; stroke-width: 1; stroke-linejoin: round; }
+    .plant-vein { fill: none; stroke: #b7cf82; stroke-width: 1.4; stroke-linecap: round; opacity: .88; }
+    .stem, .petiole, .runner, .rhizome, .fern-rib { fill: none; stroke: #477b4e; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .rhizome { stroke-width: 5; }
+    .runner { stroke-width: 1.8; }
+    .fern-rib { stroke-width: 2.2; }
+    .rotala-leaves { fill: #65a765; stroke: #285d43; stroke-width: 1.2; stroke-linejoin: round; }
+    .rotala-tip-leaf { fill: #83b56b; stroke: #315f42; stroke-width: 1.2; stroke-linejoin: round; }
+    .limnophila-rachis { fill: none; stroke: #416f49; stroke-width: 1.5; stroke-linecap: round; }
+    .java-fern-fronds { fill: #568e52; stroke: #315f42; stroke-width: 1.4; stroke-linejoin: round; }
+    .sword-leaf { fill: #3e8055; stroke: #285d43; stroke-width: 1.4; stroke-linejoin: round; }
+    .sword-secondary-vein { fill: none; stroke: #8eb873; stroke-width: 1; opacity: .8; }
+    .limnophila-leaves { fill: #72a968; stroke: #416f49; stroke-width: 1; stroke-linejoin: round; }
+    .hygrophila-leaves { fill: #57945c; stroke: #285d43; stroke-width: 1.2; stroke-linejoin: round; }
+    .anubias-leaves { fill: #397c55; stroke: #285d43; stroke-width: 1.5; stroke-linejoin: round; }
+    .buce-leaves { fill: #63965d; stroke: #416f49; stroke-width: 1.2; stroke-linejoin: round; }
+    .fern-leaflets { fill: #5f9955; stroke: #376a46; stroke-width: 1.2; stroke-linejoin: round; }
+    .grass-blades { fill: none; stroke: #5b9657; stroke-width: 2; stroke-linecap: round; }
+    .staurogyne-leaves { fill: #6a9d59; stroke: #3d7148; stroke-width: 1; stroke-linejoin: round; }
+    .marsilea-leaves { fill: #79a85c; stroke: #456f42; stroke-width: 1.1; stroke-linejoin: round; }
+    .glosso-leaves { fill: #7ba964; stroke: #456f42; stroke-width: 1; stroke-linejoin: round; }
+    .pogostemon-rosette { fill: #69a15a; stroke: #3e7044; stroke-width: 1.1; stroke-linejoin: round; }
+    .monte-carlo-leaves { fill: #71a65e; stroke: #3e7044; stroke-width: 1; stroke-linejoin: round; }
+    .hc-cuba-leaves { fill: #82ad68; stroke: #4c7849; stroke-width: .8; stroke-linejoin: round; }
+    .moss-branches { fill: none; stroke: #4b8952; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .riccia-thallus { fill: none; stroke: #78a95d; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+    .fissidens-fronds { fill: none; stroke: #559253; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .stem { fill: none; stroke: #6a9857; stroke-width: 3; }
-    .rock { fill: #756d60; stroke: #574f46; stroke-width: 2; }
-    .rock-highlight { fill: #9c927d; opacity: .75; }
-    .coral-branch { fill: none; stroke: #e77e67; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
-    .coral-tip { fill: none; stroke: #f2ad78; stroke-width: 2.2; stroke-linecap: round; }
+    .hardscape-rock { stroke: #4c514e; stroke-width: 2; stroke-linejoin: round; }
+    .seiryu-rock { fill: #777f7b; }
+    .seiryu-face { fill: #929a95; stroke: #626b67; stroke-width: 1.2; stroke-linejoin: round; }
+    .seiryu-glint { fill: #c1c6be; opacity: .78; }
+    .dragon-rock { fill: #aa8b64; stroke: #6a5946; stroke-width: 2; stroke-linejoin: round; }
+    .dragon-face { fill: #c3a77d; opacity: .82; }
+    .dragon-pit { fill: #77644d; stroke: #c2a780; stroke-width: 1.4; }
+    .lava-rock { fill: #4c504d; stroke: #2a302d; stroke-width: 2; stroke-linejoin: round; }
+    .lava-pore { fill: #272d2a; stroke: #676d68; stroke-width: 1; }
+    .slate-rock { fill: #656f70; stroke: #394548; stroke-width: 2; stroke-linejoin: round; }
+    .slate-face { fill: #7d8988; stroke: #485253; stroke-width: 1.2; stroke-linejoin: round; }
+    .river-rock { fill: #85877c; stroke: #555b54; stroke-width: 2; }
+    .river-highlight { fill: none; stroke: #c0bba9; stroke-width: 2.8; stroke-linecap: round; opacity: .82; }
+    .wood-mass { fill: #8d6240; stroke: #523a2a; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .wood-limb { fill: #805a3b; stroke: #4e3727; stroke-width: 2; stroke-linejoin: round; }
+    .wood-ridge { fill: none; stroke: #ba8c5e; stroke-width: 1.7; stroke-linecap: round; opacity: .76; }
+    .wood-branch { fill: none; stroke: #775137; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+    .wood-highlight { fill: none; stroke: #ba8a5c; stroke-width: 2; stroke-linecap: round; opacity: .76; }
+    .mopani-wood { fill: #73503a; stroke: #453126; stroke-width: 3; stroke-linejoin: round; }
+    .mopani-limb { fill: #73503a; stroke: #453126; stroke-width: 2; stroke-linejoin: round; }
+    .cholla-wood { fill: #a47d55; stroke: #634a34; stroke-width: 2; stroke-linejoin: round; }
+    .wood-hole { fill: #40352a; stroke: #c09a6b; stroke-width: 1.6; }
     .diffuser { fill: #4a5750; stroke: #d1d9bf; stroke-width: 1.5; }
     .diffuser-stone { fill: #b9d1c1; stroke: #5a7668; stroke-width: 1.5; }
     .hose { fill: none; stroke: #253938; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
@@ -537,13 +665,576 @@ export class PlantedAquariumCard extends LitElement {
     }
   }
 
+  private renderBackgroundPlant(style: BackgroundPlantStyle) {
+    switch (style) {
+      case "vallisneria":
+        return svg`<g class="plant-back" aria-hidden="true">
+          <path d="M300 304C278 246 276 153 300 93c-7 75 4 147 12 211zM310 304c-5-81 17-165 52-209-22 65-29 142-39 210zM328 304c19-92 59-154 94-182-34 51-54 113-78 185zM454 304c-6-94 15-164 49-204-23 74-23 135-35 206zM478 304c19-82 57-139 91-164-30 47-49 100-77 167zM523 304c-1-63 25-122 61-148-25 43-34 94-49 152z"/>
+          <path class="plant-vein" d="M307 299q-15-99-7-185m21 185q8-110 32-175m112 175q-1-103 29-171m-19 171q23-91 63-139"/>
+        </g>`;
+      case "rotala":
+        {
+          const stems = [
+            { x: 286, top: 143, lean: -8 },
+            { x: 307, top: 112, lean: 5 },
+            { x: 330, top: 129, lean: -3 },
+            { x: 416, top: 146, lean: 7 },
+            { x: 439, top: 103, lean: -6 },
+            { x: 465, top: 127, lean: 9 },
+            { x: 545, top: 154, lean: -4 },
+            { x: 570, top: 116, lean: 8 },
+          ];
+          return svg`<g class="plant-back" aria-hidden="true">
+            ${stems.map(({ x, top, lean }, stemIndex) => {
+              const height = 305 - top;
+              const nodeYs = Array.from({ length: 6 }, (_, index) => 280 - index * 26).filter((y) => y > top + 8);
+              return svg`<g>
+                <path class="stem" d="M${x} 305L${x + lean} ${top}"/>
+                ${nodeYs.map((y, nodeIndex) => {
+                  const nodeX = x + lean * ((305 - y) / height);
+                  const leafLength = 17 + ((stemIndex + nodeIndex) % 3) * 2;
+                  const leafWidth = 6 + ((stemIndex * 2 + nodeIndex) % 3);
+                  return svg`${aquariumLeaf(nodeX, y, leafLength, leafWidth, -58 - (nodeIndex % 2) * 8, "rotala-leaves", "rounded")}${aquariumLeaf(nodeX, y, leafLength - 1, leafWidth, 58 + (stemIndex % 2) * 7, "rotala-leaves", "rounded")}`;
+                })}
+                ${aquariumLeaf(x + lean, top + 8, 15, 5, -24, "rotala-tip-leaf", "rounded")}
+                ${aquariumLeaf(x + lean, top + 8, 16, 5, 23, "rotala-tip-leaf", "rounded")}
+              </g>`;
+            })}
+          </g>`;
+        }
+      case "limnophila":
+        {
+          const stems = [
+            { x: 284, top: 155, lean: -8, spacing: 22, phase: 7 },
+            { x: 316, top: 116, lean: 6, spacing: 19, phase: 31 },
+            { x: 349, top: 163, lean: -5, spacing: 25, phase: 14 },
+            { x: 384, top: 134, lean: 9, spacing: 21, phase: 43 },
+            { x: 418, top: 105, lean: -7, spacing: 18, phase: 19 },
+            { x: 453, top: 151, lean: 5, spacing: 24, phase: 56 },
+            { x: 488, top: 121, lean: -9, spacing: 20, phase: 27 },
+            { x: 526, top: 158, lean: 7, spacing: 22, phase: 48 },
+            { x: 566, top: 118, lean: -4, spacing: 19, phase: 63 },
+          ];
+          return svg`<g class="plant-back" aria-hidden="true">
+            ${stems.map(({ x, top, lean, spacing, phase }, stemIndex) => {
+              const height = 305 - top;
+              const nodeYs: number[] = [];
+              let nextNodeY = top + 16 + Math.sin(stemIndex * 1.7 + phase) * 3;
+              while (nextNodeY < 292) {
+                nodeYs.push(nextNodeY);
+                nextNodeY += spacing + Math.sin(nodeYs.length * 2.4 + stemIndex * 1.3) * 3.5;
+              }
+              return svg`<g>
+                <path class="stem" d="M${x} 305L${x + lean} ${top}"/>
+                ${nodeYs.map((y, nodeIndex) => {
+                  const nodeX = x + lean * ((305 - y) / height);
+                  const frondCount = 5 + Math.floor((Math.sin(stemIndex * 3.1 + nodeIndex * 2.3) + 1) * 1.5);
+                  const phaseAngle = phase + nodeIndex * 43 + stemIndex * 19;
+                  return svg`${Array.from({ length: frondCount }, (_, frondIndex) => {
+                    const radialAngle = (phaseAngle + frondIndex * 360 / frondCount) * Math.PI / 180;
+                    const frondLength = 15 + Math.floor((Math.sin(stemIndex * 1.9 + nodeIndex * 2.7 + frondIndex * 3.4) + 1) * 7);
+                    const endX = nodeX + Math.cos(radialAngle) * frondLength;
+                    const endY = y + Math.sin(radialAngle) * frondLength;
+                    const frondAngle = Math.atan2(Math.cos(radialAngle), -Math.sin(radialAngle)) * 180 / Math.PI;
+                    const leafletCount = 3 + Math.floor((Math.sin(stemIndex * 2.1 + frondIndex * 1.7) + 1) * 1.5);
+                    const leafletSteps = Array.from({ length: leafletCount }, (_, index) => 0.2 + index * (0.66 / Math.max(1, leafletCount - 1)));
+                    return svg`<g>
+                      <path class="limnophila-rachis" d="M${nodeX} ${y}L${endX} ${endY}"/>
+                      ${leafletSteps.map((step, leafletIndex) => {
+                        const leafX = nodeX + (endX - nodeX) * step;
+                        const leafY = y + (endY - y) * step;
+                        const leafLength = 6 + (Math.sin(stemIndex * 1.4 + nodeIndex * 2.6 + leafletIndex * 4.1) + 1) * 1.8;
+                        const spread = 54 + (Math.sin(leafletIndex * 2.8 + frondIndex) + 1) * 9;
+                        return svg`${aquariumLeaf(leafX, leafY, leafLength, 2, frondAngle - spread, "limnophila-leaves", "lanceolate")}${aquariumLeaf(leafX, leafY, leafLength - 0.5, 1.9, frondAngle + spread, "limnophila-leaves", "lanceolate")}`;
+                      })}
+                    </g>`;
+                  })}`;
+                })}
+              </g>`;
+            })}
+          </g>`;
+        }
+      case "amazon_sword":
+        {
+          const leaves = [
+            { x: 420, y: 302, length: 159, width: 35, angle: -67 },
+            { x: 424, y: 302, length: 182, width: 39, angle: -51 },
+            { x: 428, y: 302, length: 202, width: 42, angle: -34 },
+            { x: 432, y: 302, length: 187, width: 39, angle: -18 },
+            { x: 436, y: 302, length: 207, width: 43, angle: -2 },
+            { x: 440, y: 302, length: 194, width: 40, angle: 15 },
+            { x: 444, y: 302, length: 181, width: 36, angle: 33 },
+            { x: 448, y: 302, length: 157, width: 32, angle: 51 },
+          ];
+          return svg`<g class="plant-back" aria-hidden="true">
+            ${leaves.map(({ x, y, length, width, angle }) => {
+              const radians = angle * Math.PI / 180;
+              const tipX = x + length * Math.sin(radians);
+              const tipY = y - length * Math.cos(radians);
+              return svg`${aquariumLeaf(x, y, length, width, angle, "sword-leaf", "lanceolate")}${aquariumLeafVein(x, y, length, angle)}<path class="sword-secondary-vein" d="M${x} ${y}Q${(x + tipX) / 2 + 8} ${(y + tipY) / 2} ${tipX} ${tipY}"/>`;
+            })}
+          </g>`;
+        }
+      case "hygrophila":
+        {
+          const stems = [
+            { x: 284, top: 148, lean: 6 },
+            { x: 306, top: 115, lean: -7 },
+            { x: 331, top: 135, lean: 8 },
+            { x: 413, top: 139, lean: -5 },
+            { x: 438, top: 105, lean: 6 },
+            { x: 463, top: 128, lean: -8 },
+            { x: 542, top: 153, lean: 5 },
+            { x: 566, top: 119, lean: -6 },
+          ];
+          return svg`<g class="plant-back" aria-hidden="true">
+            ${stems.map(({ x, top, lean }, stemIndex) => {
+              const height = 305 - top;
+              const nodeYs = [274, 242, 210, 178, 146].filter((y) => y > top + 8);
+              return svg`<g>
+                <path class="stem" d="M${x} 305L${x + lean} ${top}"/>
+                ${nodeYs.map((y, nodeIndex) => {
+                  const nodeX = x + lean * ((305 - y) / height);
+                  const length = 30 + ((stemIndex + nodeIndex) % 3) * 5;
+                  const width = 8 + ((stemIndex * 2 + nodeIndex) % 3) * 1.5;
+                  return svg`${aquariumLeaf(nodeX, y, length, width, -63 - (nodeIndex % 2) * 7, "hygrophila-leaves", "lanceolate")}${aquariumLeaf(nodeX, y, length - 2, width, 63 + (stemIndex % 2) * 7, "hygrophila-leaves", "lanceolate")}`;
+                })}
+              </g>`;
+            })}
+          </g>`;
+        }
+      default:
+        return nothing;
+    }
+  }
+
+  private renderMidgroundPlant(style: MidgroundPlantStyle) {
+    switch (style) {
+      case "cryptocoryne_wendtii":
+        return svg`<g class="plant-mid" aria-hidden="true">
+          <path d="M426 304q-54-29-45-83 34 7 51 66-23-56-5-104 34 26 23 94 6-63 45-83 19 37-30 91 37-41 72-31-17 40-70 47 35-23 67-7-31 31-78 18zm-9-1q-42-43-18-87 30 20 28 75-2-57 33-80 22 34-22 87 30-33 58-19-20 35-61 36"/>
+          <path class="plant-vein" d="M426 297 389 236m38 60 10-86m1 86 45-72m-45 72 77-37m-78 37 62-3"/>
+        </g>`;
+      case "anubias_nana":
+        {
+          const leaves = [
+            { rootX: 378, baseX: 373, baseY: 260, length: 42, width: 13, angle: -31 },
+            { rootX: 395, baseX: 393, baseY: 246, length: 46, width: 14, angle: -8 },
+            { rootX: 412, baseX: 414, baseY: 258, length: 39, width: 13, angle: 27 },
+            { rootX: 429, baseX: 427, baseY: 233, length: 48, width: 14, angle: -24 },
+            { rootX: 448, baseX: 451, baseY: 255, length: 42, width: 13, angle: 31 },
+            { rootX: 466, baseX: 468, baseY: 242, length: 43, width: 13, angle: 12 },
+            { rootX: 484, baseX: 488, baseY: 265, length: 38, width: 12, angle: 38 },
+          ];
+          return svg`<g class="plant-mid" aria-hidden="true">
+            <path class="rhizome" d="M371 301L500 299"/>
+            ${leaves.map(({ rootX, baseX, baseY, length, width, angle }) => svg`<g>
+              ${aquariumPetioles(rootX, 300, baseX, baseY)}
+              ${aquariumLeaf(baseX, baseY, length, width, angle, "anubias-leaves", "rounded")}
+              ${aquariumLeafVein(baseX, baseY, length, angle)}
+            </g>`)}
+          </g>`;
+        }
+      case "java_fern":
+        return svg`<g class="plant-mid" aria-hidden="true">
+          <path class="rhizome" d="M378 300q44-8 88 0t76-2"/>
+          <g class="java-fern-fronds"><path d="M396 296q-16-26-8-62 20 20 22 58zm19 1q-13-35 0-79 21 31 12 78zm21 0q-8-43 12-91 19 39 3 91zm22 0q-2-34 22-70 12 34-13 72zm23 0q2-26 24-52 8 28-15 54z"/></g>
+          <path class="plant-vein" d="M403 293q-8-27-10-49m23 51q1-35 6-62m15 63q7-41 19-71m-1 72q10-30 27-54m-4 55q9-22 27-39"/>
+        </g>`;
+      case "bucephalandra":
+        {
+          const leaves = [
+            { rootX: 385, baseX: 380, baseY: 267, length: 34, width: 8, angle: -38 },
+            { rootX: 400, baseX: 395, baseY: 254, length: 39, width: 9, angle: -18 },
+            { rootX: 414, baseX: 416, baseY: 265, length: 33, width: 8, angle: 29 },
+            { rootX: 429, baseX: 429, baseY: 246, length: 42, width: 9, angle: 7 },
+            { rootX: 444, baseX: 448, baseY: 263, length: 36, width: 8, angle: 34 },
+            { rootX: 460, baseX: 463, baseY: 251, length: 40, width: 9, angle: 21 },
+            { rootX: 475, baseX: 478, baseY: 266, length: 32, width: 7, angle: 39 },
+            { rootX: 489, baseX: 491, baseY: 255, length: 36, width: 8, angle: 15 },
+          ];
+          return svg`<g class="plant-mid" aria-hidden="true">
+            <path class="rhizome" d="M378 301L500 300"/>
+            ${leaves.map(({ rootX, baseX, baseY, length, width, angle }) => svg`<g>
+              ${aquariumPetioles(rootX, 300, baseX, baseY)}
+              ${aquariumLeaf(baseX, baseY, length, width, angle, "buce-leaves", "wavy")}
+              ${aquariumLeafVein(baseX, baseY, length, angle)}
+            </g>`)}
+          </g>`;
+        }
+      case "staurogyne_repens":
+        {
+          const shoots = [
+            { x: 371, top: 248, lean: -5 },
+            { x: 391, top: 230, lean: 4 },
+            { x: 410, top: 242, lean: -3 },
+            { x: 430, top: 218, lean: 5 },
+            { x: 451, top: 239, lean: -4 },
+            { x: 472, top: 226, lean: 3 },
+            { x: 492, top: 250, lean: 6 },
+          ];
+          return svg`<g class="plant-mid" aria-hidden="true">
+            ${shoots.map(({ x, top, lean }, shootIndex) => {
+              const height = 305 - top;
+              const nodeYs = [286, 268, 250, 232].filter((y) => y > top + 5);
+              return svg`<g>
+                <path class="stem" d="M${x} 305L${x + lean} ${top}"/>
+                ${nodeYs.map((y, nodeIndex) => {
+                  const nodeX = x + lean * ((305 - y) / height);
+                  const leafLength = 12 + ((shootIndex + nodeIndex) % 3) * 2;
+                  return svg`${aquariumLeaf(nodeX, y, leafLength, 5 + (nodeIndex % 2), -57, "staurogyne-leaves", "rounded")}${aquariumLeaf(nodeX, y, leafLength - 1, 5, 57, "staurogyne-leaves", "rounded")}`;
+                })}
+              </g>`;
+            })}
+          </g>`;
+        }
+      default:
+        return nothing;
+    }
+  }
+
+  private renderForegroundPlant(style: ForegroundPlantStyle) {
+    switch (style) {
+      case "dwarf_hairgrass":
+        {
+          const clumps = [{ x: 275, count: 8 }, { x: 333, count: 7 }, { x: 395, count: 9 }, { x: 465, count: 7 }, { x: 525, count: 8 }, { x: 590, count: 7 }];
+          return svg`<g class="plant-foreground" aria-hidden="true">
+            ${clumps.map(({ x, count }, clumpIndex) => svg`<g>
+              ${Array.from({ length: count }, (_, bladeIndex) => {
+                const offset = (bladeIndex - (count - 1) / 2) * 3.2;
+                const height = 28 + ((bladeIndex * 3 + clumpIndex * 5) % 4) * 5;
+                const lean = ((bladeIndex * 7 + clumpIndex * 3) % 11) - 5;
+                return svg`<path class="grass-blades" d="M${x + offset} 310Q${x + offset + lean * 0.6} ${310 - height * 0.48} ${x + offset + lean} ${310 - height}"/>`;
+              })}
+            </g>`)}
+          </g>`;
+        }
+      case "helanthium_tenellum":
+        {
+          const clumps = [{ x: 277, leaves: 4, height: 28 }, { x: 346, leaves: 5, height: 36 }, { x: 420, leaves: 4, height: 31 }, { x: 496, leaves: 5, height: 38 }, { x: 570, leaves: 4, height: 30 }];
+          return svg`<g class="plant-foreground" aria-hidden="true">
+            ${clumps.map(({ x, leaves, height }, clumpIndex) => svg`<g>
+              ${Array.from({ length: leaves }, (_, leafIndex) => {
+                const angle = -55 + leafIndex * (110 / Math.max(1, leaves - 1)) + (clumpIndex % 2 ? 5 : -3);
+                const length = height - Math.abs(leafIndex - (leaves - 1) / 2) * 4 + ((leafIndex + clumpIndex) % 2) * 3;
+                const baseX = x + (leafIndex - (leaves - 1) / 2) * 4;
+                return svg`${aquariumLeaf(baseX, 309, length, 8 + (leafIndex % 2), angle, "helanthium-leaves", "ribbon")}${aquariumLeafVein(baseX, 309, length, angle)}`;
+              })}
+            </g>`)}
+          </g>`;
+        }
+      case "marsilea_hirsuta":
+        {
+          const crowns = [{ x: 275, y: 272, size: 0.82 }, { x: 339, y: 263, size: 1 }, { x: 405, y: 277, size: 0.9 }, { x: 474, y: 267, size: 1.08 }, { x: 541, y: 275, size: 0.84 }, { x: 600, y: 265, size: 0.96 }];
+          return svg`<g class="plant-foreground" aria-hidden="true">
+            <path class="runner" d="M260 306q52-11 97 0t91-1 91 0 91 0"/>
+            ${crowns.map(({ x, y, size }, crownIndex) => svg`<g>
+              <path class="petiole" d="M${x} 305Q${x + (crownIndex % 2 ? 3 : -2)} 291 ${x} ${y + 3}"/>
+              ${[-48, 48, 132, 228].map((angle, leafletIndex) => aquariumLeaf(x, y, (8 + ((crownIndex + leafletIndex) % 3)) * size, 4.5 * size, angle, "marsilea-leaves", "rounded"))}
+            </g>`)}
+          </g>`;
+        }
+      case "glossostigma":
+        {
+          const rows = [299, 305, 310];
+          return svg`<g class="plant-foreground" aria-hidden="true">
+            ${rows.map((y, rowIndex) => svg`<path class="runner" d="M257 ${y + 4}q44-12 83 0t83-1 82 0 86-1"/>`)}
+            ${rows.map((y, rowIndex) => Array.from({ length: 22 }, (_, index) => {
+              const x = 263 + index * 17 + (rowIndex % 2) * 8;
+              const baseY = y + Math.sin(index * 1.4 + rowIndex) * 2;
+              const length = 9 + ((index + rowIndex) % 3) * 2;
+              const width = 4.5 + ((index * 2 + rowIndex) % 3) * 0.8;
+              const angle = 42 + (index % 3) * 8;
+              return svg`${aquariumLeaf(x, baseY, length, width, -angle, "glosso-leaves", "rounded")}${aquariumLeaf(x + 2, baseY, length, width, angle, "glosso-leaves", "rounded")}`;
+            }))}
+          </g>`;
+        }
+      case "pogostemon_helferi":
+        {
+          const rosettes = [{ x: 290, size: 0.8, leaves: 7 }, { x: 378, size: 1.05, leaves: 9 }, { x: 472, size: 0.92, leaves: 8 }, { x: 565, size: 0.76, leaves: 7 }];
+          return svg`<g class="plant-foreground" aria-hidden="true">
+            ${rosettes.map(({ x, size, leaves }, rosetteIndex) => svg`<g class="pogostemon-rosette">
+              ${Array.from({ length: leaves }, (_, leafIndex) => {
+                const normalized = leafIndex / (leaves - 1);
+                const angle = -78 + normalized * 156 + Math.sin(leafIndex * 1.8 + rosetteIndex) * 7;
+                const length = (17 + ((leafIndex + rosetteIndex * 2) % 4) * 3) * size;
+                const width = (5 + ((leafIndex * 2 + rosetteIndex) % 3)) * size;
+                return svg`${aquariumLeaf(x, 309, length, width, angle, "pogostemon-leaf", "wavy")}${aquariumLeafVein(x, 309, length, angle)}`;
+              })}
+            </g>`)}
+          </g>`;
+        }
+      default:
+        return nothing;
+    }
+  }
+
+  private renderCarpetPlant(style: CarpetPlantStyle) {
+    if (style === "none") return nothing;
+    const noise = (index: number, salt: number) => Math.sin(index * 2.17 + salt * 1.31);
+
+    if (style === "monte_carlo") {
+      const rows = [{ y: 324, offset: 0 }, { y: 330, offset: 8 }, { y: 326, offset: 15 }];
+      return svg`<g class="plant-carpet" aria-hidden="true">
+        ${rows.map(({ y, offset }, rowIndex) => svg`<path class="runner" d="M${252 + offset} ${y + 3}q44-12 84 1t85-1 83 0 83-1"/>`)}
+        ${rows.map(({ y, offset }, rowIndex) => Array.from({ length: 22 }, (_, index) => {
+          const x = 258 + offset + index * 17.4;
+          const leafY = y + noise(index, rowIndex) * 2;
+          const length = 12 + Math.round((noise(index, rowIndex + 5) + 1) * 2.5);
+          const width = 4.5 + (index % 3) * 0.6;
+          const angle = 44 + (index % 4) * 7;
+          return svg`${aquariumLeaf(x, leafY, length, width, -angle, "monte-carlo-leaves", "rounded")}${aquariumLeaf(x + 2, leafY, length - 1, width, angle, "monte-carlo-leaves", "rounded")}`;
+        }))}
+      </g>`;
+    }
+
+    if (style === "hc_cuba") {
+      const rows = [321, 326, 331];
+      return svg`<g class="plant-carpet" aria-hidden="true">
+        ${rows.map((y, rowIndex) => svg`<path class="runner" d="M252 ${y + 2}q46-6 87 1t86-1 86 0 84-1"/>`)}
+        ${rows.map((y, rowIndex) => Array.from({ length: 38 }, (_, index) => {
+          const x = 255 + index * 10 + (rowIndex % 2) * 4;
+          const leafY = y + noise(index, rowIndex + 2) * 1.4;
+          const size = 5.2 + ((index + rowIndex) % 3) * 0.5;
+          return svg`${aquariumLeaf(x, leafY, size, 2.7, -47, "hc-cuba-leaves", "rounded")}${aquariumLeaf(x + 1.5, leafY, size, 2.7, 47, "hc-cuba-leaves", "rounded")}`;
+        }))}
+      </g>`;
+    }
+
+    if (style === "java_moss") {
+      return svg`<g class="plant-carpet" aria-hidden="true">
+        ${Array.from({ length: 19 }, (_, index) => {
+          const x = 258 + index * 20.5;
+          const height = 14 + Math.round((noise(index, 1) + 1) * 5);
+          const bend = noise(index, 4) * 7;
+          const topY = 331 - height;
+          return svg`<g>
+            <path class="moss-branches" d="M${x} 333Q${x + bend} ${topY + 9} ${x + bend * 0.4} ${topY}M${x + bend * 0.4} ${topY + 7}l${-7 - bend} -7m${8 + bend} 4 8-8M${x + bend * 0.7} ${topY + 15}l-9-6m10 3 8-7"/>
+            ${aquariumLeaf(x + bend * 0.4, topY + 8, 7, 2.5, -55, "moss-leaves", "lanceolate")}
+            ${aquariumLeaf(x + bend * 0.4, topY + 8, 7, 2.5, 58, "moss-leaves", "lanceolate")}
+            ${aquariumLeaf(x + bend, topY + 15, 6, 2.2, -60, "moss-leaves", "lanceolate")}
+            ${aquariumLeaf(x + bend, topY + 15, 6, 2.2, 55, "moss-leaves", "lanceolate")}
+          </g>`;
+        })}
+      </g>`;
+    }
+
+    if (style === "riccia_fluitans") {
+      return svg`<g class="plant-carpet" aria-hidden="true">
+        ${Array.from({ length: 2 }, (_, row) => Array.from({ length: 21 }, (_, index) => {
+          const x = 257 + index * 18 + row * 7;
+          const baseY = 332 - row * 5 + noise(index, row + 3) * 2;
+          const height = 13 + Math.round((noise(index, row + 8) + 1) * 4);
+          const forkX = x + noise(index, row + 11) * 4;
+          const forkY = baseY - height * 0.55;
+          const spread = 5 + (index % 4) * 1.5;
+          return svg`<path class="riccia-thallus" d="M${x} ${baseY}L${forkX} ${forkY}M${forkX} ${forkY}L${forkX - spread} ${baseY - height}M${forkX} ${forkY}L${forkX + spread} ${baseY - height * (0.82 + (index % 3) * 0.04)}M${forkX - spread * 0.45} ${forkY + height * 0.25}l-${spread * 0.7} -${height * 0.24}m${spread * 0.9} ${height * 0.15}l${spread * 0.75} -${height * 0.28}"/>`;
+        }))}
+      </g>`;
+    }
+
+    return svg`<g class="plant-carpet" aria-hidden="true">
+      ${Array.from({ length: 2 }, (_, row) => Array.from({ length: 17 }, (_, index) => {
+        const x = 258 + index * 22 + row * 9;
+        const baseY = 333 - row * 5;
+        const height = 18 + Math.round((noise(index, row + 14) + 1) * 5);
+        const lean = noise(index, row + 17) * 3;
+        const tipY = baseY - height;
+        return svg`<g>
+          <path class="fissidens-fronds" d="M${x} ${baseY}Q${x + lean} ${baseY - height * 0.55} ${x + lean} ${tipY}"/>
+          ${[0.2, 0.38, 0.56, 0.74, 0.9].map((step, leafletIndex) => {
+            const leafX = x + lean * step;
+            const leafY = baseY - height * step;
+            const angle = 55 + leafletIndex * 3;
+            const length = 6 + (leafletIndex % 2);
+            return svg`${aquariumLeaf(leafX, leafY, length, 2.2, -angle, "fissidens-leaves", "lanceolate")}${aquariumLeaf(leafX, leafY, length, 2.2, angle, "fissidens-leaves", "lanceolate")}`;
+          })}
+        </g>`;
+      }))}
+    </g>`;
+  }
+
+  private renderRockStyle(style: RockStyle) {
+    switch (style) {
+      case "seiryu":
+        return svg`<g aria-hidden="true">
+          <path class="hardscape-rock seiryu-rock" d="M399 322l9-29 15-13-3-18 17-28 12 13 13-21 17 13 8 22 17 12 7 49z"/>
+          <path class="hardscape-rock seiryu-rock" d="M348 324l8-21 16-9 7-18 18 9 10 17-5 24zM478 323l14-25 19-4 12 15 20 8 2 9z"/>
+          <path class="seiryu-face" d="M410 314l8-20 12-11-2-16 9-16 7 11-5 22-11 13-2 17zM360 319l5-14 12-7 6-11 12 7 5 10-5 15zM491 317l8-16 14-3 8 11-15-2z"/>
+          <path class="seiryu-glint" d="M414 304l10-17 7-5-5 15zM437 281l8-16 6-5-4 16zM461 269l9-14 8 5-9 12zM362 308l10-12 5 3-8 12zM494 308l8-13 8-2 6 8z"/>
+        </g>`;
+      case "dragon":
+        return svg`<g aria-hidden="true">
+          <path class="hardscape-rock dragon-rock" d="M398 322l-4-24 14-14-6-17 17-10 2-23 16 6 13-20 16 15 21-9 4 21 19 11-8 18 17 15-17 13-1 18z"/>
+          <path class="hardscape-rock dragon-rock" d="M347 323l5-19 18-12 8-20 14 11 7 22-8 18zM478 323l12-22 23-6 8 17 22 8z"/>
+          <path class="dragon-face" d="M400 296l12-12-5-14 13-8 3-16 5 4-2 17-12 8 6 12-17 14zM434 278l12-19 8-14 6 6-8 15-12 17zM463 284l15-11-3-12 16-7 2 6-13 7 4 12-17 11zM492 308l11-13-6-11 8 3 6 11-12 13z"/>
+          <ellipse class="dragon-pit" cx="415" cy="291" rx="7" ry="4"/><ellipse class="dragon-pit" cx="432" cy="263" rx="5" ry="7" transform="rotate(18 432 263)"/><ellipse class="dragon-pit" cx="456" cy="291" rx="9" ry="5"/><ellipse class="dragon-pit" cx="477" cy="274" rx="6" ry="4"/><ellipse class="dragon-pit" cx="497" cy="306" rx="7" ry="4"/><ellipse class="dragon-pit" cx="371" cy="306" rx="6" ry="4"/>
+        </g>`;
+      case "lava":
+        return svg`<g aria-hidden="true">
+          <path class="hardscape-rock lava-rock" d="M403 322l-8-20 12-18-8-16 13-12 0-22 18 8 9-19 17 14 17-13 9 17 20-3 4 18 19 6-4 19 18 15-12 26z"/>
+          <path class="hardscape-rock lava-rock" d="M356 323l-3-16 14-11 3-16 18 4 8 18-7 22zM466 322l12-18 18-9 11 14 19 5-3 10z"/>
+          <ellipse class="lava-pore" cx="414" cy="288" rx="7" ry="5"/><circle class="lava-pore" cx="438" cy="268" r="5"/><ellipse class="lava-pore" cx="455" cy="301" rx="8" ry="5"/><circle class="lava-pore" cx="477" cy="281" r="5"/><ellipse class="lava-pore" cx="384" cy="305" rx="6" ry="4"/><circle class="lava-pore" cx="431" cy="314" r="4"/><ellipse class="lava-pore" cx="492" cy="313" rx="6" ry="3"/><circle class="lava-pore" cx="401" cy="254" r="4"/>
+        </g>`;
+      case "slate":
+        return svg`<g aria-hidden="true">
+          <path class="slate-rock" d="M347 323l13-30 20-25 15 7-8 25 21 9-9 14z"/>
+          <path class="slate-rock" d="M378 320l17-28 35-18 16 9-23 14-9 22-24-5z"/>
+          <path class="slate-rock" d="M418 323l18-24 39-12 17 9-29 11-18 19z"/>
+          <path class="slate-rock" d="M425 296l12-29 23-26 16 7-15 24 26-3 10 11-34 9-17 20z"/>
+          <path class="slate-rock" d="M479 322l8-23 25-15 18 10-25 9-13 19z"/>
+          <path class="slate-rock" d="M389 286l9-24 26-19 14 10-23 20z"/>
+          <path class="slate-face" d="M365 293l15-19 6 3-9 19zm35-1 25-13-10 15-14 8zm37-1 23-30 7 3-17 30zm48 5 19-4-10 8-17 5z"/>
+        </g>`;
+      case "river":
+        return svg`<g aria-hidden="true">
+          <path class="river-rock" d="M310 323q-11-8-4-19 8-12 25-11 20 1 27 13 5 10-6 18z"/>
+          <path class="river-rock" d="M348 323q-5-10 5-18 11-9 29-5 17 4 19 15l-6 10z"/>
+          <path class="river-rock" d="M383 321q-12-9-6-23 6-15 24-17 19-1 27 13 6 13-5 26z"/>
+          <path class="river-rock" d="M421 324q-8-9 0-19 10-11 28-9 20 3 24 14 2 9-9 15z"/>
+          <path class="river-rock" d="M459 323q-7-10 2-21 10-12 27-10 15 1 20 12 4 11-7 19z"/>
+          <path class="river-rock" d="M498 323q-11-8-4-19 7-11 21-12 17-2 25 8 8 10-1 21z"/>
+          <path class="river-rock" d="M534 324q-8-9-1-18 7-9 21-9 16 1 20 11 4 10-5 16z"/>
+          <path class="river-rock" d="M567 324q-6-8 0-15 8-8 19-5 13 3 14 12l-5 8z"/>
+          <path class="river-highlight" d="M315 304q10-8 23-4M356 310q10-7 21-3M391 294q9-6 17 0M430 311q10-6 20-2M471 299q9-6 17-1M508 311q10-7 18-3M543 300q8-5 14 0M573 312q7-4 12-1"/>
+        </g>`;
+      default:
+        return nothing;
+    }
+  }
+
+  private renderSubstrateStyle(style: SubstrateType, color: string) {
+    const preset = SUBSTRATE_OPTIONS.find((option) => option.value === style) ?? SUBSTRATE_OPTIONS[0];
+    const columns = Math.ceil(408 / preset.spacing);
+    const totalGrains = columns * preset.rows;
+    const colorHighlight = `color-mix(in srgb, ${color} 68%, white)`;
+    const colorShadow = `color-mix(in srgb, ${color} 72%, #332c23)`;
+    const grains = Array.from({ length: totalGrains }, (_, grainIndex) => {
+      const row = Math.floor(grainIndex / columns);
+      const column = grainIndex % columns;
+      const cellWidth = 408 / columns;
+      const centerX = 250 + (column + 0.5 + (row % 2) * 0.28) * cellWidth + (substrateNoise(grainIndex, 4) - 0.5) * cellWidth * 0.36;
+      const centerY = 301 + ((row + 1) * 35) / (preset.rows + 1) + (substrateNoise(grainIndex, 8) - 0.5) * 4;
+      const size = preset.size * (0.68 + substrateNoise(grainIndex, 2) * 0.62);
+      const rotation = Math.round(substrateNoise(grainIndex, 6) * 70 - 35);
+      const fill = grainIndex % 4 === 0 ? colorHighlight : color;
+      const stroke = colorShadow;
+
+      if (preset.particle === "sand") {
+        const radius = Math.max(2.2, size * (0.38 + substrateNoise(grainIndex, 5) * 0.22));
+        return svg`<circle cx=${centerX} cy=${centerY} r=${radius} fill=${fill} opacity=${0.72 + substrateNoise(grainIndex, 7) * 0.26}/>`;
+      }
+
+      if (preset.particle === "round" || preset.particle === "soil") {
+        const radiusX = size * (0.82 + substrateNoise(grainIndex, 9) * 0.42);
+        const radiusY = size * (preset.particle === "soil" ? 0.72 : 0.62) * (0.8 + substrateNoise(grainIndex, 3) * 0.35);
+        return svg`<g>
+          <ellipse cx=${centerX} cy=${centerY} rx=${radiusX} ry=${radiusY} transform="rotate(${rotation} ${centerX} ${centerY})" fill=${fill} stroke=${stroke} stroke-width=${Math.max(0.45, size * 0.12)}/>
+          <path d="M${centerX - radiusX * 0.5} ${centerY - radiusY * 0.25}q${radiusX * 0.35} -${radiusY * 0.42} ${radiusX * 0.8} -${radiusY * 0.18}" fill="none" stroke=${colorHighlight} stroke-width=${Math.max(0.4, size * 0.11)} stroke-linecap="round" opacity=".8"/>
+          ${preset.particle === "soil" ? svg`<ellipse cx=${centerX + radiusX * 0.16} cy=${centerY + radiusY * 0.18} rx=${radiusX * 0.23} ry=${radiusY * 0.2} fill=${colorShadow} opacity=".58"/>` : nothing}
+        </g>`;
+      }
+
+      if (preset.particle === "shell") {
+        return svg`<path d="M${centerX - size} ${centerY + size * 0.35}Q${centerX - size * 0.65} ${centerY - size} ${centerX} ${centerY - size * 0.65}Q${centerX + size * 0.9} ${centerY - size * 0.35} ${centerX + size} ${centerY + size * 0.45}Q${centerX} ${centerY + size * 0.9} ${centerX - size} ${centerY + size * 0.35}Z" transform="rotate(${rotation} ${centerX} ${centerY})" fill=${fill} stroke=${stroke} stroke-width=".8"/>`;
+      }
+
+      const vertexCount = 6;
+      const points = Array.from({ length: vertexCount }, (_, vertexIndex) => {
+        const angle = (Math.PI * 2 * vertexIndex) / vertexCount + (rotation * Math.PI) / 180;
+        const jitter = 0.68 + substrateNoise(grainIndex + vertexIndex, 11) * 0.5;
+        const heightScale = 0.9;
+        const x = centerX + Math.cos(angle) * size * jitter;
+        const y = centerY + Math.sin(angle) * size * jitter * heightScale;
+        return `${x},${y}`;
+      }).join(" ");
+      return svg`<g>
+        <polygon points=${points} fill=${fill} stroke=${stroke} stroke-width=${Math.max(0.55, size * 0.13)} stroke-linejoin="round"/>
+        ${preset.particle === "porous" && grainIndex % 3 !== 0 ? svg`<circle cx=${centerX + (substrateNoise(grainIndex, 15) - 0.5) * size} cy=${centerY + (substrateNoise(grainIndex, 17) - 0.5) * size * 0.55} r=${Math.max(0.7, size * 0.2)} fill=${colorShadow} opacity=".9"/>` : nothing}
+        ${preset.particle === "angular" ? svg`<path d="M${centerX - size * 0.45} ${centerY}l${size * 0.65} -${size * 0.28} ${size * 0.35} ${size * 0.12}" fill="none" stroke=${colorHighlight} stroke-width=".8" opacity=".82"/>` : nothing}
+      </g>`;
+    });
+
+    return svg`<g aria-hidden="true">
+      <path d="M248 300q45-13 94 0t96-1 92 2t110-4v37H248z" fill=${color}/>
+      ${grains}
+    </g>`;
+  }
+
+  private renderWoodStyle(style: WoodStyle) {
+    switch (style) {
+      case "spider":
+        return svg`<g aria-hidden="true">
+          <path class="wood-mass" d="M405 322q5-18 25-18 18-14 32 4l10 14-67 4z"/>
+          ${aquariumBranch(436, 318, 440, 229, 22, 10, 4)}
+          ${aquariumBranch(438, 285, 365, 247, 15, 6, -8)}
+          ${aquariumBranch(368, 249, 332, 216, 8, 2.5, -5)}
+          ${aquariumBranch(405, 268, 391, 210, 8, 2.5, 2)}
+          ${aquariumBranch(439, 278, 508, 229, 14, 5, 8)}
+          ${aquariumBranch(505, 231, 551, 198, 7, 2.5, 5)}
+          ${aquariumBranch(442, 257, 466, 194, 11, 3.5, -4)}
+          ${aquariumBranch(434, 300, 359, 311, 13, 3, 8)}
+          ${aquariumBranch(450, 302, 545, 308, 11, 2.5, -7)}
+          ${aquariumBranch(390, 260, 374, 222, 6, 2, -3)}
+          ${aquariumBranch(492, 242, 512, 204, 6, 2, 4)}
+        </g>`;
+      case "manzanita":
+        return svg`<g aria-hidden="true">
+          <path class="wood-mass" d="M418 322q6-19 25-19 13-14 28 1l11 18z"/>
+          ${aquariumBranch(440, 318, 435, 190, 21, 8, -8)}
+          ${aquariumBranch(436, 278, 374, 218, 14, 5, -8)}
+          ${aquariumBranch(375, 219, 352, 185, 7, 2, -5)}
+          ${aquariumBranch(437, 262, 486, 204, 13, 5, 7)}
+          ${aquariumBranch(484, 207, 512, 172, 7, 2, 5)}
+          ${aquariumBranch(433, 239, 401, 187, 10, 3, -5)}
+          ${aquariumBranch(433, 294, 386, 274, 11, 3, 3)}
+          ${aquariumBranch(447, 285, 508, 266, 10, 3, -4)}
+          ${aquariumBranch(435, 224, 445, 174, 8, 2, 4)}
+        </g>`;
+      case "mopani":
+        return svg`<g aria-hidden="true">
+          <path class="mopani-wood" d="M395 322q7-15 26-16 17-11 34 1t30 15z"/>
+          ${aquariumBranch(425, 316, 408, 206, 36, 18, -12, "mopani-limb")}
+          ${aquariumBranch(418, 270, 371, 219, 22, 9, -8, "mopani-limb")}
+          ${aquariumBranch(417, 263, 464, 191, 24, 9, 10, "mopani-limb")}
+          ${aquariumBranch(435, 284, 514, 244, 22, 12, 12, "mopani-limb")}
+          ${aquariumBranch(400, 297, 360, 320, 18, 5, 6, "mopani-limb")}
+          ${aquariumBranch(451, 299, 490, 321, 18, 5, -6, "mopani-limb")}
+          ${aquariumBranch(428, 235, 427, 181, 18, 7, -5, "mopani-limb")}
+        </g>`;
+      case "malaysian":
+        return svg`<g aria-hidden="true">
+          ${aquariumBranch(300, 319, 411, 280, 31, 21, -15)}
+          ${aquariumBranch(409, 281, 512, 291, 26, 18, 19)}
+          ${aquariumBranch(510, 289, 604, 235, 22, 13, -14)}
+          ${aquariumBranch(365, 296, 337, 226, 20, 8, -8)}
+          ${aquariumBranch(412, 280, 430, 207, 20, 8, 5)}
+          ${aquariumBranch(470, 286, 501, 220, 19, 7, -6)}
+          ${aquariumBranch(541, 271, 585, 184, 18, 6, 7)}
+          ${aquariumBranch(383, 289, 360, 322, 20, 5, 5)}
+          ${aquariumBranch(470, 285, 494, 322, 20, 5, -6)}
+          ${aquariumBranch(554, 264, 572, 314, 17, 5, 7)}
+        </g>`;
+      case "cholla":
+        return svg`<g aria-hidden="true">
+          ${aquariumBranch(352, 315, 425, 245, 30, 22, 4, "cholla-wood")}
+          ${aquariumBranch(423, 247, 505, 188, 23, 16, -4, "cholla-wood")}
+          ${aquariumBranch(423, 247, 485, 291, 19, 13, 5, "cholla-wood")}
+          ${aquariumBranch(480, 207, 531, 220, 15, 9, 4, "cholla-wood")}
+          <ellipse class="wood-hole" cx="373" cy="293" rx="5" ry="7" transform="rotate(35 373 293)"/><ellipse class="wood-hole" cx="393" cy="274" rx="5" ry="7" transform="rotate(35 393 274)"/><ellipse class="wood-hole" cx="416" cy="253" rx="5" ry="7" transform="rotate(35 416 253)"/><ellipse class="wood-hole" cx="443" cy="230" rx="5" ry="7" transform="rotate(35 443 230)"/><ellipse class="wood-hole" cx="469" cy="210" rx="5" ry="7" transform="rotate(35 469 210)"/><ellipse class="wood-hole" cx="493" cy="198" rx="4" ry="6" transform="rotate(35 493 198)"/><ellipse class="wood-hole" cx="455" cy="270" rx="4" ry="6" transform="rotate(35 455 270)"/><ellipse class="wood-hole" cx="481" cy="278" rx="4" ry="6" transform="rotate(35 481 278)"/>
+        </g>`;
+      default:
+        return nothing;
+    }
+  }
+
   private renderScene(options: AquariumSceneOptions) {
     const {
       lightOn, filterOn, co2On, showFilter, showCo2, showFish,
       showSchoolingFish, schoolingFishCount, schoolingFishColor, showGoldFish, goldFishCount,
       showShrimp, tankShape, substrateType, substrateColor,
-      showBackgroundPlants, showMidgroundPlants, foregroundPlantDensity, carpetPlantDensity,
-      hardscapeType, hardscapeAmount, hardscapeColor, fishCount, fishColors,
+      backgroundPlantStyle, midgroundPlantStyle, foregroundPlantStyle, carpetPlantStyle,
+      rockStyle, woodStyle, fishCount, fishColors,
       shrimpCount, shrimpColors, showBetta, bettaColor,
       showAccessories,
     } = options;
@@ -557,8 +1248,7 @@ export class PlantedAquariumCard extends LitElement {
       ? "M307 68h273l-7 113q-6 106-63 152H377q-57-46-63-152z"
       : tankShape === "square" ? "M310 68h267v265H310z" : "M247 68h393v265H247z";
     const safeColor = (color: string, fallback: string) => /^#[\da-f]{6}$/i.test(color) ? color : fallback;
-    const safeSubstrateColor = safeColor(substrateColor, SUBSTRATE_DEFAULT_COLORS[substrateType]);
-    const safeHardscapeColor = safeColor(hardscapeColor, "#756d60");
+    const safeSubstrateColor = safeColor(substrateColor, DEFAULT_SUBSTRATE_COLOR);
     const safeBettaColor = safeColor(bettaColor, "#d24f62");
     const fishPositions = [{ x: 405, y: 180 }, { x: 520, y: 224 }, { x: 355, y: 238 }, { x: 500, y: 143 }, { x: 440, y: 115 }];
     const fishMarkup = Array.from({ length: showFish ? fishCount : 0 }, (_, fishIndex) => {
@@ -605,36 +1295,13 @@ export class PlantedAquariumCard extends LitElement {
         </g>
       </g>`;
     });
-    const rockPositionsByAmount: Record<HardscapeAmount, Array<{ x: number; scale: number }>> = {
-      few: [{ x: 320, scale: 1 }, { x: 500, scale: 1 }],
-      some: [{ x: 275, scale: 1 }, { x: 377, scale: 0.78 }, { x: 481, scale: 1.08 }, { x: 574, scale: 0.78 }],
-      many: [{ x: 268, scale: 0.72 }, { x: 333, scale: 0.8 }, { x: 398, scale: 0.76 }, { x: 463, scale: 0.92 }, { x: 528, scale: 0.8 }, { x: 583, scale: 0.68 }],
-    };
-    const rockMarkup = (hardscapeType === "rocks" ? rockPositionsByAmount[hardscapeAmount] : []).map(({ x, scale }) => svg`
-      <g transform="translate(${x} 321) scale(${scale})">
-        <path class="rock" style="fill:${safeHardscapeColor};stroke:#574f46" d="M0 0q8-30 34-35 24 4 32 34l-8 13H7z"/>
-        <path class="rock-highlight" style="fill:color-mix(in srgb, ${safeHardscapeColor} 62%, white)" d="M10-10q10-19 23-18 12 2 17 15-17-8-40 3"/>
-      </g>`);
-    const coralMarkup = (hardscapeType === "coral" ? rockPositionsByAmount[hardscapeAmount] : []).map(({ x, scale }) => svg`
-      <g transform="translate(${x + 25} 322) scale(${scale})">
-        <path class="coral-branch" d="M0 0V-29m0 14-13-13m13 5 13-16m-13 1-3-13m3 32 12-10m-12 0-12-9"/>
-        <path class="coral-tip" d="M0-29v-7m-13-6 5 5m21-8-5 7m-16-3 5 5m13 7-6 5"/>
-      </g>`);
-    const foregroundCount = densityCount(foregroundPlantDensity);
-    const foregroundPlantMarkup = Array.from({ length: foregroundCount }, (_, plantIndex) => {
-      const x = foregroundCount === 1 ? 440 : 278 + plantIndex * (324 / (foregroundCount - 1));
-      const scale = plantIndex % 2 === 0 ? 1 : 0.82;
-      return svg`<g transform="translate(${x} 319) scale(${scale})" class="plant-foreground">
-        <path d="M0 0q-4-25-20-26 0 19 18 30-10-25 8-35 10 20-5 38 16-21 29-10-8 18-30 23z"/>
-      </g>`;
-    });
-    const carpetLeafCount = densityCount(carpetPlantDensity) * 3;
-    const carpetPlantMarkup = Array.from({ length: carpetLeafCount }, (_, leafIndex) => {
-      const x = carpetLeafCount === 1 ? 440 : 252 + leafIndex * (386 / (carpetLeafCount - 1));
-      return svg`<g transform="translate(${x} 331)" class="plant-carpet">
-        <path d="M0 0q-7-8-4-15 8 4 8 11 2-12 9-17 4 10-1 18 11-7 16 0z"/>
-      </g>`;
-    });
+    const rockMarkup = this.renderRockStyle(rockStyle);
+    const woodMarkup = this.renderWoodStyle(woodStyle);
+    const substrateMarkup = this.renderSubstrateStyle(substrateType, safeSubstrateColor);
+    const backgroundPlantMarkup = this.renderBackgroundPlant(backgroundPlantStyle);
+    const midgroundPlantMarkup = this.renderMidgroundPlant(midgroundPlantStyle);
+    const foregroundPlantMarkup = this.renderForegroundPlant(foregroundPlantStyle);
+    const carpetPlantMarkup = this.renderCarpetPlant(carpetPlantStyle);
     const shrimpPositions = [{ x: 410, y: 280 }, { x: 500, y: 294 }, { x: 455, y: 270 }];
     const shrimpMarkup = Array.from({ length: showShrimp ? shrimpCount : 0 }, (_, shrimpIndex) => {
       const position = shrimpPositions[shrimpIndex] ?? shrimpPositions[0];
@@ -715,34 +1382,13 @@ export class PlantedAquariumCard extends LitElement {
       <path class="waterline" d="M249 104q39-5 78 0t78 0t78 0t78 0t79 0"/>
       <path class="glass-glint" d="${glassGlint}"/>
       <path d="${glassRight}" stroke="url(#glass)" stroke-width="22"/>
-      <g class="${substrateType === "none" ? "equipment-hidden" : ""}" aria-hidden="true">
-        <path fill="${safeSubstrateColor}" d="M248 300q45-13 94 0t96-1t92 2t110-4v37H248z"/>
-        ${substrateType === "sand" ? svg`<path class="substrate-shadow" fill="${safeSubstrateColor}" d="M248 321q73-10 143 1t127 0t122-7v18H248z"/>` : nothing}
-        ${substrateType === "gravel" ? svg`<g>
-          <ellipse class="gravel" cx="269" cy="315" rx="5" ry="3" fill="${safeSubstrateColor}"/><ellipse class="gravel" cx="284" cy="320" rx="7" ry="4" fill="${safeSubstrateColor}"/>
-          <ellipse class="gravel" cx="301" cy="314" rx="5" ry="3" fill="${safeSubstrateColor}"/><ellipse class="gravel" cx="320" cy="321" rx="7" ry="4" fill="${safeSubstrateColor}"/>
-          <ellipse class="gravel" cx="340" cy="315" rx="6" ry="3" fill="${safeSubstrateColor}"/><ellipse class="gravel" cx="359" cy="321" rx="5" ry="3" fill="${safeSubstrateColor}"/>
-          <ellipse class="gravel" cx="380" cy="315" rx="7" ry="4" fill="${safeSubstrateColor}"/><ellipse class="gravel" cx="401" cy="322" rx="6" ry="3" fill="${safeSubstrateColor}"/>
-          <ellipse class="gravel" cx="422" cy="316" rx="5" ry="3" fill="${safeSubstrateColor}"/><ellipse class="gravel" cx="442" cy="322" rx="7" ry="4" fill="${safeSubstrateColor}"/>
-          <ellipse class="gravel" cx="463" cy="315" rx="6" ry="3" fill="${safeSubstrateColor}"/><ellipse class="gravel" cx="483" cy="321" rx="5" ry="3" fill="${safeSubstrateColor}"/>
-          <ellipse class="gravel" cx="504" cy="315" rx="7" ry="4" fill="${safeSubstrateColor}"/><ellipse class="gravel" cx="526" cy="321" rx="5" ry="3" fill="${safeSubstrateColor}"/>
-          <ellipse class="gravel" cx="548" cy="315" rx="7" ry="4" fill="${safeSubstrateColor}"/><ellipse class="gravel" cx="570" cy="321" rx="5" ry="3" fill="${safeSubstrateColor}"/>
-          <ellipse class="gravel" cx="591" cy="315" rx="6" ry="3" fill="${safeSubstrateColor}"/><ellipse class="gravel" cx="612" cy="321" rx="7" ry="4" fill="${safeSubstrateColor}"/>
-        </g>` : nothing}
-        ${substrateType === "soil" ? svg`<path d="M254 310q43-6 86 0t90 1 92-2 112-2m-356 12 38-2m47 2 37-3m70 4 43-3m45 4 37-3" fill="none" stroke="color-mix(in srgb, ${safeSubstrateColor} 68%, #241b16)" stroke-width="2" opacity=".6"/>` : nothing}
-      </g>
-      <g class="${showBackgroundPlants ? "" : "equipment-hidden"}" aria-hidden="true">
-        <path class="stem" d="M340 302q-7-104-1-177m0 176q31-105 49-164m-48 162q-34-97-55-148m192 150q-6-114 9-185m-11 184q34-99 54-147m-52 146q-42-85-59-131m153 132q-9-98 17-153m-17 153q28-78 50-111"/>
-        <path class="plant-back" d="M340 146q-26-26-17-55 23 12 19 43 2-36 24-51 9 30-23 60m45 17q-7-38 17-55 8 28-14 56 24-35 47-31-7 32-48 43m-120-39q-5-35-32-43-5 29 28 48-31-23-50-14 11 27 55 31m155-62q-4-36 21-53 12 29-19 55 26-28 48-19-11 28-49 39m108 65q3-36 30-45 3 30-27 50 31-24 50-13-14 29-54 31m54 31q2-36 25-46 6 29-22 52 28-26 48-18-11 29-51 36"/>
-      </g>
-      <g class="${showMidgroundPlants ? "" : "equipment-hidden"}" aria-hidden="true">
-        <path class="plant-mid" d="M339 237q-27-23-18-48 24 11 20 38 6-29 26-36 4 25-25 43m153-23q-23-26-10-49 21 15 13 40 11-27 32-29-1 25-32 37m-207 3q-25-20-20-42 23 8 24 32 2-27 21-39 9 23-19 47m280 49q-18-23-6-43 18 13 11 35 9-24 29-25-1 23-29 34"/>
-        <path class="plant-vein" d="M339 293l1-144m46 144 3-125m101 123 9-164m-199 163-35-107m277 107 34-82"/>
-      </g>
+      ${substrateMarkup}
+      ${backgroundPlantMarkup}
+      ${rockMarkup}
+      ${woodMarkup}
+      ${midgroundPlantMarkup}
       ${foregroundPlantMarkup}
       ${carpetPlantMarkup}
-      ${rockMarkup}
-      ${coralMarkup}
       <g clip-path="url(#tank-interior-clip)" aria-hidden="true">${shrimpMarkup}</g>
       <g class="${showFish ? "fish-school" : "equipment-hidden"}" aria-hidden="true">${fishMarkup}</g>
       <g class="${showSchoolingFish ? "fish-school" : "equipment-hidden"}" aria-hidden="true">${schoolingFishMarkup}</g>
@@ -787,10 +1433,9 @@ export class PlantedAquariumCard extends LitElement {
     const showCo2 = Boolean(this.entityId("co2")) && this.accessory("co2").show_in_illustration !== false;
     const tankShape = this.config.tank_shape ?? "rectangle";
     const substrateType = resolveSubstrateType(this.config);
-    const substrateColor = resolveSubstrateColor(this.config, substrateType);
-    const hardscapeType = this.config.hardscape_type ?? "rocks";
-    const hardscapeAmount = this.config.hardscape_amount ?? "some";
-    const hardscapeColor = this.config.hardscape_color ?? "#756d60";
+    const substrateColor = resolveSubstrateColor(this.config);
+    const rockStyle = this.config.rocks_stones ?? "none";
+    const woodStyle = this.config.driftwood ?? "none";
     const fishCount = boundedCount(this.config.fish_count, 2, 5);
     const schoolingFishCount = boundedCount(this.config.schooling_fish_count, 5, 10);
     const goldFishCount = boundedCount(this.config.gold_fish_count, 1, 5);
@@ -816,13 +1461,12 @@ export class PlantedAquariumCard extends LitElement {
       schoolingFishColor: this.config.schooling_fish_color ?? "#62c6ca",
       showGoldFish: this.config.show_gold_fish === true,
       goldFishCount,
-      showBackgroundPlants: this.config.show_background_plants ?? this.config.show_plants !== false,
-      showMidgroundPlants: this.config.show_midground_plants ?? this.config.show_plants !== false,
-      foregroundPlantDensity: this.config.foreground_plants ?? (this.config.show_plants !== false ? "some" : "none"),
-      carpetPlantDensity: this.config.carpet_plants ?? "none",
-      hardscapeType,
-      hardscapeAmount,
-      hardscapeColor,
+      backgroundPlantStyle: this.config.background_plants ?? "none",
+      midgroundPlantStyle: this.config.midground_plants ?? "none",
+      foregroundPlantStyle: this.config.foreground_plants ?? "none",
+      carpetPlantStyle: this.config.carpet_plants ?? "none",
+      rockStyle,
+      woodStyle,
       showShrimp: this.config.show_shrimp === true,
       fishCount,
       fishColors: this.fishColors,
@@ -874,8 +1518,9 @@ class PlantedAquariumCardEditor extends LitElement {
     .checkbox-field { min-height: 40px; }
     ha-entity-picker { display: block; }
     ha-icon-picker { display: block; }
-    details { display: grid; gap: 10px; min-width: 0; padding: 8px 0; border-top: 1px solid var(--divider-color); }
+    details:not(.section) { display: grid; gap: 10px; min-width: 0; padding: 8px 0; border-top: 1px solid var(--divider-color); }
     summary { overflow: hidden; color: var(--primary-text-color); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+    .section > summary { padding: 0 6px; }
   `;
 
   setConfig(config: AquariumCardConfig): void {
@@ -950,16 +1595,19 @@ class PlantedAquariumCardEditor extends LitElement {
     this.fireConfig({ ...this.config, substrate_type: (event.currentTarget as HTMLSelectElement).value as SubstrateType });
   }
 
-  private updateHardscapeType(event: Event): void {
-    this.fireConfig({ ...this.config, hardscape_type: (event.currentTarget as HTMLSelectElement).value as HardscapeType });
+  private updateRockStyle(event: Event): void {
+    this.fireConfig({ ...this.config, rocks_stones: (event.currentTarget as HTMLSelectElement).value as RockStyle });
   }
 
-  private updateHardscapeAmount(event: Event): void {
-    this.fireConfig({ ...this.config, hardscape_amount: (event.currentTarget as HTMLSelectElement).value as HardscapeAmount });
+  private updateWoodStyle(event: Event): void {
+    this.fireConfig({ ...this.config, driftwood: (event.currentTarget as HTMLSelectElement).value as WoodStyle });
   }
 
-  private updatePlantDensity(option: "foreground_plants" | "carpet_plants", event: Event): void {
-    this.fireConfig({ ...this.config, [option]: (event.currentTarget as HTMLSelectElement).value as PlantDensity });
+  private updatePlantStyle(option: PlantLayer, event: Event): void {
+    this.fireConfig({
+      ...this.config,
+      [option]: (event.currentTarget as HTMLSelectElement).value as PlantStyle,
+    } as AquariumCardConfig);
   }
 
   private updateCount(option: AquariumCountOption, event: Event): void {
@@ -972,7 +1620,7 @@ class PlantedAquariumCardEditor extends LitElement {
 
   render() {
     return html`<div class="editor">
-      <fieldset class="section"><legend>Card</legend>
+      <details class="section"><summary>Card</summary>
         <div class="field"><label for="name">Card title</label><input id="name" .value=${this.config.name ?? "Planted aquarium"} @input=${this.updateName}></div>
         <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_title !== false} @change=${this.updateShowTitle}>Show title</label>
         <div class="field"><label for="controls-position">Controls position</label>
@@ -980,15 +1628,58 @@ class PlantedAquariumCardEditor extends LitElement {
             <option value="auto">Auto</option><option value="bottom">Bottom</option><option value="right">Right side</option>
           </select>
         </div>
-      </fieldset>
-      <fieldset class="section"><legend>Tank</legend>
+      </details>
+      <details class="section"><summary>Tank</summary>
         <div class="field"><label for="tank-shape">Shape</label>
           <select id="tank-shape" .value=${this.config.tank_shape ?? "rectangle"} @change=${this.updateTankShape}>
             <option value="square">Square</option><option value="rectangle">Rectangle</option><option value="bowl">Bowl</option>
           </select>
         </div>
-      </fieldset>
-      <fieldset class="section"><legend>Livestock</legend>
+      </details>
+      <details class="section"><summary>Substrate</summary>
+        <div class="field"><label for="substrate-type">Substrate</label>
+          <select id="substrate-type" .value=${resolveSubstrateType(this.config)} @change=${this.updateSubstrateType}>
+            ${SUBSTRATE_OPTIONS.map(({ value, label }) => html`<option value=${value}>${label}</option>`)}
+          </select>
+        </div>
+        <div class="field"><label for="substrate-color">Color</label>
+          <input id="substrate-color" class="color-input" type="color" .value=${resolveSubstrateColor(this.config)} @input=${(event: Event) => this.updateColor("substrate_color", event)}></div>
+      </details>
+      <details class="section"><summary>Hardscape</summary>
+        <div class="field"><label for="rocks-stones">Rocks and Stones</label>
+          <select id="rocks-stones" .value=${this.config.rocks_stones ?? "none"} @change=${this.updateRockStyle}>
+            ${ROCK_STYLE_OPTIONS.map(({ value, label }) => html`<option value=${value}>${label}</option>`)}
+          </select>
+        </div>
+        <div class="field"><label for="driftwood">Wood</label>
+          <select id="driftwood" .value=${this.config.driftwood ?? "none"} @change=${this.updateWoodStyle}>
+            ${WOOD_STYLE_OPTIONS.map(({ value, label }) => html`<option value=${value}>${label}</option>`)}
+          </select>
+        </div>
+      </details>
+      <details class="section"><summary>Softscape</summary>
+        <div class="field"><label for="background-plants">Background Plants</label>
+          <select id="background-plants" .value=${this.config.background_plants ?? "none"} @change=${(event: Event) => this.updatePlantStyle("background_plants", event)}>
+            ${BACKGROUND_PLANT_OPTIONS.map(({ value, label }) => html`<option value=${value}>${label}</option>`)}
+          </select>
+        </div>
+        <div class="field"><label for="midground-plants">Midground Plants</label>
+          <select id="midground-plants" .value=${this.config.midground_plants ?? "none"} @change=${(event: Event) => this.updatePlantStyle("midground_plants", event)}>
+            ${MIDGROUND_PLANT_OPTIONS.map(({ value, label }) => html`<option value=${value}>${label}</option>`)}
+          </select>
+        </div>
+        <div class="field"><label for="foreground-plants">Foreground Plants</label>
+          <select id="foreground-plants" .value=${this.config.foreground_plants ?? "none"} @change=${(event: Event) => this.updatePlantStyle("foreground_plants", event)}>
+            ${FOREGROUND_PLANT_OPTIONS.map(({ value, label }) => html`<option value=${value}>${label}</option>`)}
+          </select>
+        </div>
+        <div class="field"><label for="carpet-plants">Carpet Plants</label>
+          <select id="carpet-plants" .value=${this.config.carpet_plants ?? "none"} @change=${(event: Event) => this.updatePlantStyle("carpet_plants", event)}>
+            ${CARPET_PLANT_OPTIONS.map(({ value, label }) => html`<option value=${value}>${label}</option>`)}
+          </select>
+        </div>
+      </details>
+      <details class="section"><summary>Livestock</summary>
         <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_fish !== false} @change=${(event: Event) => this.updateVisibility("show_fish", event)}>Show fish</label>
         ${this.config.show_fish === false ? nothing : html`
           <div class="number-field"><label for="fish-count">Number of fish</label>
@@ -1020,42 +1711,8 @@ class PlantedAquariumCardEditor extends LitElement {
             ${Array.from({ length: 5 }, (_, index) => html`<option value=${index + 1}>${index + 1}</option>`)}
           </select>
         </div>` : nothing}
-      </fieldset>
-      <fieldset class="section"><legend>Aquascape</legend>
-        <div class="field"><label for="substrate-type">Substrate</label>
-          <select id="substrate-type" .value=${resolveSubstrateType(this.config)} @change=${this.updateSubstrateType}>
-            <option value="gravel">Gravel</option><option value="sand">Sand</option><option value="soil">Soil</option><option value="none">None</option>
-          </select>
-        </div>
-        ${resolveSubstrateType(this.config) !== "none" ? html`<div class="field"><label for="substrate-color">Substrate color</label>
-          <input id="substrate-color" class="color-input" type="color" .value=${resolveSubstrateColor(this.config, resolveSubstrateType(this.config))} @input=${(event: Event) => this.updateColor("substrate_color", event)}></div>` : nothing}
-        <div class="field"><label for="hardscape-type">Hardscaping</label>
-          <select id="hardscape-type" .value=${this.config.hardscape_type ?? "rocks"} @change=${this.updateHardscapeType}>
-            <option value="rocks">Rocks</option><option value="coral">Coral</option><option value="none">None</option>
-          </select>
-        </div>
-        ${this.config.hardscape_type !== "none" ? html`
-          <div class="field"><label for="hardscape-amount">Amount</label>
-            <select id="hardscape-amount" .value=${this.config.hardscape_amount ?? "some"} @change=${this.updateHardscapeAmount}>
-              <option value="few">Few</option><option value="some">Some</option><option value="many">Many</option>
-            </select>
-          </div>
-          ${this.config.hardscape_type === "rocks" ? html`<div class="field"><label for="hardscape-color">Rock color</label>
-            <input id="hardscape-color" class="color-input" type="color" .value=${this.config.hardscape_color ?? "#756d60"} @input=${(event: Event) => this.updateColor("hardscape_color", event)}></div>` : nothing}` : nothing}
-        <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_background_plants ?? this.config.show_plants !== false} @change=${(event: Event) => this.updateVisibility("show_background_plants", event)}>Background plants (tall)</label>
-        <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_midground_plants ?? this.config.show_plants !== false} @change=${(event: Event) => this.updateVisibility("show_midground_plants", event)}>Midground plants</label>
-        <div class="field"><label for="foreground-plants">Foreground plants (short)</label>
-          <select id="foreground-plants" .value=${this.config.foreground_plants ?? (this.config.show_plants !== false ? "some" : "none")} @change=${(event: Event) => this.updatePlantDensity("foreground_plants", event)}>
-            <option value="none">None</option><option value="few">Few</option><option value="some">Some</option><option value="many">Many</option>
-          </select>
-        </div>
-        <div class="field"><label for="carpet-plants">Carpet plants</label>
-          <select id="carpet-plants" .value=${this.config.carpet_plants ?? "none"} @change=${(event: Event) => this.updatePlantDensity("carpet_plants", event)}>
-            <option value="none">None</option><option value="few">Few</option><option value="some">Some</option><option value="many">Many</option>
-          </select>
-        </div>
-      </fieldset>
-      <fieldset class="section"><legend>Accessories</legend>
+      </details>
+      <details class="section"><summary>Equipment</summary>
         ${ACCESSORIES.map((control) => {
           const settings = this.config.accessories?.[control] ?? {};
           const entityId = settings.entity || this.config.entities?.[control] || "";
@@ -1098,7 +1755,7 @@ class PlantedAquariumCardEditor extends LitElement {
             ` : nothing}
           </details>`;
         })}
-      </fieldset>
+      </details>
     </div>`;
   }
 }

@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aquarium Plant Study</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Georgia, "Times New Roman", serif;
+      color: #233a30;
+      background: #e5eee8;
+      --ink: #233a30;
+      --moss: #315d43;
+      --paper: #f7f8f2;
+      --line: #c4d2c7;
+      --muted: #627568;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { width: min(1540px, calc(100% - 40px)); margin: 0 auto; padding: 34px 0 70px; }
+    .masthead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 430px); gap: 30px; align-items: end; padding: 0 0 24px; border-bottom: 1px solid var(--line); }
+    .eyebrow, .layer-kicker { color: #5b795f; font: 700 11px/1.3 Arial, sans-serif; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 7px 0 0; font-size: clamp(32px, 4vw, 58px); font-weight: 500; line-height: 1; }
+    .masthead p { margin: 0; color: var(--muted); font: 14px/1.55 Arial, sans-serif; }
+    .composition { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(250px, .75fr); gap: 22px; align-items: stretch; margin: 28px 0 54px; }
+    .live-tank { min-width: 0; height: 410px; }
+    .live-tank planted-aquarium-card { display: block; width: 100%; height: 100%; }
+    .picker-panel { display: grid; align-content: center; gap: 14px; padding: 22px; border-left: 3px solid #6b946d; background: var(--paper); }
+    .picker-panel h2 { margin: 0 0 2px; font-size: 23px; font-weight: 500; }
+    .picker-panel p { margin: 0 0 4px; color: var(--muted); font: 13px/1.45 Arial, sans-serif; }
+    .picker { display: grid; gap: 5px; }
+    .picker label { color: #526657; font: 700 11px/1.2 Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+    .picker select { width: 100%; min-height: 40px; padding: 7px 10px; border: 1px solid #b7c8bb; border-radius: 3px; background: #fff; color: var(--ink); font: 14px Arial, sans-serif; }
+    .reference-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0 0 56px; }
+    .reference { display: grid; grid-template-columns: 102px minmax(0, 1fr); min-height: 108px; overflow: hidden; border: 1px solid var(--line); background: var(--paper); color: inherit; text-decoration: none; }
+    .reference img { display: block; width: 102px; height: 100%; min-height: 108px; object-fit: cover; background: #dce8df; }
+    .reference span { align-self: center; padding: 10px 12px; font: 700 12px/1.35 Arial, sans-serif; }
+    .reference small { display: block; margin-top: 5px; color: var(--muted); font: 11px/1.35 Arial, sans-serif; }
+    .section-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; margin-bottom: 13px; }
+    .section-heading h2 { margin: 0; font-size: 27px; font-weight: 500; }
+    .section-heading p { margin: 0; color: var(--muted); font: 12px Arial, sans-serif; }
+    .layer-section { margin: 0 0 38px; }
+    .layer-heading { display: flex; align-items: baseline; gap: 12px; margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+    .layer-heading h3 { margin: 0; font-size: 20px; font-weight: 500; }
+    .layer-heading span { color: var(--muted); font: 12px Arial, sans-serif; }
+    .specimen-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .specimen { min-width: 0; margin: 0; padding: 9px; border: 1px solid #c8d5ca; background: var(--paper); }
+    .specimen figcaption { display: grid; align-content: start; min-height: 45px; margin: 0 0 6px; }
+    .specimen strong { color: var(--ink); font: 700 13px/1.3 Arial, sans-serif; }
+    .specimen small { margin-top: 3px; color: var(--muted); font: 11px/1.3 Arial, sans-serif; }
+    .tank-frame { height: 190px; overflow: hidden; border: 1px solid #99b4a7; background: #cce5dc; }
+    .tank-frame planted-aquarium-card { display: block; width: 100%; height: 100%; }
+    .footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font: 12px/1.5 Arial, sans-serif; }
+    @media (max-width: 1120px) {
+      .specimen-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .reference-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      main { width: min(100% - 24px, 600px); padding-top: 22px; }
+      .masthead { grid-template-columns: 1fr; gap: 14px; }
+      .composition { grid-template-columns: 1fr; }
+      .live-tank { height: 300px; }
+      .picker-panel { border-left: 0; border-top: 3px solid #6b946d; }
+      .specimen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .tank-frame { height: 165px; }
+      .section-heading { display: block; }
+      .section-heading p { margin-top: 6px; }
+    }
+    @media (max-width: 420px) {
+      .reference-strip { grid-template-columns: 1fr; }
+      .specimen-grid { grid-template-columns: 1fr; }
+      .tank-frame { height: 190px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <div><div class="eyebrow">Aquascape field notes / 01</div><h1>Plant study</h1></div>
+      <p>Species-inspired forms at aquarium scale. Compare the four planting depths, then combine layers in the live tank above.</p>
+    </header>
+
+    <section class="composition" aria-labelledby="composition-title">
+      <div class="live-tank" id="live-tank"></div>
+      <div class="picker-panel">
+        <div><h2 id="composition-title">Live composition</h2><p>Change any layer to check silhouette, scale, and overlap in a planted layout.</p></div>
+        <div class="picker"><label for="pick-background">Background plants</label><select id="pick-background"></select></div>
+        <div class="picker"><label for="pick-midground">Midground plants</label><select id="pick-midground"></select></div>
+        <div class="picker"><label for="pick-foreground">Foreground plants</label><select id="pick-foreground"></select></div>
+        <div class="picker"><label for="pick-carpet">Carpet plants</label><select id="pick-carpet"></select></div>
+      </div>
+    </section>
+
+    <section class="reference-strip" aria-label="Plant and aquarium photo references">
+      <a class="reference" href="https://www.aquariumcoop.com/blogs/aquarium/how-to-choose-aquarium-plants" target="_blank" rel="noreferrer">
+        <img src="https://www.aquariumcoop.com/cdn/shop/articles/how-to-choose-aquarium-plants-7681680.jpg?v=1773071205&width=400" alt="Planted aquarium reference">
+        <span>Planted layout<small>Aquarium Co-Op / real tank reference</small></span>
+      </a>
+      <a class="reference" href="https://www.aquariumcoop.com/products/vallisneria" target="_blank" rel="noreferrer">
+        <img src="https://www.aquariumcoop.com/cdn/shop/files/vallisneria-3119659.jpg?v=1766095159&width=400" alt="Vallisneria growing in a planted aquarium">
+        <span>Vallisneria<small>Long ribbon leaves / background</small></span>
+      </a>
+      <a class="reference" href="https://www.aquariumcoop.com/products/java-fern" target="_blank" rel="noreferrer">
+        <img src="https://www.aquariumcoop.com/cdn/shop/files/java-fern-2575799.jpg?v=1766095159&width=400" alt="Java fern plant reference">
+        <span>Java fern<small>Rhizome and divided fronds / midground</small></span>
+      </a>
+      <a class="reference" href="https://www.aquariumcoop.com/products/cryptocoryne-parva" target="_blank" rel="noreferrer">
+        <img src="https://www.aquariumcoop.com/cdn/shop/files/cryptocoryne-parva-9559277.jpg?v=1766095148&width=400" alt="Cryptocoryne parva in an aquarium">
+        <span>Cryptocoryne parva<small>Compact growth / foreground scale</small></span>
+      </a>
+      <a class="reference" href="https://commons.wikimedia.org/wiki/File:Limnophila_sessiliflora_(Asian_Ambulia)_in_Hyderabad,_AP_W_IMG_1429.jpg" target="_blank" rel="noreferrer">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/4/45/Limnophila_sessiliflora_%28Asian_Ambulia%29_in_Hyderabad%2C_AP_W_IMG_1429.jpg" alt="Limnophila sessiliflora showing its whorled, divided leaves">
+        <span>Limnophila sessiliflora<small>Whorled, finely divided leaves / J.M. Garg</small></span>
+      </a>
+    </section>
+
+    <div class="section-heading"><h2>Species silhouettes</h2><p>All twenty variants shown at the same tank scale</p></div>
+    <div id="galleries"></div>
+    <footer class="footer">Reference imagery: Aquarium Co-Op plant pages and plant-placement guide. Limnophila photo by J.M. Garg, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>. Images remain hosted by their original publishers; select a reference to open its source.</footer>
+  </main>
+  <script type="module">
+    import "/src/index.ts";
+
+    const layers = [
+      { key: "background_plants", id: "background", title: "Background Plants", depth: "Tall stems and ribbon leaves behind the midground.", options: [
+        ["none", "None"], ["vallisneria", "Vallisneria"], ["rotala", "Rotala"], ["limnophila", "Limnophila"], ["amazon_sword", "Amazon Sword"], ["hygrophila", "Hygrophila"],
+      ] },
+      { key: "midground_plants", id: "midground", title: "Midground Plants", depth: "Rhizome plants, rosettes, and compact bushes.", options: [
+        ["none", "None"], ["cryptocoryne_wendtii", "Cryptocoryne wendtii"], ["anubias_nana", "Anubias nana"], ["java_fern", "Java Fern"], ["bucephalandra", "Bucephalandra"], ["staurogyne_repens", "Staurogyne repens"],
+      ] },
+      { key: "foreground_plants", id: "foreground", title: "Foreground Plants", depth: "Low rosettes and small-leaved creeping growth.", options: [
+        ["none", "None"], ["dwarf_hairgrass", "Dwarf Hairgrass"], ["helanthium_tenellum", "Helanthium tenellum"], ["marsilea_hirsuta", "Marsilea hirsuta"], ["glossostigma", "Glossostigma"], ["pogostemon_helferi", "Pogostemon helferi"],
+      ] },
+      { key: "carpet_plants", id: "carpet", title: "Carpet Plants", depth: "Low runners, mats, and branching moss forms at the front.", options: [
+        ["none", "None"], ["monte_carlo", "Monte Carlo"], ["hc_cuba", "HC Cuba"], ["java_moss", "Java Moss"], ["riccia_fluitans", "Riccia fluitans"], ["fissidens_fontanus", "Fissidens fontanus"],
+      ] },
+    ];
+    const hass = {
+      states: { "light.preview": { state: "on", attributes: { friendly_name: "Preview light" } } },
+      callService: async () => {},
+    };
+    const baseConfig = {
+      show_title: false,
+      show_fish: false,
+      show_schooling_fish: false,
+      show_gold_fish: false,
+      show_betta: false,
+      show_shrimp: false,
+      tank_shape: "rectangle",
+      substrate_type: "gravel",
+      rocks_stones: "none",
+      driftwood: "none",
+      entities: {},
+      accessories: { light: { entity: "light.preview", show_in_illustration: false, show_control: false } },
+    };
+    const fillCard = (card, plants, title) => {
+      card.hass = hass;
+      card.setConfig({ ...baseConfig, name: title, ...plants });
+    };
+
+    const current = {
+      background_plants: "vallisneria",
+      midground_plants: "java_fern",
+      foreground_plants: "marsilea_hirsuta",
+      carpet_plants: "monte_carlo",
+    };
+    const liveCard = document.createElement("planted-aquarium-card");
+    document.querySelector("#live-tank").append(liveCard);
+    const updateLive = () => fillCard(liveCard, current, "Live composition");
+    updateLive();
+
+    for (const layer of layers) {
+      const picker = document.querySelector(`#pick-${layer.id}`);
+      for (const [value, label] of layer.options) picker.add(new Option(label, value));
+      picker.value = current[layer.key];
+      picker.addEventListener("change", () => {
+        current[layer.key] = picker.value;
+        updateLive();
+      });
+
+      const section = document.createElement("section");
+      section.className = "layer-section";
+      section.innerHTML = `<header class="layer-heading"><h3>${layer.title}</h3><span>${layer.depth}</span></header><div class="specimen-grid"></div>`;
+      const grid = section.querySelector(".specimen-grid");
+      for (const [value, label] of layer.options.slice(1)) {
+        const figure = document.createElement("figure");
+        figure.className = "specimen";
+        const caption = document.createElement("figcaption");
+        const name = document.createElement("strong");
+        name.textContent = label;
+        const role = document.createElement("small");
+        role.textContent = layer.title.replace(" Plants", "");
+        caption.append(name, role);
+        const frame = document.createElement("div");
+        frame.className = "tank-frame";
+        const card = document.createElement("planted-aquarium-card");
+        frame.append(card);
+        figure.append(caption, frame);
+        grid.append(figure);
+        fillCard(card, { [layer.key]: value }, label);
+      }
+      document.querySelector("#galleries").append(section);
+    }
+  </script>
+</body>
+</html>
