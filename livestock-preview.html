@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Livestock Preview</title>
+  <style>
+    :root { font-family: Georgia, serif; color: #233a30; background: #e5eee8; --primary-text-color: #233a30; --secondary-text-color: #627568; --primary-color: #315d43; --divider-color: #c4d2c7; --secondary-background-color: #f7f8f2; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { width: min(1500px, calc(100% - 32px)); margin: auto; padding: 28px 0 60px; }
+    h1 { margin: 0 0 20px; font-size: 32px; font-weight: 500; }
+    h2 { font-size: 22px; font-weight: 500; }
+    .composition { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+    .tank { height: 440px; min-width: 0; background: #d3e8df; }
+    planted-aquarium-card { display: block; width: 100%; height: 100%; }
+    .editor { padding: 14px; background: #f7f8f2; border: 1px solid #c4d2c7; }
+    .gallery { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    figure { min-width: 0; margin: 0; padding: 10px; background: #f7f8f2; border: 1px solid #c4d2c7; }
+    figcaption { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font: 600 14px sans-serif; }
+    figcaption a { font: 12px sans-serif; color: #315d43; }
+    .specimen { height: 220px; }
+    @media (max-width: 850px) { .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); } .composition { grid-template-columns: 1fr; } .tank { height: 340px; } }
+    @media (max-width: 440px) { .gallery { grid-template-columns: 1fr; } .tank { height: 280px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Livestock preview</h1>
+    <div class="composition"><div class="tank" id="tank"></div><div class="editor"><planted-aquarium-card-editor></planted-aquarium-card-editor></div></div>
+    <h2>Species gallery</h2>
+    <div class="gallery" id="gallery"></div>
+  </main>
+  <script type="module">
+    import "/src/index.ts";
+    const species = [
+      ["betta", "Betta", "Siamese_fighting_fish"], ["tetra", "Tetra", "Neon_tetra"], ["guppy", "Guppy", "Guppy"], ["molly", "Molly", "Poecilia_sphenops"],
+      ["barb", "Barb", "Tiger_barb"], ["platy", "Platy", "Southern_platyfish"], ["corydoras", "Corydoras Catfish", "Corydoras"], ["angelfish", "Angel Fish", "Pterophyllum"],
+      ["goldfish", "Gold Fish", "Goldfish"], ["dwarf_gourami", "Dwarf Gourami", "Dwarf_gourami"], ["discus", "Discus", "Discus_(fish)"], ["shrimp", "Shrimp", "Neocaridina_davidi"],
+      ["clown_loach", "Clown Loach", "Clown_loach"], ["kuhli_loach", "Kuhli Loach", "Kuhli_loach"], ["tiger_loach", "Tiger Loach", "Syncrossus_helodes"],
+      ["nerite_snail", "Nerite Snail", "Neritidae"], ["mystery_snail", "Mystery Snail", "Pomacea_diffusa"], ["assassin_snail", "Assassin Snail", "Anentome_helena"],
+      ["electric_yellow_cichlid", "Electric Yellow Cichlid", "Labidochromis_caeruleus"], ["convict_cichlid", "Convict Cichlid", "Convict_cichlid"], ["peacock_cichlid", "Peacock Cichlid", "Aulonocara_stuartgranti"],
+      ["flowerhorn_cichlid", "Flowerhorn Cichlid", "Flowerhorn_cichlid"], ["demasoni_cichlid", "Demasoni Cichlid", "Chindongo_demasoni"],
+    ];
+    const hass = { states: {}, callService: async () => {} };
+    const base = { type: "custom:planted-aquarium-card", show_title: false, equipment: [], livestock: [] };
+    const card = document.createElement("planted-aquarium-card");
+    card.hass = hass;
+    card.setConfig({ ...base, livestock: [{ type: "tetra", count: 5, schooling: true }, { type: "shrimp", count: 2 }] });
+    document.querySelector("#tank").append(card);
+    const editor = document.querySelector("planted-aquarium-card-editor");
+    editor.hass = hass;
+    editor.setConfig({ ...base, livestock: [{ type: "tetra", count: 5, schooling: true }, { type: "shrimp", count: 2 }] });
+    editor.addEventListener("config-changed", (event) => card.setConfig(event.detail.config));
+    for (const [type, name, reference] of species) {
+      const figure = document.createElement("figure");
+      const caption = document.createElement("figcaption");
+      const label = document.createElement("span");
+      label.textContent = name;
+      const link = document.createElement("a");
+      link.href = `https://en.wikipedia.org/wiki/${reference}`;
+      link.textContent = "Reference";
+      link.target = "_blank";
+      link.rel = "noreferrer";
+      caption.append(label, link);
+      const frame = document.createElement("div");
+      frame.className = "specimen";
+      const specimen = document.createElement("planted-aquarium-card");
+      specimen.hass = hass;
+      specimen.setConfig({ ...base, livestock: [{ type }] });
+      frame.append(specimen);
+      figure.append(caption, frame);
+      document.querySelector("#gallery").append(figure);
+    }
+  </script>
+</body>
+</html>

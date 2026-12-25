@@ -21,15 +21,14 @@ name: Planted aquarium
 show_title: true
 controls_position: auto
 tank_shape: rectangle
-show_fish: true
-fish_count: 2
-show_schooling_fish: false
-schooling_fish_count: 5
-schooling_fish_color: "#62c6ca"
-show_betta: false
-betta_color: "#d24f62"
-show_gold_fish: false
-gold_fish_count: 1
+livestock:
+  - type: tetra
+    color: "#58c4d5"
+    size: 100
+    count: 6
+    schooling: true
+  - type: shrimp
+    count: 2
 substrate_type: gravel
 substrate_color: "#867761"
 rocks_stones: none
@@ -38,8 +37,6 @@ background_plants: none
 midground_plants: none
 foreground_plants: none
 carpet_plants: none
-show_shrimp: false
-shrimp_count: 1
 equipment:
   - type: light
     entity: light.aquarium
@@ -81,11 +78,19 @@ Lights and cooling fans sit above the water; hang-on filters, hang-on UV units, 
 
 Each illustrated item shows animated activity while its entity is on. Off and unavailable items appear inactive, with activity stopped. Reduced-motion settings keep the on indicator visible without animation.
 
-The title is shown by default; set `show_title: false` to hide the header. `controls_position` defaults to `auto`, which chooses the right side or bottom based on the card's current size and updates as the layout changes. Set it to `bottom` or `right` to pin the position; right-side controls use a compact layout. When the card is too small or there are too many controls to fit, an Accessories button opens a scrollable control dialog. Hiding accessory names lets more controls fit inline. Each switch-like control calls the selected entity domain's `turn_on` or `turn_off` service. The filter spray, tank lighting, and CO₂ bubbles reflect their current entity states. The visual editor groups settings into collapsed Card, Tank, Substrate, Hardscape, Softscape, Livestock, and Equipment sections. Regular fish counts can be set from 1 to 5 and shrimp counts from 1 to 3; both use random colors. Schooling fish counts can be set from 1 to 10 and share a selectable color and synchronized movement. Betta remains a single fish with a selectable color, while goldfish counts can be set from 1 to 5 with no color option.
+The title is shown by default; set `show_title: false` to hide the header. `controls_position` defaults to `auto`, which chooses the right side or bottom based on the card's current size and updates as the layout changes. Set it to `bottom` or `right` to pin the position; right-side controls use a compact layout. When the card is too small or there are too many controls to fit, an Accessories button opens a scrollable control dialog. Hiding accessory names lets more controls fit inline. Each switch-like control calls the selected entity domain's `turn_on` or `turn_off` service. The filter spray, tank lighting, and CO₂ bubbles reflect their current entity states. The visual editor groups settings into collapsed Card, Tank, Substrate, Hardscape, Softscape, Livestock, and Equipment sections.
+
+Use **Add Livestock** to add and remove individual entries. Each entry has a species, color, size (50–150%, default 100%), count (1–10, default 1), and schooling setting (default false). Size is relative to each species' illustrated default, not an actual measurement. Schooling synchronizes the movement of members of that entry; it does not indicate whether a real animal should be kept in a group. Available `type` values are `betta`, `tetra`, `guppy`, `molly`, `barb`, `platy`, `corydoras`, `angelfish`, `goldfish`, `dwarf_gourami`, `discus`, `shrimp`, `clown_loach`, `kuhli_loach`, `tiger_loach`, `nerite_snail`, `mystery_snail`, `assassin_snail`, `electric_yellow_cichlid`, `convict_cichlid`, `peacock_cichlid`, `flowerhorn_cichlid`, and `demasoni_cichlid`. Each uses a representative aquarium variety and a species-specific default color, size, and tank depth. These are stylized illustrations, not stocking or compatibility advice. The [livestock preview](http://127.0.0.1:5173/livestock-preview.html) includes links to species references.
+
+Each livestock entry has its own tab; newly added entries open automatically. Use the arrow keys, Home, and End to navigate between tabs.
+
+The cichlid illustrations use the yellow morph of [Labidochromis caeruleus](https://www.seriouslyfish.com/species/labidochromis-caeruleus/), the wild-type [convict](https://www.seriouslyfish.com/species/amatitlania-nigrofasciata/), the male Ngara [Grant's peacock](https://www.seriouslyfish.com/species/aulonocara-stuartgranti/), a pearled [flowerhorn](https://en.wikipedia.org/wiki/Flowerhorn_cichlid), and [Chindongo demasoni](https://www.seriouslyfish.com/species/chindongo-demasoni/) as references. Peacock cichlids and flowerhorns have many other color forms. The generic `snail` type has been removed; select a named snail type instead.
+
+New cards start with no livestock. Older configurations without `livestock` retain their legacy fish settings until a livestock entry is added; adding one switches the scene to the new list. Set `livestock: []` for an empty tank.
 
 Substrate has one style selector with ten popular profiles: Gravel, Fine Gravel, Pea Gravel, Black Aquarium Gravel, Small River Pebbles, Coarse Sand, Fine Sand, Aragonite Sand, Active Aquasoil, and Clay-Based Gravel. All profiles use the same default color (`#867761`); `substrate_color` overrides it for the selected style. Aquarium substrate choices depend on livestock, plants, and water chemistry; see Aquarium Co-Op's [substrate guide](https://www.aquariumcoop.com/blogs/aquarium/aquarium-substrate). The [substrate study](http://127.0.0.1:5173/substrate-preview.html) compares all ten textures.
 
-Hardscape has independent `None`-by-default selectors for Rocks and Stones (Seiryu, Dragon, Lava, Slate, River) and Wood (Spider, Manzanita, Mopani, Malaysian Driftwood, Cholla). Each style has a distinct illustration and can be combined with a style from the other category. Softscape has independent `None`-by-default style selectors for background (Vallisneria, Rotala, Limnophila, Amazon Sword, Hygrophila), midground (Cryptocoryne wendtii, Anubias nana, Java Fern, Bucephalandra, Staurogyne repens), foreground (Dwarf Hairgrass, Helanthium tenellum, Marsilea hirsuta, Glossostigma, Pogostemon helferi), and carpet plants (Monte Carlo, HC Cuba, Java Moss, Riccia fluitans, Fissidens fontanus). Each selected species has a distinct illustration; plant layers render back-to-front, with carpet plants in front. Layer placement follows Aquarium Co-Op's [plant size and placement guidance](https://www.aquariumcoop.com/blogs/aquarium/how-to-choose-aquarium-plants). All plant and hardscape categories default to None. Rectangle tanks and two regular fish are the defaults; shrimp, schooling fish, goldfish, and betta are off by default.
+Hardscape has independent `None`-by-default selectors for Rocks and Stones (Seiryu, Dragon, Lava, Slate, River) and Wood (Spider, Manzanita, Mopani, Malaysian Driftwood, Cholla). Each style has a distinct illustration and can be combined with a style from the other category. Softscape has independent `None`-by-default style selectors for background (Vallisneria, Rotala, Limnophila, Amazon Sword, Hygrophila), midground (Cryptocoryne wendtii, Anubias nana, Java Fern, Bucephalandra, Staurogyne repens), foreground (Dwarf Hairgrass, Helanthium tenellum, Marsilea hirsuta, Glossostigma, Pogostemon helferi), and carpet plants (Monte Carlo, HC Cuba, Java Moss, Riccia fluitans, Fissidens fontanus). Each selected species has a distinct illustration; plant layers render back-to-front, with carpet plants in front. Layer placement follows Aquarium Co-Op's [plant size and placement guidance](https://www.aquariumcoop.com/blogs/aquarium/how-to-choose-aquarium-plants). All plant and hardscape categories default to None; the default tank shape is rectangle.
 
 ## Development
 
@@ -103,3 +108,5 @@ For the hardscape style gallery, use the same Vite server and open `http://127.0
 For the substrate study, use the same Vite server and open `http://127.0.0.1:5173/substrate-preview.html`.
 
 For the equipment position gallery and interactive editor, open `http://127.0.0.1:5173/equipment-preview.html`.
+
+For the livestock gallery and interactive editor, open `http://127.0.0.1:5173/livestock-preview.html`.

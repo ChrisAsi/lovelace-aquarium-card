@@ -17,12 +17,22 @@ type ForegroundPlantStyle = "none" | "dwarf_hairgrass" | "helanthium_tenellum" |
 type CarpetPlantStyle = "none" | "monte_carlo" | "hc_cuba" | "java_moss" | "riccia_fluitans" | "fissidens_fontanus";
 type PlantLayer = "background_plants" | "midground_plants" | "foreground_plants" | "carpet_plants";
 type PlantStyle = BackgroundPlantStyle | MidgroundPlantStyle | ForegroundPlantStyle | CarpetPlantStyle;
+type LivestockType = "betta" | "tetra" | "guppy" | "molly" | "barb" | "platy" | "corydoras" | "angelfish" | "goldfish" | "dwarf_gourami" | "discus" | "shrimp" | "clown_loach" | "kuhli_loach" | "tiger_loach" | "nerite_snail" | "mystery_snail" | "assassin_snail" | "electric_yellow_cichlid" | "convict_cichlid" | "peacock_cichlid" | "flowerhorn_cichlid" | "demasoni_cichlid";
+
+interface AquariumLivestock {
+  type?: LivestockType;
+  color?: string;
+  size?: number;
+  count?: number;
+  schooling?: boolean;
+}
 type AquariumVisibilityOption = "show_fish" | "show_shrimp" | "show_betta" | "show_schooling_fish" | "show_gold_fish";
 type AquariumColorOption = "substrate_color" | "betta_color" | "schooling_fish_color";
 type AquariumCountOption = "fish_count" | "shrimp_count" | "schooling_fish_count" | "gold_fish_count";
 
 interface AquariumCardConfig {
   type?: string;
+  livestock?: AquariumLivestock[];
   name?: string;
   show_title?: boolean;
   controls_position?: "auto" | "bottom" | "right";
@@ -216,6 +226,31 @@ const WOOD_STYLE_OPTIONS: Array<{ value: WoodStyle; label: string }> = [
 ];
 
 const FISH_COLORS = ["#e6a354", "#65b9a2", "#e17f5f", "#d8c65c", "#8a9bda", "#ef91a8"];
+const LIVESTOCK: Record<LivestockType, { label: string; color: string; scale: number; depth: number; motion: "swim" | "bottom" | "crawl" }> = {
+  betta: { label: "Betta", color: "#d24f62", scale: 0.8, depth: 145, motion: "swim" },
+  tetra: { label: "Tetra", color: "#58c4d5", scale: 0.48, depth: 175, motion: "swim" },
+  guppy: { label: "Guppy", color: "#ec9256", scale: 0.55, depth: 140, motion: "swim" },
+  molly: { label: "Molly", color: "#40434a", scale: 0.72, depth: 155, motion: "swim" },
+  barb: { label: "Barb", color: "#e6b964", scale: 0.65, depth: 180, motion: "swim" },
+  platy: { label: "Platy", color: "#ec8a49", scale: 0.62, depth: 165, motion: "swim" },
+  corydoras: { label: "Corydoras Catfish", color: "#c2af91", scale: 0.62, depth: 292, motion: "bottom" },
+  angelfish: { label: "Angel Fish", color: "#c7c9bd", scale: 0.95, depth: 185, motion: "swim" },
+  goldfish: { label: "Gold Fish", color: "#f2a13c", scale: 1.05, depth: 190, motion: "swim" },
+  dwarf_gourami: { label: "Dwarf Gourami", color: "#e27f62", scale: 0.73, depth: 150, motion: "swim" },
+  discus: { label: "Discus", color: "#df8a68", scale: 1.08, depth: 180, motion: "swim" },
+  shrimp: { label: "Shrimp", color: "#d84e4e", scale: 0.55, depth: 298, motion: "bottom" },
+  clown_loach: { label: "Clown Loach", color: "#eb9b49", scale: 0.94, depth: 285, motion: "bottom" },
+  kuhli_loach: { label: "Kuhli Loach", color: "#d89b6e", scale: 0.8, depth: 295, motion: "bottom" },
+  tiger_loach: { label: "Tiger Loach", color: "#cbb17c", scale: 0.88, depth: 290, motion: "bottom" },
+  nerite_snail: { label: "Nerite Snail", color: "#d6b36a", scale: 0.5, depth: 298, motion: "crawl" },
+  mystery_snail: { label: "Mystery Snail", color: "#e3bd5a", scale: 0.72, depth: 298, motion: "crawl" },
+  assassin_snail: { label: "Assassin Snail", color: "#d1ae6d", scale: 0.5, depth: 298, motion: "crawl" },
+  electric_yellow_cichlid: { label: "Electric Yellow Cichlid", color: "#f6d925", scale: 0.82, depth: 215, motion: "swim" },
+  convict_cichlid: { label: "Convict Cichlid", color: "#a3b8c2", scale: 0.9, depth: 220, motion: "swim" },
+  peacock_cichlid: { label: "Peacock Cichlid", color: "#247ad5", scale: 0.94, depth: 215, motion: "swim" },
+  flowerhorn_cichlid: { label: "Flowerhorn Cichlid", color: "#e04e59", scale: 1.18, depth: 190, motion: "swim" },
+  demasoni_cichlid: { label: "Demasoni Cichlid", color: "#63c7f1", scale: 0.72, depth: 230, motion: "swim" },
+};
 const SHRIMP_COLORS = ["#d84e4e", "#ed7a42", "#d84e83", "#bb5540"];
 const DEFAULT_SUBSTRATE_COLOR = "#867761";
 const SUBSTRATE_OPTIONS: Array<{ value: SubstrateType; label: string; particle: SubstrateParticle; spacing: number; size: number; rows: number }> = [
@@ -233,6 +268,49 @@ const SUBSTRATE_OPTIONS: Array<{ value: SubstrateType; label: string; particle: 
 
 function boundedCount(value: number | undefined, fallback: number, maximum: number): number {
   return Number.isFinite(value) ? Math.min(maximum, Math.max(1, Math.floor(value as number))) : fallback;
+}
+
+function constrainLivestockPosition(tankShape: TankShape, x: number, y: number, horizontalRadius: number, verticalRadius: number) {
+  const bowlLeftAt = (height: number) => {
+    if (height <= 181) return 307 + (height - 68) * 7 / 113;
+    const progress = (212 - Math.sqrt(212 ** 2 - 240 * (height - 181))) / 120;
+    return 314 + 12 * progress + 51 * progress ** 2;
+  };
+  let bottom = 333;
+  if (tankShape === "bowl" && 443.5 - horizontalRadius < 377) {
+    const progress = (Math.sqrt(12 ** 2 + 204 * (443.5 - horizontalRadius - 314)) - 12) / 102;
+    bottom = 181 + 212 * progress - 60 * progress ** 2;
+  }
+  const constrainedY = Math.max(68 + verticalRadius, Math.min(bottom - verticalRadius, y));
+  const left = tankShape === "bowl" ? bowlLeftAt(constrainedY + verticalRadius) : tankShape === "square" ? 310 : 247;
+  const right = tankShape === "bowl" ? 887 - left : tankShape === "square" ? 577 : 640;
+  return { x: Math.max(left + horizontalRadius, Math.min(right - horizontalRadius, x)), y: constrainedY };
+}
+
+function livestockIllustration(type: LivestockType, color: string) {
+  const outline = "#504b43";
+  if (type === "shrimp") return svg`<g fill=${color} stroke=${outline} stroke-width="1.3"><path d="M-23 0l-9-7 3 12 8 3M-23 0q5-13 18-12 17 0 23 10l10 3-10 7q-20 9-41-4z"/><path d="M-12-10q6 8 3 17m7-19q6 8 3 19m7-17q5 7 2 14M-15 7l-6 7m13-5-3 7m10-7v7m6-8 5 7M14-8q10-14 19-14M14-8q14-8 21-7" fill="none"/><circle cx="14" cy="-7" r="1.7" fill="#222"/></g>`;
+  if (["nerite_snail", "mystery_snail", "assassin_snail"].includes(type)) return svg`<g stroke=${outline} stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-18 8q5-6 15-6h13l9-5 3-8m-7 8 1-8M-18 8q12 6 36 2l4-4" fill="#b9aa91"/>${type === "assassin_snail" ? svg`<path d="M-14 5Q-16-5-8-9L-17-20 3-14Q16-9 13 4Z" fill=${color}/><path d="M-12-15l8 7m-6 2L5 2" fill="none" stroke="#5d4933" stroke-width="4"/>` : svg`<ellipse cx="-2" cy="-3" rx="15" ry=${type === "mystery_snail" ? 16 : 12} fill=${color}/>${type === "nerite_snail" ? svg`<path d="M-12-11l7 16m-1-20 8 20m0-19 7 14" fill="none" stroke="#52472f" stroke-width="3"/>` : svg`<path d="M5-5q0-8-8-7-8 1-7 9 1 7 7 6 5-1 4-5-1-3-4-2" fill="none" opacity=".55"/>`}`}</g>`;
+  if (["electric_yellow_cichlid", "convict_cichlid", "peacock_cichlid", "flowerhorn_cichlid", "demasoni_cichlid"].includes(type)) {
+    const flowerhorn = type === "flowerhorn_cichlid";
+    return svg`<g stroke="#35434a" stroke-width="1.1" stroke-linejoin="round">
+      <path d="M-22-2Q-33-16-41-14L-38 0-41 14Q-31 16-22 4Z" fill=${color}/>
+      <path d="M-18-10Q-16-21-5-22L17-20 24-13 15-9M-14 10Q-8 20 9 20L20 12 12 8" fill=${color}/>
+      ${type === "electric_yellow_cichlid" ? svg`<path d="M-17-15Q-8-22 6-21l11 1 5 5Q4-18-17-12Z" fill="#252e30" stroke="none"/><path d="M-3 16l11 3 9-7-2 7-11 5z" fill="#252e30" stroke="none"/>` : nothing}
+      <path d=${flowerhorn ? "M-23 0Q-19-15 6-15 10-29 23-26 35-23 33-10 39-4 35 3 28 15 7 16-14 16-23 5Z" : "M-23 0Q-17-14 4-14 22-14 31-5 36 0 31 5 23 15 4 15-16 14-23 4Z"} fill=${color}/>
+      ${type === "convict_cichlid" ? svg`<path d="M-18-7l1 14M-13-11l1 22M-7-13l1 26M-1-14l1 28M5-14l1 28M11-13l1 26M17-11l1 22M23-8l1 15" fill="none" stroke="#39454d" stroke-width="3.2" opacity=".85"/>` : nothing}
+      ${type === "demasoni_cichlid" ? svg`<path d="M-20-5l1 10M-15-10l1 20M-9-12l1 24M-3-13l1 26M3-13l1 26M9-13l1 26M15-11l1 22M21-8l1 16M27-5l1 9" fill="none" stroke="#172e65" stroke-width="3.5"/><path d="M-14-17l2 5m5-7 2 6m5-7 2 6m5-6 2 6m5-5 2 6" fill="none" stroke="#1c3470" stroke-width="2.5"/>` : nothing}
+      ${type === "peacock_cichlid" ? svg`<path d="M-22-1Q-15-12 2-13L7-13Q0-3 1 14-15 13-22 4Z" fill="#df8543" stroke="none" opacity=".95"/><path d="M-38-10l11 8m-11-3 12 4m-12 7 11-4m-11 9 10-7" fill="none" stroke="#e88e47" stroke-width="2"/><g fill="#359bea" stroke="none">${[[-16,-5],[-11,-8],[-6,-10],[-1,-10],[-18,0],[-13,-2],[-8,-4],[-3,-5],[-17,5],[-12,3],[-7,1],[-2,0],[-12,8],[-7,6],[-2,5],[-5,10]].map(([x, y]) => svg`<ellipse cx=${x} cy=${y} rx="1" ry="1.6"/>`)}</g><path d="M-17-17Q-5-23 14-19" fill="none" stroke="#96dff2" stroke-width="2"/><path d="M9-7q4 2 5 6m-4 4 4 3m-3 2 3 2" fill="none" stroke="#8ed8eb" stroke-width="1.4"/>` : nothing}
+      ${flowerhorn ? svg`<path d="M-18 1q5-4 9 0 3-5 7-1 4-4 8 0 4-3 7 0" fill="none" stroke="#392b38" stroke-width="4" stroke-linecap="round"/><g fill="#a5ece8" stroke="none">${[[-16,-7],[-11,-10],[-5,-8],[1,-10],[7,-9],[-18,7],[-12,10],[-6,7],[0,10],[6,7],[12,9],[17,-6],[22,-11],[13,-14],[-27,-7],[-30,4],[-8,-17],[0,-19],[8,-18],[-5,17],[2,18]].map(([x, y]) => svg`<circle cx=${x} cy=${y} r="1.2"/>`)}</g>` : nothing}
+      <path d="M19-8q-5 7-1 16" fill="none" stroke="#f5f4e3" opacity=".5"/><circle cx="26" cy="-4" r="2.2" fill=${flowerhorn ? "#b62025" : "#1c282d"} stroke="#f4edcf" stroke-width=".7"/><path d="M30 3q4 1 5-1" fill="none"/>
+    </g>`;
+  }
+  if (type === "kuhli_loach") return svg`<g stroke=${outline} stroke-width="1.3"><path d="M-35-2q10-9 24-5t28-1q12-3 19 5-3 7-16 7Q5 3-9 7t-25-3l-6 3z" fill=${color}/><path d="M-25-7l3 13m7-13 4 14m6-13 5 13m6-13 5 10m5-12 5 10" stroke="#54433d" stroke-width="4"/><circle cx="28" cy="-2" r="1.5" fill="#222"/><path d="M34 1l8 4m-8-3 7 7" fill="none"/></g>`;
+  if (type === "angelfish") return svg`<g fill=${color} stroke=${outline} stroke-width="1.3" stroke-linejoin="round"><path d="M-12-12L0-39 12-15Q26-10 31 0q-6 13-19 17L0 40-12 14-27 21l8-21-8-21z"/><path d="M-8-15l-1 30M2-20L1 22M12-15l-1 30" fill="none" stroke="#444b4c" stroke-width="3"/><path d="M10 15l4 22m-1-22 8 23" fill="none"/><circle cx="23" cy="-3" r="2" fill="#242928"/></g>`;
+  if (type === "discus") return svg`<g fill=${color} stroke=${outline} stroke-width="1.3"><path d="M-18-5l-13-9 2 26 12-7"/><ellipse cx="0" cy="0" rx="23" ry="27"/><path d="M-14-18q12 5 28 1M-19-9q16 5 36 0M-20 0q17 5 38 0M-18 9q16 5 32 0M-13 18q12 4 24-1" fill="none" stroke="#69c4c0" stroke-width="2"/><circle cx="16" cy="-5" r="2" fill="#222"/></g>`;
+  const longTail = type === "betta" || type === "guppy" || type === "goldfish";
+  const body = type === "clown_loach" || type === "tiger_loach" ? "M-23 0Q-16-12 6-12 24-11 30-2 23 10 5 11-16 11-23 3Z" : "M-20 0Q-15-14 5-14 24-13 30 0 24 13 5 14-15 13-20 2Z";
+  return svg`<g stroke=${outline} stroke-width="1.2" stroke-linejoin="round"><path d=${longTail ? "M-18 0Q-34-21-46-17L-40 0-46 17Q-30 20-18 4Z" : "M-19 0l-15-11 3 11-3 11z"} fill=${color}/><path d="M-9-11q5-13 18-12l5 13M-8 10q8 12 20 9l4-10" fill=${color}/><path d=${body} fill=${color}/>${type === "tetra" ? svg`<path d="M-19 0h42" stroke="#7feeff" stroke-width="3"/><path d="M-19 5h21" stroke="#e94d4c" stroke-width="4"/>` : nothing}${["barb", "clown_loach", "tiger_loach"].includes(type) ? svg`<path d="M-14-9l2 18M-3-12L-1 11M10-11l2 20" fill="none" stroke="#34332f" stroke-width=${type === "clown_loach" ? "5" : "3"}/>` : nothing}${type === "dwarf_gourami" ? svg`<path d="M-10-10l-6 17M0-12L-6 11M10-12L4 11M17-9l-5 17" stroke="#77d4d0" stroke-width="2.5"/><path d="M12 12l5 22m-2-22 9 20" fill="none"/>` : nothing}${type === "corydoras" ? svg`<path d="M-11-8q9 8 18 0M-13 1h24M27 5l8 7m-8-7 9 3" fill="none" stroke="#776c5d" stroke-width="2"/>` : nothing}${type === "guppy" ? svg`<circle cx="-31" cy="-6" r="2" fill="#f8d68b"/><circle cx="-34" cy="5" r="2" fill="#f8d68b"/>` : nothing}<path d="M10-8q-5 8 0 16" fill="none" stroke="#fff" opacity=".35"/><circle cx="22" cy="-3" r="2" fill="#202b29" stroke="#fff" stroke-width=".6"/></g>`;
 }
 
 function resolveSubstrateType(config: AquariumCardConfig): SubstrateType {
@@ -295,7 +373,7 @@ export class PlantedAquariumCard extends LitElement {
   private resizeObserver?: ResizeObserver;
 
   static getStubConfig(): AquariumCardConfig {
-    return { name: "Planted aquarium", show_title: true, controls_position: "auto", equipment: [] };
+    return { name: "Planted aquarium", show_title: true, controls_position: "auto", equipment: [], livestock: [] };
   }
 
   static getConfigElement(): HTMLElement {
@@ -408,7 +486,9 @@ export class PlantedAquariumCard extends LitElement {
     .cholla-wood { fill: #a47d55; stroke: #634a34; stroke-width: 2; stroke-linejoin: round; }
     .wood-hole { fill: #40352a; stroke: #c09a6b; stroke-width: 1.6; }
     .fish-school { clip-path: url(#tank-interior-clip); transform-box: view-box; transition: transform .75s ease; }
-    .light-off .fish-school { transform: translateY(14%); }
+    .livestock-motion { transform-box: fill-box; transform-origin: center; animation: livestock-swim 12s ease-in-out infinite; }
+    .livestock-bottom { animation-name: livestock-bottom; animation-duration: 9s; }
+    .livestock-crawl { animation-name: livestock-crawl; animation-duration: 60s; animation-timing-function: linear; }
     .fish { transform-box: fill-box; transform-origin: center; animation: swim 11s ease-in-out infinite; }
     .fish-two { animation-delay: -5s; animation-duration: 13s; }
     .schooling-fish { transform-box: fill-box; transform-origin: center; animation: swim 9s ease-in-out infinite; }
@@ -475,6 +555,9 @@ export class PlantedAquariumCard extends LitElement {
       94% { transform: translateX(-22px) scaleX(-1); }
       100% { transform: translateX(-22px) scaleX(1); }
     }
+    @keyframes livestock-swim { 0%, 100% { transform: translateX(-20px) scaleX(1); } 45% { transform: translateX(20px) scaleX(1); } 50% { transform: translateX(20px) scaleX(-1); } 95% { transform: translateX(-20px) scaleX(-1); } }
+    @keyframes livestock-bottom { 0%, 100% { transform: translateX(-12px); } 50% { transform: translateX(12px); } }
+    @keyframes livestock-crawl { 0%, 100% { transform: translateX(-8px); } 50% { transform: translateX(8px); } }
     @keyframes tail-wag { to { transform: rotate(12deg); } }
     @keyframes shrimp-walk { 0%, 100% { transform: translateX(-18px) translateY(1px); } 50% { transform: translateX(18px) translateY(-2px); } }
     @keyframes shrimp-legs { to { transform: translateY(2px); } }
@@ -1333,11 +1416,33 @@ export class PlantedAquariumCard extends LitElement {
     const safeColor = (color: string, fallback: string) => /^#[\da-f]{6}$/i.test(color) ? color : fallback;
     const safeSubstrateColor = safeColor(substrateColor, DEFAULT_SUBSTRATE_COLOR);
     const safeBettaColor = safeColor(bettaColor, "#d24f62");
+    const livestockMarkup = (this.config?.livestock ?? []).map((item, groupIndex) => {
+      if (!item.type || !Object.hasOwn(LIVESTOCK, item.type)) return nothing;
+      const type = item.type;
+      const profile = LIVESTOCK[type];
+      const count = boundedCount(item.count, 1, 10);
+      const scale = profile.scale * (Number.isFinite(item.size) ? Math.min(150, Math.max(50, item.size!)) : 100) / 100;
+      const color = safeColor(item.color ?? profile.color, profile.color);
+      const schooling = item.schooling === true;
+      const centerX = 390 + (groupIndex % 3) * 55;
+      return svg`<g data-livestock=${type}>${Array.from({ length: count }, (_, index) => {
+        const x = schooling ? centerX + (index % 3 - 1) * Math.max(38, 65 * scale) + (Math.floor(index / 3) % 2) * 16 : 345 + ((index * 67 + groupIndex * 43) % 205);
+        const y = profile.depth + (profile.motion === "swim" ? (schooling ? (Math.floor(index / 3) - 1) * Math.max(22, 38 * scale) : (index % 3 - 1) * 23) : 0);
+        const travel = profile.motion === "crawl" ? 8 : profile.motion === "bottom" ? 12 : 20;
+        const horizontalExtent = type.endsWith("_snail") ? 24 : type === "shrimp" ? 37 : type === "angelfish" || type === "discus" ? 32 : type === "kuhli_loach" ? 43 : ["betta", "guppy", "goldfish"].includes(type) ? 48 : type.endsWith("_cichlid") ? 42 : 36;
+        const verticalExtent = type.endsWith("_snail") ? 23 : type === "shrimp" ? 25 : type === "angelfish" ? 41 : type === "discus" ? 28 : type === "kuhli_loach" ? 12 : type.endsWith("_cichlid") ? 30 : 35;
+        const position = constrainLivestockPosition(tankShape, x, y, horizontalExtent * scale + travel + 3, verticalExtent * scale + 3);
+        const animation = profile.motion === "crawl" ? "livestock-crawl" : profile.motion === "bottom" ? "livestock-bottom" : "";
+        const delay = schooling ? -groupIndex * 1.7 : -(groupIndex * 1.7 + index * 2.3);
+        return svg`<g transform="translate(${position.x} ${position.y})"><g class="livestock-motion ${animation}" style="animation-delay:${delay}s"><g transform="scale(${scale})">${livestockIllustration(type, color)}</g></g></g>`;
+      })}</g>`;
+    });
     const fishPositions = [{ x: 405, y: 180 }, { x: 520, y: 224 }, { x: 355, y: 238 }, { x: 500, y: 143 }, { x: 440, y: 115 }];
     const fishMarkup = Array.from({ length: showFish ? fishCount : 0 }, (_, fishIndex) => {
-      const position = fishPositions[fishIndex] ?? fishPositions[0];
       const fishColor = fishColors[fishIndex] ?? FISH_COLORS[fishIndex % FISH_COLORS.length];
       const fishScale = fishIndex === 3 ? 0.78 : fishIndex === 2 ? 0.9 : 1;
+      const original = fishPositions[fishIndex] ?? fishPositions[0];
+      const position = constrainLivestockPosition(tankShape, original.x, original.y, 55 * fishScale, 20 * fishScale);
       return svg`<g transform="translate(${position.x} ${position.y}) scale(${fishScale})">
         <g class="fish" style="animation-delay:${fishIndex * -3.2}s; animation-duration:${11 + fishIndex}s">
           <path d="M-15 0l-14-10v20z" fill="${fishColor}" stroke="#765538" stroke-width="1.3"/>
@@ -1355,7 +1460,8 @@ export class PlantedAquariumCard extends LitElement {
     const safeSchoolingFishColor = safeColor(schoolingFishColor, "#62c6ca");
     const schoolingFishMarkup = Array.from({ length: showSchoolingFish ? schoolingFishCount : 0 }, (_, fishIndex) => {
       const [xOffset, yOffset] = schoolingOffsets[fishIndex] ?? schoolingOffsets[0];
-      return svg`<g transform="translate(${470 + xOffset} ${157 + yOffset}) scale(.58)">
+      const position = constrainLivestockPosition(tankShape, 470 + xOffset, 157 + yOffset, 33, 12);
+      return svg`<g transform="translate(${position.x} ${position.y}) scale(.58)">
         <g class="schooling-fish">
           <path d="M-15 0l-14-10v20z" fill="${safeSchoolingFishColor}" stroke="#315d62" stroke-width="1.3"/>
           <ellipse cx="0" cy="0" rx="19" ry="10" fill="${safeSchoolingFishColor}" stroke="#315d62" stroke-width="1.5"/>
@@ -1366,8 +1472,9 @@ export class PlantedAquariumCard extends LitElement {
     });
     const goldFishPositions = [{ x: 390, y: 205 }, { x: 535, y: 177 }, { x: 465, y: 245 }, { x: 550, y: 120 }, { x: 365, y: 155 }];
     const goldFishMarkup = Array.from({ length: showGoldFish ? goldFishCount : 0 }, (_, fishIndex) => {
-      const position = goldFishPositions[fishIndex] ?? goldFishPositions[0];
       const scale = fishIndex === 4 ? 0.82 : fishIndex === 3 ? 0.9 : 1;
+      const original = goldFishPositions[fishIndex] ?? goldFishPositions[0];
+      const position = constrainLivestockPosition(tankShape, original.x, original.y, 70 * scale, 26 * scale);
       return svg`<g transform="translate(${position.x} ${position.y}) scale(${scale})">
         <g class="gold-fish" style="animation-delay:${fishIndex * -2.4}s">
           <path d="M-15 0q-17-19-30-13 3 10 17 15-14 5-17 15 14 7 30-10z" fill="#f49a32" stroke="#8a4c24" stroke-width="1.5"/>
@@ -1387,7 +1494,8 @@ export class PlantedAquariumCard extends LitElement {
     const carpetPlantMarkup = this.renderCarpetPlant(carpetPlantStyle);
     const shrimpPositions = [{ x: 410, y: 280 }, { x: 500, y: 294 }, { x: 455, y: 270 }];
     const shrimpMarkup = Array.from({ length: showShrimp ? shrimpCount : 0 }, (_, shrimpIndex) => {
-      const position = shrimpPositions[shrimpIndex] ?? shrimpPositions[0];
+      const original = shrimpPositions[shrimpIndex] ?? shrimpPositions[0];
+      const position = constrainLivestockPosition(tankShape, original.x, original.y, 54, 27);
       const shrimpColor = shrimpColors[shrimpIndex] ?? SHRIMP_COLORS[shrimpIndex % SHRIMP_COLORS.length];
       return svg`<g transform="translate(${position.x} ${position.y})">
         <g class="shrimp-motion" style="animation-delay:${shrimpIndex * -1.7}s">
@@ -1405,6 +1513,7 @@ export class PlantedAquariumCard extends LitElement {
     const standX = tankShape === "square" ? 304 : tankShape === "bowl" ? 348 : 240;
     const standWidth = tankShape === "square" ? 279 : tankShape === "bowl" ? 191 : 407;
     const viewBox = tankShape === "rectangle" ? "220 0 447 375" : "284 0 319 375";
+    const bettaPosition = constrainLivestockPosition(tankShape, 462, 263, 79, 31);
     return html`<svg class="${lightOn ? "" : "light-off"}"
       viewBox="${viewBox}" role="img" aria-label="${tankShape} aquarium">
       <defs>
@@ -1427,12 +1536,12 @@ export class PlantedAquariumCard extends LitElement {
       ${foregroundPlantMarkup}
       ${carpetPlantMarkup}
       ${this.renderEquipmentIllustrations(equipment, tankShape, "interior")}
-      <g clip-path="url(#tank-interior-clip)" aria-hidden="true">${shrimpMarkup}</g>
+      ${this.config?.livestock === undefined ? svg`<g clip-path="url(#tank-interior-clip)" aria-hidden="true">${shrimpMarkup}</g>
       <g class="${showFish ? "fish-school" : "equipment-hidden"}" aria-hidden="true">${fishMarkup}</g>
       <g class="${showSchoolingFish ? "fish-school" : "equipment-hidden"}" aria-hidden="true">${schoolingFishMarkup}</g>
       <g class="${showGoldFish ? "fish-school" : "equipment-hidden"}" aria-hidden="true">${goldFishMarkup}</g>
       <g class="${showBetta ? "fish-school" : "equipment-hidden"}" aria-hidden="true">
-        <g transform="translate(462 263)">
+        <g transform="translate(${bettaPosition.x} ${bettaPosition.y})">
           <g class="fish betta-fish">
             <path d="M-20 0q-20-24-34-4 10 18 34 8z" fill="${safeBettaColor}" stroke="#60404a" stroke-width="2"/>
             <path d="M-16 0q4-17 26-15 17 1 22 15-7 15-27 15Q-12 14-16 0z" fill="${safeBettaColor}" stroke="#60404a" stroke-width="2"/>
@@ -1441,7 +1550,7 @@ export class PlantedAquariumCard extends LitElement {
             <circle cx="20" cy="-3" r="2" fill="#182b28" stroke="#fff" stroke-width="1"/>
           </g>
         </g>
-      </g>
+      </g>` : svg`<g aria-hidden="true">${livestockMarkup}</g>`}
       </g>
       ${this.renderEquipmentIllustrations(equipment, tankShape, "rim")}
       <path d="M${standX} 339h${standWidth}" stroke="#66786d" stroke-width="4" stroke-linecap="round"/>
@@ -1525,6 +1634,7 @@ class PlantedAquariumCardEditor extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
   @state() private config: AquariumCardConfig = { entities: {} };
   @state() private selectedEquipment = 0;
+  @state() private selectedLivestock = 0;
 
   static styles = css`
     :host { display: block; color: var(--primary-text-color); }
@@ -1557,6 +1667,7 @@ class PlantedAquariumCardEditor extends LitElement {
   setConfig(config: AquariumCardConfig): void {
     this.config = { ...config, equipment: config.equipment ? [...config.equipment] : [] };
     this.selectedEquipment = Math.min(this.selectedEquipment, Math.max(0, (config.equipment?.length ?? 0) - 1));
+    this.selectedLivestock = Math.min(this.selectedLivestock, Math.max(0, (config.livestock?.length ?? 0) - 1));
   }
 
   private fireConfig(config: AquariumCardConfig): void {
@@ -1586,6 +1697,12 @@ class PlantedAquariumCardEditor extends LitElement {
     this.fireConfig({ ...this.config, equipment });
   }
 
+  private updateLivestock(index: number, patch: Partial<AquariumLivestock>): void {
+    const livestock = [...(this.config.livestock ?? [])];
+    livestock[index] = { ...livestock[index], ...patch };
+    this.fireConfig({ ...this.config, livestock });
+  }
+
   private selectEquipmentWithKeyboard(event: KeyboardEvent, index: number): void {
     const count = this.config.equipment?.length ?? 0;
     let selected = index;
@@ -1597,6 +1714,19 @@ class PlantedAquariumCardEditor extends LitElement {
     event.preventDefault();
     this.selectedEquipment = selected;
     this.updateComplete.then(() => this.renderRoot.querySelector<HTMLButtonElement>(`#equipment-tab-${selected}`)?.focus());
+  }
+
+  private selectLivestockWithKeyboard(event: KeyboardEvent, index: number): void {
+    const count = this.config.livestock?.length ?? 0;
+    let selected = index;
+    if (event.key === "ArrowRight") selected = (index + 1) % count;
+    else if (event.key === "ArrowLeft") selected = (index - 1 + count) % count;
+    else if (event.key === "Home") selected = 0;
+    else if (event.key === "End") selected = count - 1;
+    else return;
+    event.preventDefault();
+    this.selectedLivestock = selected;
+    this.updateComplete.then(() => this.renderRoot.querySelector<HTMLButtonElement>(`#livestock-tab-${selected}`)?.focus());
   }
 
   private updateAccessory(control: AquariumControl, key: keyof AquariumAccessoryConfig, value: string | boolean | undefined): void {
@@ -1749,37 +1879,31 @@ class PlantedAquariumCardEditor extends LitElement {
         </div>
       </details>
       <details class="section"><summary>Livestock</summary>
-        <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_fish !== false} @change=${(event: Event) => this.updateVisibility("show_fish", event)}>Show fish</label>
-        ${this.config.show_fish === false ? nothing : html`
-          <div class="number-field"><label for="fish-count">Number of fish</label>
-            <select id="fish-count" class="number-input" .value=${String(boundedCount(this.config.fish_count, 2, 5))} @change=${(event: Event) => this.updateCount("fish_count", event)}>
-              <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
-            </select>
-          </div>`}
-        <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_schooling_fish === true} @change=${(event: Event) => this.updateVisibility("show_schooling_fish", event)}>Show schooling fish</label>
-        ${this.config.show_schooling_fish === true ? html`
-          <div class="number-field"><label for="schooling-fish-count">Number of schooling fish</label>
-            <select id="schooling-fish-count" class="number-input" @change=${(event: Event) => this.updateCount("schooling_fish_count", event)}>
-              ${Array.from({ length: 10 }, (_, index) => html`<option value=${index + 1}>${index + 1}</option>`)}
-            </select>
-          </div>
-          <div class="field"><label for="schooling-fish-color">Schooling fish color</label>
-            <input id="schooling-fish-color" class="color-input" type="color" .value=${this.config.schooling_fish_color ?? "#62c6ca"} @input=${(event: Event) => this.updateColor("schooling_fish_color", event)}></div>` : nothing}
-        <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_betta === true} @change=${(event: Event) => this.updateVisibility("show_betta", event)}>Show betta</label>
-        ${this.config.show_betta === true ? html`<div class="field"><label for="betta-color">Betta color</label>
-          <input id="betta-color" class="color-input" type="color" .value=${this.config.betta_color ?? "#d24f62"} @input=${(event: Event) => this.updateColor("betta_color", event)}></div>` : nothing}
-        <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_shrimp === true} @change=${(event: Event) => this.updateVisibility("show_shrimp", event)}>Show cherry shrimp</label>
-        ${this.config.show_shrimp === true ? html`<div class="number-field"><label for="shrimp-count">Number of shrimp</label>
-          <select id="shrimp-count" class="number-input" .value=${String(boundedCount(this.config.shrimp_count, 1, 3))} @change=${(event: Event) => this.updateCount("shrimp_count", event)}>
-            <option value="1">1</option><option value="2">2</option><option value="3">3</option>
-          </select>
+        ${(this.config.livestock?.length ?? 0) > 0 ? html`<div class="equipment-tabs" role="tablist" aria-label="Livestock">
+          ${this.config.livestock!.map((item, index) => html`<button class="equipment-tab" id="livestock-tab-${index}" type="button" role="tab" aria-selected=${index === this.selectedLivestock} aria-controls="livestock-panel-${index}" tabindex=${index === this.selectedLivestock ? 0 : -1} @click=${() => { this.selectedLivestock = index; }} @keydown=${(event: KeyboardEvent) => this.selectLivestockWithKeyboard(event, index)}>${index + 1}. ${item.type && LIVESTOCK[item.type] ? LIVESTOCK[item.type].label : "New livestock"}</button>`)}
         </div>` : nothing}
-        <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_gold_fish === true} @change=${(event: Event) => this.updateVisibility("show_gold_fish", event)}>Show goldfish</label>
-        ${this.config.show_gold_fish === true ? html`<div class="number-field"><label for="gold-fish-count">Number of goldfish</label>
-          <select id="gold-fish-count" class="number-input" @change=${(event: Event) => this.updateCount("gold_fish_count", event)}>
-            ${Array.from({ length: 5 }, (_, index) => html`<option value=${index + 1}>${index + 1}</option>`)}
-          </select>
-        </div>` : nothing}
+        ${(this.config.livestock ?? []).map((item, index) => index !== this.selectedLivestock ? html`<div role="tabpanel" id="livestock-panel-${index}" aria-labelledby="livestock-tab-${index}" hidden></div>` : html`<div class="equipment-form" role="tabpanel" id="livestock-panel-${index}" aria-labelledby="livestock-tab-${index}">
+          <div class="equipment-heading"><strong>${item.type && LIVESTOCK[item.type] ? LIVESTOCK[item.type].label : "New livestock"}</strong><button class="equipment-button" type="button" @click=${() => {
+            const livestock = (this.config.livestock ?? []).filter((_, itemIndex) => itemIndex !== index);
+            this.selectedLivestock = Math.min(index, Math.max(0, livestock.length - 1));
+            this.fireConfig({ ...this.config, livestock });
+            this.updateComplete.then(() => this.renderRoot.querySelector<HTMLButtonElement>(livestock.length ? `#livestock-tab-${this.selectedLivestock}` : "#add-livestock")?.focus());
+          }}>Remove</button></div>
+          <div class="field"><label for="livestock-type-${index}">Livestock</label><select id="livestock-type-${index}" @change=${(event: Event) => {
+            const type = (event.currentTarget as HTMLSelectElement).value as LivestockType;
+            this.updateLivestock(index, { type, color: LIVESTOCK[type].color, size: 100, count: 1, schooling: false });
+          }}><option value="" ?selected=${!item.type} disabled>Select livestock</option>${(Object.keys(LIVESTOCK) as LivestockType[]).map((type) => html`<option value=${type} ?selected=${item.type === type}>${LIVESTOCK[type].label}</option>`)}</select></div>
+          ${item.type && LIVESTOCK[item.type] ? html`
+            <div class="field"><label for="livestock-color-${index}">Color</label><input id="livestock-color-${index}" class="color-input" type="color" .value=${item.color ?? LIVESTOCK[item.type].color} @input=${(event: Event) => this.updateLivestock(index, { color: (event.currentTarget as HTMLInputElement).value })}></div>
+            <div class="field"><label for="livestock-size-${index}">Size (${item.size ?? 100}%)</label><input id="livestock-size-${index}" type="range" min="50" max="150" step="5" .value=${String(item.size ?? 100)} @input=${(event: Event) => this.updateLivestock(index, { size: Number((event.currentTarget as HTMLInputElement).value) })}></div>
+            <div class="number-field"><label for="livestock-count-${index}">Count</label><select id="livestock-count-${index}" class="number-input" @change=${(event: Event) => this.updateLivestock(index, { count: Number((event.currentTarget as HTMLSelectElement).value) })}>${Array.from({ length: 10 }, (_, countIndex) => html`<option value=${countIndex + 1} ?selected=${boundedCount(item.count, 1, 10) === countIndex + 1}>${countIndex + 1}</option>`)}</select></div>
+            <div class="field"><label for="livestock-schooling-${index}">Schooling</label><select id="livestock-schooling-${index}" @change=${(event: Event) => this.updateLivestock(index, { schooling: (event.currentTarget as HTMLSelectElement).value === "yes" })}><option value="no" ?selected=${item.schooling !== true}>No</option><option value="yes" ?selected=${item.schooling === true}>Yes</option></select></div>` : nothing}
+        </div>`)}
+        <button class="equipment-button" id="add-livestock" type="button" @click=${() => {
+          const livestock = [...(this.config.livestock ?? []), {}];
+          this.selectedLivestock = livestock.length - 1;
+          this.fireConfig({ ...this.config, livestock });
+        }}>Add Livestock</button>
       </details>
       <details class="section"><summary>Equipment</summary>
         ${(this.config.equipment?.length ?? 0) > 0 ? html`<div class="equipment-tabs" role="tablist" aria-label="Equipment">
