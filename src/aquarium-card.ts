@@ -7,6 +7,7 @@ type EquipmentLabel = "icon_name" | "icon" | "name";
 type EquipmentShow = "both" | "illustration" | "control";
 type EquipmentControlType = "allow" | "view" | "more_info";
 type TankShape = "square" | "rectangle" | "bowl";
+type TankClickAction = "none" | "more_info" | "toggle" | "navigate" | "url";
 type SubstrateType = "gravel" | "fine_gravel" | "pea_gravel" | "black_gravel" | "river_pebbles" | "coarse_sand" | "fine_sand" | "aragonite_sand" | "active_aquasoil" | "clay_gravel";
 type SubstrateParticle = "round" | "angular" | "sand" | "porous" | "shell" | "soil";
 type RockStyle = "none" | "seiryu" | "dragon" | "lava" | "slate" | "river";
@@ -56,8 +57,13 @@ interface AquariumCardConfig {
   show_betta?: boolean;
   betta_color?: string;
   tank_shape?: TankShape;
+  tank_click_action?: TankClickAction;
+  tank_click_entity?: string;
+  tank_click_path?: string;
+  tank_click_url?: string;
   show_maintenance?: boolean;
   maintenance_entity?: string;
+  maintenance_position?: "top" | "bottom";
   equipment?: AquariumEquipment[];
   entities?: Partial<Record<AquariumControl, string>>;
   accessories?: Partial<Record<AquariumControl, AquariumAccessoryConfig>>;
@@ -129,6 +135,7 @@ interface HomeAssistant {
 declare global {
   interface Window {
     customCards?: Array<Record<string, unknown>>;
+    loadCardHelpers?: () => Promise<unknown>;
   }
 }
 
@@ -434,6 +441,8 @@ export class PlantedAquariumCard extends LitElement {
     .maintenance button:disabled { opacity: .45; cursor: default; }
     .maintenance button:focus-visible { outline: 2px solid var(--primary-color, #29776a); }
     .scene { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; min-height: 0; padding: 4px 12px 0; }
+    .scene svg[role="button"] { cursor: pointer; }
+    .scene svg[role="button"]:focus-visible { outline: 2px solid var(--primary-color, #29776a); outline-offset: -2px; }
     svg { display: block; width: 100%; height: auto; max-height: 100%; object-fit: contain; overflow: visible; }
     .equipment-hidden { display: none; }
     .equipment-top, .equipment-interior { transition: opacity .25s ease, filter .25s ease; }
@@ -853,6 +862,28 @@ export class PlantedAquariumCard extends LitElement {
 
   private closeControlsDialog(): void {
     this.shadowRoot?.querySelector("dialog")?.close();
+  }
+
+  private handleTankClick(): void {
+    const config = this.config;
+    if (!config) return;
+    if (config.tank_click_action === "more_info" && config.tank_click_entity) {
+      this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: config.tank_click_entity }, bubbles: true, composed: true }));
+    } else if (config.tank_click_action === "toggle" && config.tank_click_entity) {
+      this.hass?.callService("homeassistant", "toggle", { entity_id: config.tank_click_entity });
+    } else if (config.tank_click_action === "navigate" && config.tank_click_path) {
+      try {
+        const url = new URL(config.tank_click_path, window.location.href);
+        if (url.origin !== window.location.origin) return;
+        window.history.pushState(null, "", url.href);
+        window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+      } catch { return; }
+    } else if (config.tank_click_action === "url" && config.tank_click_url) {
+      try {
+        const url = new URL(config.tank_click_url);
+        if (url.protocol === "http:" || url.protocol === "https:") window.open(url.href, "_blank", "noopener,noreferrer");
+      } catch { return; }
+    }
   }
 
   private inlineControls(controls: AquariumControl[], position: "bottom" | "right"): boolean {
@@ -1573,8 +1604,10 @@ export class PlantedAquariumCard extends LitElement {
     const standWidth = tankShape === "square" ? 279 : tankShape === "bowl" ? 191 : 407;
     const viewBox = tankShape === "rectangle" ? "220 0 447 375" : "284 0 319 375";
     const bettaPosition = constrainLivestockPosition(tankShape, 462, 263, 79, 31);
+    const clickable = Boolean(this.config?.tank_click_action && this.config.tank_click_action !== "none");
     return html`<svg class="${lightOn ? "" : "light-off"}"
-      viewBox="${viewBox}" role="img" aria-label="${tankShape} aquarium">
+      viewBox="${viewBox}" role=${clickable ? "button" : "img"} tabindex=${clickable ? "0" : nothing} aria-label="${tankShape} aquarium"
+      @click=${clickable ? this.handleTankClick : nothing} @keydown=${(event: KeyboardEvent) => { if (clickable && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); this.handleTankClick(); } }}>
       <defs>
         <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--water-top)"/><stop offset="1" stop-color="var(--water-bottom)"/></linearGradient>
         <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#fff" stop-opacity=".5"/><stop offset=".12" stop-color="#fff" stop-opacity=".08"/><stop offset=".88" stop-color="#fff" stop-opacity=".02"/><stop offset="1" stop-color="#fff" stop-opacity=".3"/></linearGradient>
@@ -1672,7 +1705,7 @@ export class PlantedAquariumCard extends LitElement {
     };
     return html`<ha-card>
       ${this.config.show_title !== false ? html`<header class="header"><h2>${this.config.name?.trim() || "Planted aquarium"}</h2><span class="subtitle">${assigned} equipment connected</span></header>` : nothing}
-      ${this.config.show_maintenance ? this.renderMaintenance() : nothing}
+      ${this.config.show_maintenance && this.config.maintenance_position !== "bottom" ? this.renderMaintenance() : nothing}
       <div class="content controls-${controlsPosition}">
         <div class="scene">${this.renderScene(sceneOptions)}</div>
         <div class="controls ${controlsClass}">
@@ -1681,6 +1714,7 @@ export class PlantedAquariumCard extends LitElement {
           ${assigned === 0 ? html`<p class="missing">Choose accessory entities in the card editor.</p>` : nothing}
         </div>
       </div>
+      ${this.config.show_maintenance && this.config.maintenance_position === "bottom" ? this.renderMaintenance() : nothing}
       ${showInline || configuredControls.length === 0 ? nothing : html`<dialog aria-labelledby="accessories-title" @click=${(event: Event) => { if (event.target === event.currentTarget) this.closeControlsDialog(); }}>
         <div class="dialog-header"><h3 id="accessories-title">Accessories</h3><button aria-label="Close" @click=${this.closeControlsDialog}>×</button></div>
         <div class="dialog-controls">${equipment ? equipmentControls.map((item) => this.renderEquipmentControl(item, true)) : configuredControls.map((control) => this.renderControl(control, true))}</div>
@@ -1695,12 +1729,14 @@ class PlantedAquariumCardEditor extends LitElement {
   @state() private config: AquariumCardConfig = { entities: {} };
   @state() private selectedEquipment: number | null = null;
   @state() private selectedLivestock: number | null = null;
+  @state() private navigationPickerUnavailable = false;
 
   static styles = css`
     :host { display: block; color: var(--primary-text-color); }
     .editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .section { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--divider-color); border-radius: 8px; }
     .section legend { padding: 0 6px; color: var(--primary-text-color); font-size: .92rem; font-weight: 650; }
+    .section > :not(summary) { margin-top: 12px; }
     .field { display: grid; gap: 6px; }
     .number-field { display: grid; grid-template-columns: minmax(0, 1fr) 84px; align-items: center; gap: 10px; }
     label { color: var(--primary-text-color); font-size: .88rem; font-weight: 550; }
@@ -1712,6 +1748,7 @@ class PlantedAquariumCardEditor extends LitElement {
     .checkbox-field { min-height: 40px; }
     ha-entity-picker { display: block; }
     ha-icon-picker { display: block; }
+    ha-navigation-picker { display: block; }
     details:not(.section) { display: grid; gap: 10px; min-width: 0; padding: 8px 0; border-top: 1px solid var(--divider-color); }
     summary { overflow: hidden; color: var(--primary-text-color); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
     .section > summary { padding: 0 6px; }
@@ -1727,6 +1764,23 @@ class PlantedAquariumCardEditor extends LitElement {
     .equipment-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .equipment-button { min-height: 36px; padding: 6px 12px; border: 1px solid var(--divider-color); border-radius: 6px; background: var(--secondary-background-color); color: var(--primary-text-color); font: inherit; cursor: pointer; }
   `;
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    void this.loadNavigationPicker();
+  }
+
+  private async loadNavigationPicker(): Promise<void> {
+    if (customElements.get("ha-navigation-picker")) return;
+    try {
+      if (!customElements.get("hui-button-card")) await window.loadCardHelpers?.();
+      const card = customElements.get("hui-button-card") as (CustomElementConstructor & { getConfigElement?: () => Promise<HTMLElement> }) | undefined;
+      await card?.getConfigElement?.();
+      this.navigationPickerUnavailable = !customElements.get("ha-navigation-picker");
+    } catch {
+      this.navigationPickerUnavailable = true;
+    }
+  }
 
   setConfig(config: AquariumCardConfig): void {
     this.config = { ...config, equipment: config.equipment ? [...config.equipment] : [] };
@@ -1886,8 +1940,21 @@ class PlantedAquariumCardEditor extends LitElement {
             <option value="square">Square</option><option value="rectangle">Rectangle</option><option value="bowl">Bowl</option>
           </select>
         </div>
+        <div class="field"><label for="tank-click-action">Tank click action</label>
+          <select id="tank-click-action" @change=${(event: Event) => this.fireConfig({ ...this.config, tank_click_action: (event.currentTarget as HTMLSelectElement).value as TankClickAction })}>
+            <option value="none" ?selected=${!this.config.tank_click_action || this.config.tank_click_action === "none"}>Nothing</option><option value="more_info" ?selected=${this.config.tank_click_action === "more_info"}>More info</option><option value="toggle" ?selected=${this.config.tank_click_action === "toggle"}>Toggle entity</option><option value="navigate" ?selected=${this.config.tank_click_action === "navigate"}>Navigate</option><option value="url" ?selected=${this.config.tank_click_action === "url"}>Open URL</option>
+          </select>
+        </div>
+        ${this.config.tank_click_action === "more_info" || this.config.tank_click_action === "toggle" ? html`<div class="field"><label>Tank click entity</label><ha-entity-picker .hass=${this.hass} .value=${this.config.tank_click_entity ?? ""} @value-changed=${(event: CustomEvent<{ value?: string }>) => this.fireConfig({ ...this.config, tank_click_entity: event.detail.value })}></ha-entity-picker></div>` : nothing}
+        ${this.config.tank_click_action === "navigate" ? this.navigationPickerUnavailable ? html`<div class="field"><label for="tank-click-path">Navigation path</label><input id="tank-click-path" type="text" .value=${this.config.tank_click_path ?? ""} @change=${(event: Event) => this.fireConfig({ ...this.config, tank_click_path: (event.currentTarget as HTMLInputElement).value })}></div>` : html`<ha-navigation-picker .hass=${this.hass} .label=${"Navigation path"} .value=${this.config.tank_click_path ?? ""} @value-changed=${(event: CustomEvent<{ value?: string }>) => this.fireConfig({ ...this.config, tank_click_path: event.detail.value })}></ha-navigation-picker>` : nothing}
+        ${this.config.tank_click_action === "url" ? html`<div class="field"><label for="tank-click-url">URL</label><input id="tank-click-url" type="url" .value=${this.config.tank_click_url ?? ""} @change=${(event: Event) => this.fireConfig({ ...this.config, tank_click_url: (event.currentTarget as HTMLInputElement).value })}></div>` : nothing}
         <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_maintenance === true} @change=${(event: Event) => this.fireConfig({ ...this.config, show_maintenance: (event.currentTarget as HTMLInputElement).checked })}>Show days since last maintenance</label>
-        ${this.config.show_maintenance ? html`<div class="field"><label>Last maintenance date helper</label><ha-entity-picker .hass=${this.hass} .value=${this.config.maintenance_entity ?? ""} .includeDomains=${["input_datetime"]} @value-changed=${(event: CustomEvent<{ value?: string }>) => this.fireConfig({ ...this.config, maintenance_entity: event.detail.value })}></ha-entity-picker></div>` : nothing}
+        ${this.config.show_maintenance ? html`<div class="field"><label>Last maintenance date helper</label><ha-entity-picker .hass=${this.hass} .value=${this.config.maintenance_entity ?? ""} .includeDomains=${["input_datetime"]} @value-changed=${(event: CustomEvent<{ value?: string }>) => this.fireConfig({ ...this.config, maintenance_entity: event.detail.value })}></ha-entity-picker></div>
+        <div class="field"><label for="maintenance-position">Maintenance status position</label>
+          <select id="maintenance-position" @change=${(event: Event) => this.fireConfig({ ...this.config, maintenance_position: (event.currentTarget as HTMLSelectElement).value as "top" | "bottom" })}>
+            <option value="top" ?selected=${this.config.maintenance_position !== "bottom"}>Top</option><option value="bottom" ?selected=${this.config.maintenance_position === "bottom"}>Bottom</option>
+          </select>
+        </div>` : nothing}
       </details>
       <details class="section"><summary>Substrate</summary>
         <div class="field"><label for="substrate-type">Substrate</label>

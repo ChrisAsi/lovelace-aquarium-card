@@ -21,8 +21,10 @@ name: Planted aquarium
 show_title: true
 controls_position: auto
 tank_shape: rectangle
+tank_click_action: none
 show_maintenance: true
 maintenance_entity: input_datetime.aquarium_maintenance
+maintenance_position: top
 livestock:
   - type: tetra
     color: "#58c4d5"
@@ -59,7 +61,9 @@ equipment:
     position: bottom_right
 ```
 
-The maintenance status is optional and disabled by default. To enable it, create a Home Assistant **Date and/or time** helper with the date enabled, turn on **Show days since last maintenance** in the Tank section, and select the helper. Set its date to the last maintenance date; the card displays the number of calendar days since then. The reset button sets the helper's date to today in Home Assistant's time zone. The helper stores the date centrally, so it is shared across devices and persists after reloads. Use a separate helper for each tank. In YAML, set `show_maintenance: true` and `maintenance_entity` to the helper's entity ID.
+The Tank section's **Tank click action** controls what happens when the illustration is clicked or activated with the keyboard. It defaults to Nothing. Choose More info or Toggle entity and select an entity, Navigate and select a destination, or Open URL and enter an HTTP(S) URL. The navigation picker also accepts custom paths; if it is unavailable in your Home Assistant version, enter the path directly. In YAML, `tank_click_action` accepts `none`, `more_info`, `toggle`, `navigate`, or `url`; configure the corresponding `tank_click_entity`, `tank_click_path`, or `tank_click_url`. Navigation stays within the current Home Assistant origin; URLs open in a new tab.
+
+The maintenance status is optional and disabled by default. To enable it, create a Home Assistant **Date and/or time** helper with the date enabled, turn on **Show days since last maintenance** in the Tank section, and select the helper. Set its date to the last maintenance date; the card displays the number of calendar days since then. Choose whether the status appears at the top or bottom of the card; it defaults to the top. The reset button sets the helper's date to today in Home Assistant's time zone. The helper stores the date centrally, so it is shared across devices and persists after reloads. Use a separate helper for each tank. In YAML, set `show_maintenance: true` and `maintenance_entity` to the helper's entity ID; optionally set `maintenance_position` to `top` or `bottom`.
 
 Use **Add Equipment** to add any number of Light, Filter, CO₂, Heater, Air Pump, Powerhead, Wavemaker, UV Sterilizer, Protein Skimmer, or Chiller entries. Expand an equipment entry to edit it; newly added entries open automatically. Use the up and down arrows to change the order of equipment and its controls. Each accepts a `switch`, `input_boolean`, or `binary_sensor`; Light also accepts a `light` entity. Names and icons default to the equipment type. `label` is `icon_name` (default), `icon`, or `name`; `show` is `both` (default), `illustration`, or `control`. `control_type` is `allow` (a switch), `view` (On/Off), or `more_info` (opens Home Assistant's entity dialog). Binary sensors default to view-only and cannot be switched. `position` defaults to `middle_center` and accepts `top_left`, `top_center`, `top_right`, `middle_left`, `middle_center`, `middle_right`, `bottom_left`, `bottom_center`, or `bottom_right`. Styles with fixed vertical placement expose only Left, Center, and Right in the editor. Separate external equipment is not illustrated.
 
