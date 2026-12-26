@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { after, afterEach, test } from "node:test";
 import { Window } from "happy-dom";
 
@@ -45,6 +46,23 @@ afterEach(() => {
 
 after(() => window.happyDOM.abort());
 
+test("distribution bundle matches the current build", () => {
+  const built = readFileSync(new URL("../dist/aquarium-card.js", import.meta.url));
+  const shipped = readFileSync(new URL("../aquarium-card.js", import.meta.url));
+  assert.ok(built.equals(shipped), "The distribution bundle is outdated; run npm run build.");
+});
+
+test("invalid equipment configurations produce clear errors in the card and editor", () => {
+  for (const tag of ["planted-aquarium-card", "planted-aquarium-card-editor"]) {
+    const element = document.createElement(tag);
+    assert.throws(() => element.setConfig({ equipment: [{ type: "filtre" }] }), /Invalid equipment type "filtre" at index 0/);
+    assert.throws(() => element.setConfig({ equipment: [{ type: "constructor" }] }), /Invalid equipment type/);
+    assert.throws(() => element.setConfig({ equipment: [null] }), /Invalid equipment entry at index 0/);
+    assert.throws(() => element.setConfig({ equipment: {} }), /Equipment must be a list/);
+    assert.doesNotThrow(() => element.setConfig({ equipment: [{}, { type: "" }, { type: "filter" }] }));
+  }
+});
+
 test("renders current equipment and livestock settings and defaults to an empty tank", async () => {
   const hass = { states: { "switch.filter": { state: "on", attributes: {} } }, callService() {} };
   const card = await createCard({}, hass);
@@ -81,11 +99,60 @@ test("Equipment dialog shows names and icons regardless of inline label settings
   const card = await createCard({ equipment, controls_position: "right" }, hass);
   const dialog = card.shadowRoot.querySelector("dialog");
   assert.ok(dialog);
-  assert.match(card.shadowRoot.querySelector(".more-controls").textContent, /Equipments/);
+  assert.equal(card.shadowRoot.querySelector(".more-controls").textContent, "Equipment (2)");
   assert.equal(dialog.querySelector("h3").textContent, "Equipments");
   const controls = [...dialog.querySelectorAll(".control")];
   assert.deepEqual(controls.map((control) => control.querySelector("strong").textContent), ["Main filter", "Heater"]);
   assert.ok(controls.every((control) => control.querySelector("ha-icon")?.icon));
+});
+
+test("unavailable equipment replaces each control with a visible status and recovers", async () => {
+  for (const controlType of ["allow", "view", "more_info"]) {
+    const calls = [];
+    const hass = { states: { "switch.filter": { state: "on", attributes: {} } }, callService: (...args) => { calls.push(args); } };
+    const card = await createCard({ equipment: [{ type: "filter", name: "Filter", entity: "switch.filter", label: "icon", control_type: controlType }], controls_position: "right" }, hass);
+    observers.at(-1).resize(500, 500);
+    await flush(card);
+    assert.ok(card.shadowRoot.querySelector(".controls .control"));
+    for (const state of ["unavailable", "unknown", undefined]) {
+      card.hass = { ...hass, states: state ? { "switch.filter": { state, attributes: {} } } : {} };
+      await flush(card);
+      const control = card.shadowRoot.querySelector(".controls .control");
+      const status = control.querySelector(".control-status.unavailable");
+      assert.equal(status.textContent, "Unavailable");
+      assert.equal(status.getAttribute("aria-label"), "Filter: Unavailable");
+      assert.equal(control.querySelector("button"), null);
+      assert.equal(card.shadowRoot.querySelector('[data-equipment="filter"]').getAttribute("data-state"), "unavailable");
+    }
+    card.hass = hass;
+    await flush(card);
+    const control = card.shadowRoot.querySelector(".controls .control");
+    assert.equal(control.querySelector(".control-status.unavailable"), null);
+    if (controlType === "allow") assert.ok(control.querySelector('button[role="switch"]'));
+    if (controlType === "view") assert.equal(control.querySelector(".control-status").textContent, "On");
+    if (controlType === "more_info") assert.ok(control.querySelector(".more-info"));
+    assert.deepEqual(calls, []);
+    card.remove();
+  }
+});
+
+test("the Equipment button and dialog show unavailable equipment", async () => {
+  const hass = { states: { "switch.filter": { state: "unavailable", attributes: {} }, "switch.heater": { state: "on", attributes: {} } }, callService() {} };
+  const equipment = [
+    { type: "filter", name: "Filter", entity: "switch.filter", label: "icon" },
+    { type: "heater", name: "Heater", entity: "switch.heater" },
+  ];
+  const card = await createCard({ equipment, controls_position: "right" }, hass);
+  assert.equal(card.shadowRoot.querySelector(".more-controls").textContent, "Equipment (2) - 1 unavailable");
+  const controls = card.shadowRoot.querySelectorAll("dialog .control");
+  assert.equal(controls[0].querySelector("strong").textContent, "Filter");
+  assert.equal(controls[0].querySelector(".control-status.unavailable").textContent, "Unavailable");
+  assert.equal(controls[0].querySelector("button"), null);
+  assert.ok(controls[1].querySelector('button[role="switch"]'));
+  card.hass = { ...hass, states: { ...hass.states, "switch.filter": { state: "off", attributes: {} } } };
+  await flush(card);
+  assert.doesNotMatch(card.shadowRoot.querySelector(".more-controls").textContent, /unavailable/);
+  assert.ok(card.shadowRoot.querySelector('dialog .control button[role="switch"]'));
 });
 
 test("equipment service failures are visible in the dialog and pending calls cannot repeat", async () => {
@@ -178,6 +245,40 @@ test("maintenance reports reset failures and rejects time-only helpers", async (
   card.hass = { ...hass, states: { "input_datetime.tank": { state: "12:00:00", attributes: { has_date: false } } } };
   await flush(card);
   assert.equal(card.shadowRoot.querySelector(".maintenance button").disabled, true);
+});
+
+test("maintenance errors clear when the selected helper changes", async () => {
+  const states = {
+    "input_datetime.old": { state: "unknown", attributes: { has_date: true } },
+    "input_datetime.new": { state: "unknown", attributes: { has_date: true } },
+  };
+  const hass = { config: { time_zone: "UTC" }, states, callService: async () => { throw new Error("failed"); } };
+  const card = await createCard({ show_maintenance: true, maintenance_entity: "input_datetime.old" }, hass);
+  card.shadowRoot.querySelector(".maintenance button").click();
+  await flush(card);
+  assert.match(card.shadowRoot.querySelector(".maintenance").textContent, /Could not reset/);
+  card.setConfig({ show_maintenance: true, maintenance_entity: "input_datetime.old", name: "Renamed" });
+  await flush(card);
+  assert.match(card.shadowRoot.querySelector(".maintenance").textContent, /Could not reset/);
+  card.setConfig({ show_maintenance: true, maintenance_entity: "input_datetime.new" });
+  await flush(card);
+  assert.match(card.shadowRoot.querySelector(".maintenance").textContent, /not set/);
+});
+
+test("a late maintenance failure does not affect a newly selected helper", async () => {
+  let rejectCall;
+  const states = {
+    "input_datetime.old": { state: "unknown", attributes: { has_date: true } },
+    "input_datetime.new": { state: "unknown", attributes: { has_date: true } },
+  };
+  const hass = { config: { time_zone: "UTC" }, states, callService: () => new Promise((resolve, reject) => { rejectCall = reject; }) };
+  const card = await createCard({ show_maintenance: true, maintenance_entity: "input_datetime.old" }, hass);
+  card.shadowRoot.querySelector(".maintenance button").click();
+  card.setConfig({ show_maintenance: true, maintenance_entity: "input_datetime.new" });
+  rejectCall(new Error("failed"));
+  await flush(card);
+  assert.match(card.shadowRoot.querySelector(".maintenance").textContent, /not set/);
+  assert.equal(card.shadowRoot.querySelector(".maintenance button").disabled, false);
 });
 
 test("editor updates current equipment and tank settings", async () => {

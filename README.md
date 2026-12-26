@@ -84,9 +84,9 @@ Each equipment entry has a `style` selector with three illustrated designs. The 
 
 Lights and cooling fans sit above the water; hang-on filters, hang-on UV units, and protein skimmers span the rim and waterline. These top-mounted styles remain at the top regardless of the vertical position selected; the horizontal position still applies. The canister filter is illustrated as a spray nozzle just below the waterline: left and right positions spray inward, while center sprays in both directions. Other interior equipment can be positioned at the top, middle, or bottom of the tank. Air-pump styles depict an air stone, bubble bar, or bubble ring inside the tank. Equipment illustrations are informed by references including [aquarium lights](https://www.aquariumcoop.com/blogs/aquarium/aquarium-lighting), [filter types](https://en.wikipedia.org/wiki/Aquarium_filter), [heaters](https://www.aquariumcoop.com/blogs/aquarium/aquarium-heater), [air pumps](https://www.aquariumcoop.com/blogs/aquarium/aquarium-air-pump), and [protein skimmers](https://en.wikipedia.org/wiki/Protein_skimmer).
 
-Each illustrated item shows animated activity while its entity is on. Off and unavailable items appear inactive, with activity stopped. Reduced-motion settings keep the on indicator visible without animation.
+Each illustrated item shows animated activity while its entity is on. Off and unavailable items appear inactive, with activity stopped. Unavailable, unknown, or missing equipment entities show an Unavailable status in place of their controls; the Equipment button also shows the unavailable count when controls are collapsed. Controls return when the entities become available. Reduced-motion settings keep the on indicator visible without animation.
 
-The title is shown by default; set `show_title: false` to hide the header. `controls_position` defaults to `auto`, which chooses the right side or bottom based on the card's current size and updates as the layout changes. Set it to `bottom` or `right` to pin the position; right-side controls use a compact layout. When the card is too small or there are too many controls to fit, an Equipments button opens a scrollable control dialog with icons and names. Hiding equipment names lets more controls fit inline. Each switch-like control calls the selected entity domain's `turn_on` or `turn_off` service. The filter spray, tank lighting, and CO₂ bubbles reflect their current entity states. The visual editor groups settings into collapsed Card, Tank, Substrate, Hardscape, Softscape, Livestock, and Equipment sections.
+The title is shown by default; set `show_title: false` to hide the header. `controls_position` defaults to `auto`, which chooses the right side or bottom based on the card's current size and updates as the layout changes. Set it to `bottom` or `right` to pin the position; right-side controls use a compact layout. When the card is too small or there are too many controls to fit, an Equipment button opens a scrollable control dialog with icons and names. Hiding equipment names lets more controls fit inline. Each switch-like control calls the selected entity domain's `turn_on` or `turn_off` service. The filter spray, tank lighting, and CO₂ bubbles reflect their current entity states. The visual editor groups settings into collapsed Card, Tank, Substrate, Hardscape, Softscape, Livestock, and Equipment sections.
 
 Use **Add Livestock** to add and remove individual entries. Each entry has a species, color, size (50–150%, default 100%), count (1–10, default 1), and schooling setting (default false). Size is relative to each species' illustrated default, not an actual measurement. Schooling synchronizes the movement of members of that entry; it does not indicate whether a real animal should be kept in a group. Available `type` values are `betta`, `tetra`, `guppy`, `molly`, `barb`, `platy`, `corydoras`, `angelfish`, `goldfish`, `dwarf_gourami`, `discus`, `shrimp`, `clown_loach`, `kuhli_loach`, `tiger_loach`, `nerite_snail`, `mystery_snail`, `assassin_snail`, `electric_yellow_cichlid`, `convict_cichlid`, `peacock_cichlid`, `flowerhorn_cichlid`, and `demasoni_cichlid`. Each uses a representative aquarium variety and a species-specific default color, size, and tank depth. These are stylized illustrations, not stocking or compatibility advice. The [livestock preview](http://127.0.0.1:5173/livestock-preview.html) includes links to species references.
 
@@ -107,9 +107,11 @@ Requires Node.js.
 ```sh
 npm install
 npm run typecheck
-npm test
 npm run build
+npm test
 ```
+
+The test command checks that the committed distribution bundle matches the current build; run `npm run build` after source changes before testing.
 
 For the plant review gallery, run `npx vite --host 127.0.0.1` and open `http://127.0.0.1:5173/plant-preview.html`.
 

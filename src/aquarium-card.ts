@@ -110,6 +110,17 @@ const CONTROL_LABELS: Record<AquariumControl, string> = {
 };
 
 const EQUIPMENT_TYPES = Object.keys(CONTROL_LABELS) as AquariumControl[];
+function validateEquipment(config: AquariumCardConfig): void {
+  if (config.equipment === undefined) return;
+  if (!Array.isArray(config.equipment)) throw new Error("Equipment must be a list");
+  config.equipment.forEach((item, index) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error(`Invalid equipment entry at index ${index}`);
+    const type: unknown = item.type;
+    if (type !== undefined && type !== "" && (typeof type !== "string" || !Object.hasOwn(CONTROL_LABELS, type))) {
+      throw new Error(`Invalid equipment type "${String(type)}" at index ${index}`);
+    }
+  });
+}
 export const EQUIPMENT_STYLES: Record<AquariumControl, Array<{ value: string; label: string; top?: boolean }>> = {
   light: [{ value: "led_bar", label: "LED Bar", top: true }, { value: "clip_on", label: "Clip-on Light", top: true }, { value: "pendant", label: "Pendant Light", top: true }],
   filter: [{ value: "hang_on_back", label: "Hang-on-back", top: true }, { value: "canister", label: "Canister Spray Nozzle" }, { value: "sponge", label: "Sponge" }],
@@ -346,6 +357,7 @@ export class PlantedAquariumCard extends LitElement {
   @state() private cardHeight = 0;
   @state() private maintenanceError = false;
   @state() private maintenanceSaving = false;
+  private maintenanceConfigVersion = 0;
   @state() private actionError = "";
   @state() private pendingEntities: string[] = [];
   private resizeObserver?: ResizeObserver;
@@ -500,8 +512,8 @@ export class PlantedAquariumCard extends LitElement {
     .control-status { display: inline-flex; flex: 0 0 42px; align-items: center; justify-content: center; width: 42px; box-sizing: border-box; color: var(--secondary-text-color, #61746d); font-size: .85rem; }
     .control-status.unavailable { flex-basis: auto; width: auto; font-size: .72rem; }
     .control .more-info { flex: 0 0 auto; padding: 6px; border: 0; background: transparent; color: var(--primary-color, #29776a); font: inherit; font-size: .75rem; cursor: pointer; }
-    .content.controls-right .control:has(.more-info) { grid-template-columns: minmax(0, 1fr) auto; }
-    .control.icon-only .control-status { flex-basis: 36px; width: 36px; }
+    .content.controls-right .control:has(.more-info), .content.controls-right .control:has(.control-status.unavailable) { grid-template-columns: minmax(0, 1fr) auto; }
+    .control.icon-only .control-status:not(.unavailable) { flex-basis: 36px; width: 36px; }
     .control.is-off .control-label, .control.is-off .control-status, .control.is-off button[role="switch"] { opacity: .48; }
     button[role="switch"] { position: relative; display: block; flex: 0 0 42px; width: 42px; min-width: 42px; max-width: 42px; height: 24px; min-height: 24px; max-height: 24px; box-sizing: border-box; padding: 0; border: 0; border-radius: 99px; appearance: none; background: var(--control-off); cursor: pointer; line-height: 0; transition: background .2s ease; }
     button[role="switch"]::after { position: absolute; top: 3px; left: 3px; width: 18px; min-width: 18px; max-width: 18px; height: 18px; min-height: 18px; max-height: 18px; box-sizing: border-box; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 22%); content: ""; transition: transform .2s ease; }
@@ -546,6 +558,11 @@ export class PlantedAquariumCard extends LitElement {
 
   setConfig(config: AquariumCardConfig): void {
     if (!config || typeof config !== "object") throw new Error("Invalid aquarium card configuration");
+    validateEquipment(config);
+    if (this.config?.maintenance_entity !== config.maintenance_entity) {
+      this.maintenanceError = false;
+      this.maintenanceConfigVersion++;
+    }
     this.config = config;
     this.updateMaintenanceTimer();
   }
@@ -579,12 +596,13 @@ export class PlantedAquariumCard extends LitElement {
   private async resetMaintenance(): Promise<void> {
     const entityId = this.config?.maintenance_entity;
     if (!entityId || !this.hass || this.maintenanceSaving) return;
+    const configVersion = this.maintenanceConfigVersion;
     this.maintenanceError = false;
     this.maintenanceSaving = true;
     try {
       await this.hass.callService("input_datetime", "set_datetime", { entity_id: entityId, date: todayDate(this.hass.config?.time_zone) });
     } catch {
-      this.maintenanceError = true;
+      if (configVersion === this.maintenanceConfigVersion) this.maintenanceError = true;
     } finally {
       this.maintenanceSaving = false;
     }
@@ -616,7 +634,12 @@ export class PlantedAquariumCard extends LitElement {
   }
 
   private controlsAreIconOnly(controls: AquariumEquipment[]): boolean {
-    return controls.length > 0 && controls.every((item) => item.label === "icon");
+    return controls.length > 0 && controls.every((item) => item.label === "icon" && !this.equipmentUnavailable(item));
+  }
+
+  private equipmentUnavailable(item: AquariumEquipment): boolean {
+    const entity = item.entity ? this.hass?.states[item.entity] : undefined;
+    return !entity || ["unknown", "unavailable"].includes(entity.state);
   }
 
   private async callEntityService(domain: string, service: string, entityId: string, name: string): Promise<void> {
@@ -639,7 +662,7 @@ export class PlantedAquariumCard extends LitElement {
   private renderEquipmentControl(item: AquariumEquipment, forceDetails = false) {
     if (!item.type || !item.entity) return nothing;
     const entity = this.hass?.states[item.entity];
-    const unavailable = !entity || ["unknown", "unavailable"].includes(entity.state);
+    const unavailable = this.equipmentUnavailable(item);
     const isOn = entity?.state === "on";
     const status = unavailable ? "Unavailable" : isOn ? "On" : "Off";
     const name = item.name?.trim() || CONTROL_LABELS[item.type];
@@ -651,9 +674,10 @@ export class PlantedAquariumCard extends LitElement {
         ${showIcon ? html`<ha-icon .icon=${item.icon || DEFAULT_ICONS[item.type]} title=${name}></ha-icon>` : nothing}
         ${showName ? html`<div class="control-copy"><strong>${name}</strong></div>` : nothing}
       </div>
-      ${controlType === "more_info" ? html`<button class="more-info" @click=${() => this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: item.entity }, bubbles: true, composed: true }))}>More Info</button>`
-        : controlType === "view" ? html`<span class="control-status ${unavailable ? "unavailable" : ""}" aria-label="${name}: ${status}">${status}</span>`
-        : html`<button role="switch" aria-label="${name}: ${status}" aria-checked=${isOn ? "true" : "false"} ?disabled=${unavailable || this.pendingEntities.includes(item.entity)}
+      ${unavailable ? html`<span class="control-status unavailable" role="status" aria-label="${name}: Unavailable">Unavailable</span>`
+        : controlType === "more_info" ? html`<button class="more-info" @click=${() => this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: item.entity }, bubbles: true, composed: true }))}>More Info</button>`
+        : controlType === "view" ? html`<span class="control-status" aria-label="${name}: ${status}">${status}</span>`
+        : html`<button role="switch" aria-label="${name}: ${status}" aria-checked=${isOn ? "true" : "false"} ?disabled=${this.pendingEntities.includes(item.entity)}
           @click=${() => this.callEntityService(item.entity!.split(".")[0], isOn ? "turn_off" : "turn_on", item.entity!, name)}></button>`}
     </div>`;
   }
@@ -1462,6 +1486,7 @@ export class PlantedAquariumCard extends LitElement {
     const rockStyle = this.config.rocks_stones ?? "none";
     const woodStyle = this.config.driftwood ?? "none";
     const configuredControls = equipment.filter((item) => item.type && item.entity && item.show !== "illustration");
+    const unavailableControls = configuredControls.filter((item) => this.equipmentUnavailable(item)).length;
     const assigned = equipment.filter((item) => item.type && item.entity).length;
     const controlsPosition = this.resolvedControlsPosition(configuredControls);
     const showInline = this.inlineControls(configuredControls, controlsPosition);
@@ -1487,7 +1512,7 @@ export class PlantedAquariumCard extends LitElement {
         <div class="scene">${this.renderScene(sceneOptions)}</div>
         <div class="controls ${controlsClass}">
           ${showInline ? configuredControls.map((item) => this.renderEquipmentControl(item)) : configuredControls.length ? html`
-            <button class="more-controls" @click=${this.openControlsDialog}>Equipments (${configuredControls.length})</button>` : nothing}
+            <button class="more-controls" @click=${this.openControlsDialog}>Equipment (${configuredControls.length})${unavailableControls ? ` - ${unavailableControls} unavailable` : ""}</button>` : nothing}
           ${assigned === 0 ? html`<p class="missing">Choose equipment entities in the card editor.</p>` : nothing}
         </div>
       </div>
@@ -1561,6 +1586,7 @@ class PlantedAquariumCardEditor extends LitElement {
   }
 
   setConfig(config: AquariumCardConfig): void {
+    validateEquipment(config);
     this.config = { ...config, equipment: config.equipment ? [...config.equipment] : [] };
     if (this.selectedEquipment !== null && this.selectedEquipment >= (config.equipment?.length ?? 0)) this.selectedEquipment = null;
     if (this.selectedLivestock !== null && this.selectedLivestock >= (config.livestock?.length ?? 0)) this.selectedLivestock = null;
