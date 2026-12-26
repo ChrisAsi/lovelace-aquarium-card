@@ -1,5 +1,7 @@
 # Aquarium Card
 
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/chrisasi)
+
 A Home Assistant Lovelace card for a planted aquarium. It includes a configurable square, rectangular, or bowl-shaped illustrated tank; optional animated livestock; configurable substrate, hardscape, and layered plants; and controls for aquarium equipment.
 
 This is a custom dashboard card, not a Home Assistant integration. It uses your existing entities and does not discover or connect to aquarium equipment itself.
