@@ -34,11 +34,11 @@ These images show the card and editor in the local preview with simulated entiti
 If the card does not appear, check **Settings > Dashboards > three-dot menu > Resources**. If the resource was not added automatically, add the following JavaScript module and reload the browser:
 
 ```yaml
-url: /local/community/aquarium-cards/aquarium-card.js
+url: /local/community/lovelace-aquarium-card/aquarium-card.js
 type: module
 ```
 
-The URL above is for Marketplace and assumes the GitHub repository is named `aquarium-cards`. For older HACS installations, use `/hacsfiles/aquarium-cards/aquarium-card.js` instead. If you manage dashboard resources in YAML, add the resource to your YAML configuration instead of the UI. Resource management may require advanced mode in your Home Assistant profile. See the [Marketplace documentation](https://www.home-assistant.io/integrations/marketplace/) for details.
+The URL above is for Marketplace. For older HACS installations, use `/hacsfiles/lovelace-aquarium-card/aquarium-card.js` instead. If you manage dashboard resources in YAML, add the resource to your YAML configuration instead of the UI. Resource management may require advanced mode in your Home Assistant profile. See the [Marketplace documentation](https://www.home-assistant.io/integrations/marketplace/) for details.
 
 ### Manual installation
 
@@ -49,7 +49,7 @@ The URL above is for Marketplace and assumes the GitHub repository is named `aqu
 
 ### Troubleshooting
 
-- **Custom element doesn't exist** or the card is missing: check the resource URL and module type, then refresh the browser cache. Verify the downloaded file exists in `www/community/aquarium-cards/` for Marketplace/HACS or `www/` for a manual installation.
+- **Custom element doesn't exist** or the card is missing: check the resource URL and module type, then refresh the browser cache. Verify the downloaded file exists in `www/community/lovelace-aquarium-card/` for Marketplace/HACS or `www/` for a manual installation.
 - **Equipment is unavailable**: check that its entity exists and is available in Home Assistant. The card displays existing entity states; it does not create entities.
 - **Changes do not appear after an update**: reload the browser. For manual installations, clear the browser cache or update the resource URL's version query string.
 
