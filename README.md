@@ -21,6 +21,8 @@ name: Planted aquarium
 show_title: true
 controls_position: auto
 tank_shape: rectangle
+show_maintenance: true
+maintenance_entity: input_datetime.aquarium_maintenance
 livestock:
   - type: tetra
     color: "#58c4d5"
@@ -56,6 +58,8 @@ equipment:
     control_type: view
     position: bottom_right
 ```
+
+The maintenance status is optional and disabled by default. To enable it, create a Home Assistant **Date and/or time** helper with the date enabled, turn on **Show days since last maintenance** in the Tank section, and select the helper. Set its date to the last maintenance date; the card displays the number of calendar days since then. The reset button sets the helper's date to today in Home Assistant's time zone. The helper stores the date centrally, so it is shared across devices and persists after reloads. Use a separate helper for each tank. In YAML, set `show_maintenance: true` and `maintenance_entity` to the helper's entity ID.
 
 Use **Add Equipment** to add any number of Light, Filter, CO₂, Heater, Air Pump, Powerhead, Wavemaker, UV Sterilizer, Protein Skimmer, or Chiller entries. Expand an equipment entry to edit it; newly added entries open automatically. Use the up and down arrows to change the order of equipment and its controls. Each accepts a `switch`, `input_boolean`, or `binary_sensor`; Light also accepts a `light` entity. Names and icons default to the equipment type. `label` is `icon_name` (default), `icon`, or `name`; `show` is `both` (default), `illustration`, or `control`. `control_type` is `allow` (a switch), `view` (On/Off), or `more_info` (opens Home Assistant's entity dialog). Binary sensors default to view-only and cannot be switched. `position` defaults to `middle_center` and accepts `top_left`, `top_center`, `top_right`, `middle_left`, `middle_center`, `middle_right`, `bottom_left`, `bottom_center`, or `bottom_right`. Styles with fixed vertical placement expose only Left, Center, and Right in the editor. Separate external equipment is not illustrated.
 

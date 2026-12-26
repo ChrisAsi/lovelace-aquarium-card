@@ -56,6 +56,8 @@ interface AquariumCardConfig {
   show_betta?: boolean;
   betta_color?: string;
   tank_shape?: TankShape;
+  show_maintenance?: boolean;
+  maintenance_entity?: string;
   equipment?: AquariumEquipment[];
   entities?: Partial<Record<AquariumControl, string>>;
   accessories?: Partial<Record<AquariumControl, AquariumAccessoryConfig>>;
@@ -120,6 +122,7 @@ interface HassEntity {
 
 interface HomeAssistant {
   states: Record<string, HassEntity>;
+  config?: { time_zone?: string };
   callService: (domain: string, service: string, data: Record<string, unknown>) => Promise<unknown> | void;
 }
 
@@ -161,6 +164,17 @@ const resolveEquipmentStyle = (item: AquariumEquipment) => {
 };
 const EQUIPMENT_POSITIONS: EquipmentPosition[] = ["top_left", "top_center", "top_right", "middle_left", "middle_center", "middle_right", "bottom_left", "bottom_center", "bottom_right"];
 const optionLabel = (value: string) => value.split("_").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
+const todayDate = (timeZone?: string): string => {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+};
+const dateDay = (value: string): number | undefined => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:\s|$)/.exec(value);
+  if (!match) return undefined;
+  const date = new Date(`${match[1]}-${match[2]}-${match[3]}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === `${match[1]}-${match[2]}-${match[3]}` ? date.getTime() / 86400000 : undefined;
+};
 const equipmentControlType = (item: AquariumEquipment): EquipmentControlType =>
   item.entity?.startsWith("binary_sensor.") && (!item.control_type || item.control_type === "allow") ? "view" : item.control_type ?? "allow";
 const DEFAULT_ICONS: Record<AquariumControl, string> = {
@@ -370,7 +384,10 @@ export class PlantedAquariumCard extends LitElement {
   private shrimpColors: string[] = [];
   @state() private cardWidth = 0;
   @state() private cardHeight = 0;
+  @state() private maintenanceError = false;
+  @state() private maintenanceSaving = false;
   private resizeObserver?: ResizeObserver;
+  private maintenanceTimer?: ReturnType<typeof setInterval>;
 
   static getStubConfig(): AquariumCardConfig {
     return { name: "Planted aquarium", show_title: true, controls_position: "auto", equipment: [], livestock: [] };
@@ -412,6 +429,10 @@ export class PlantedAquariumCard extends LitElement {
     .header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 18px 22px 4px; }
     h2 { margin: 0; font-size: 1.15rem; font-weight: 650; }
     .subtitle { color: var(--secondary-text-color, #61746d); font-size: .78rem; }
+    .maintenance { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 22px; color: var(--secondary-text-color, #61746d); font-size: .8rem; }
+    .maintenance button { display: grid; flex: 0 0 36px; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--primary-color, #29776a); cursor: pointer; }
+    .maintenance button:disabled { opacity: .45; cursor: default; }
+    .maintenance button:focus-visible { outline: 2px solid var(--primary-color, #29776a); }
     .scene { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; min-height: 0; padding: 4px 12px 0; }
     svg { display: block; width: 100%; height: auto; max-height: 100%; object-fit: contain; overflow: visible; }
     .equipment-hidden { display: none; }
@@ -590,6 +611,17 @@ export class PlantedAquariumCard extends LitElement {
     this.config = config;
     this.fishColors = this.randomColors(boundedCount(config.fish_count, 2, 5), FISH_COLORS);
     this.shrimpColors = this.randomColors(boundedCount(config.shrimp_count, 1, 3), SHRIMP_COLORS);
+    this.updateMaintenanceTimer();
+  }
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    this.updateMaintenanceTimer();
+  }
+
+  private updateMaintenanceTimer(): void {
+    if (this.maintenanceTimer) clearInterval(this.maintenanceTimer);
+    this.maintenanceTimer = this.isConnected && this.config?.show_maintenance ? setInterval(() => this.requestUpdate(), 60000) : undefined;
   }
 
   firstUpdated(): void {
@@ -602,7 +634,34 @@ export class PlantedAquariumCard extends LitElement {
 
   disconnectedCallback(): void {
     this.resizeObserver?.disconnect();
+    if (this.maintenanceTimer) clearInterval(this.maintenanceTimer);
+    this.maintenanceTimer = undefined;
     super.disconnectedCallback();
+  }
+
+  private async resetMaintenance(): Promise<void> {
+    const entityId = this.config?.maintenance_entity;
+    if (!entityId || !this.hass || this.maintenanceSaving) return;
+    this.maintenanceError = false;
+    this.maintenanceSaving = true;
+    try {
+      await this.hass.callService("input_datetime", "set_datetime", { entity_id: entityId, date: todayDate(this.hass.config?.time_zone) });
+    } catch {
+      this.maintenanceError = true;
+    } finally {
+      this.maintenanceSaving = false;
+    }
+  }
+
+  private renderMaintenance() {
+    const entityId = this.config?.maintenance_entity;
+    const entity = entityId ? this.hass?.states[entityId] : undefined;
+    const canReset = Boolean(entityId?.startsWith("input_datetime.") && entity && entity.state !== "unavailable" && entity.attributes.has_date !== false);
+    const lastDay = canReset ? dateDay(entity!.state) : undefined;
+    const today = dateDay(todayDate(this.hass?.config?.time_zone))!;
+    const days = lastDay === undefined ? undefined : today - lastDay;
+    const status = !entityId ? "Select a maintenance date helper" : !canReset ? "Maintenance date unavailable" : days === undefined ? "Maintenance date not set" : days < 0 ? "Maintenance date is in the future" : `${days} ${days === 1 ? "day" : "days"} since last maintenance`;
+    return html`<div class="maintenance"><span role="status">${this.maintenanceError ? "Could not reset maintenance date" : status}</span><button type="button" title="Reset maintenance date to today" aria-label="Reset maintenance date to today" ?disabled=${!canReset || this.maintenanceSaving} @click=${this.resetMaintenance}><ha-icon icon="mdi:refresh"></ha-icon></button></div>`;
   }
 
   private randomColors(count: number, palette: string[]): string[] {
@@ -798,7 +857,7 @@ export class PlantedAquariumCard extends LitElement {
 
   private inlineControls(controls: AquariumControl[], position: "bottom" | "right"): boolean {
     if (controls.length === 0) return true;
-    const headerHeight = this.config?.show_title === false ? 0 : 54;
+    const headerHeight = (this.config?.show_title === false ? 0 : 54) + (this.config?.show_maintenance ? 44 : 0);
     if (position === "right") {
       const compact = this.cardWidth <= 440;
       const rowGap = compact ? 4 : 6;
@@ -1613,6 +1672,7 @@ export class PlantedAquariumCard extends LitElement {
     };
     return html`<ha-card>
       ${this.config.show_title !== false ? html`<header class="header"><h2>${this.config.name?.trim() || "Planted aquarium"}</h2><span class="subtitle">${assigned} equipment connected</span></header>` : nothing}
+      ${this.config.show_maintenance ? this.renderMaintenance() : nothing}
       <div class="content controls-${controlsPosition}">
         <div class="scene">${this.renderScene(sceneOptions)}</div>
         <div class="controls ${controlsClass}">
@@ -1826,6 +1886,8 @@ class PlantedAquariumCardEditor extends LitElement {
             <option value="square">Square</option><option value="rectangle">Rectangle</option><option value="bowl">Bowl</option>
           </select>
         </div>
+        <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_maintenance === true} @change=${(event: Event) => this.fireConfig({ ...this.config, show_maintenance: (event.currentTarget as HTMLInputElement).checked })}>Show days since last maintenance</label>
+        ${this.config.show_maintenance ? html`<div class="field"><label>Last maintenance date helper</label><ha-entity-picker .hass=${this.hass} .value=${this.config.maintenance_entity ?? ""} .includeDomains=${["input_datetime"]} @value-changed=${(event: CustomEvent<{ value?: string }>) => this.fireConfig({ ...this.config, maintenance_entity: event.detail.value })}></ha-entity-picker></div>` : nothing}
       </details>
       <details class="section"><summary>Substrate</summary>
         <div class="field"><label for="substrate-type">Substrate</label>
