@@ -104,7 +104,7 @@
       ["coarse_sand", "Coarse Sand"], ["fine_sand", "Fine Sand"], ["aragonite_sand", "Aragonite Sand"], ["active_aquasoil", "Active Aquasoil"], ["clay_gravel", "Clay-Based Gravel"],
     ];
     const hass = { states: { "light.preview": { state: "on", attributes: { friendly_name: "Preview light" } } }, callService: async () => {} };
-    const baseConfig = { show_title: false, show_fish: false, show_schooling_fish: false, show_gold_fish: false, show_betta: false, show_shrimp: false, tank_shape: "rectangle", substrate_type: "gravel", substrate_color: "#867761", rocks_stones: "none", driftwood: "none", entities: {}, accessories: { light: { entity: "light.preview", show_in_illustration: false, show_control: false } } };
+    const baseConfig = { show_title: false, tank_shape: "rectangle", substrate_type: "gravel", substrate_color: "#867761", rocks_stones: "none", driftwood: "none", equipment: [], livestock: [] };
     const fillCard = (card, type, color, name) => { card.hass = hass; card.setConfig({ ...baseConfig, substrate_type: type, substrate_color: color, name }); };
     const selected = { type: "gravel", color: "#867761" };
     const liveCard = document.createElement("planted-aquarium-card");

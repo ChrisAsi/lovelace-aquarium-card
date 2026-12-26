@@ -4,12 +4,15 @@
   "type": "module",
   "scripts": {
     "build": "vite build && cp dist/aquarium-card.js .",
+    "test": "vite build && node --test",
+    "typecheck": "tsc --noEmit",
     "watch": "vite build --watch"
   },
   "dependencies": {
     "lit": "^3.3.1"
   },
   "devDependencies": {
+    "happy-dom": "^21.0.4",
     "typescript": "^5.9.3",
     "vite": "^8.4.4"
   }

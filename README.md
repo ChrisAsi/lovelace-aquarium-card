@@ -1,6 +1,6 @@
 # Aquarium Card
 
-A Home Assistant Lovelace card for a planted aquarium. It includes a configurable square, rectangular, or bowl-shaped illustrated tank; optional animated livestock; configurable substrate, hardscape, and layered plants; and controls for aquarium accessories.
+A Home Assistant Lovelace card for a planted aquarium. It includes a configurable square, rectangular, or bowl-shaped illustrated tank; optional animated livestock; configurable substrate, hardscape, and layered plants; and controls for aquarium equipment.
 
 ## Install with HACS
 
@@ -13,7 +13,7 @@ type: module
 
 ## Configure
 
-Add **Planted Aquarium** from the dashboard card picker. Its visual editor lets you configure aquarium accessories, their controls, and a card title. The equivalent YAML is:
+Add **Planted Aquarium** from the dashboard card picker. Its visual editor lets you configure aquarium equipment, its controls, and a card title. The equivalent YAML is:
 
 ```yaml
 type: custom:planted-aquarium-card
@@ -86,7 +86,7 @@ Lights and cooling fans sit above the water; hang-on filters, hang-on UV units, 
 
 Each illustrated item shows animated activity while its entity is on. Off and unavailable items appear inactive, with activity stopped. Reduced-motion settings keep the on indicator visible without animation.
 
-The title is shown by default; set `show_title: false` to hide the header. `controls_position` defaults to `auto`, which chooses the right side or bottom based on the card's current size and updates as the layout changes. Set it to `bottom` or `right` to pin the position; right-side controls use a compact layout. When the card is too small or there are too many controls to fit, an Accessories button opens a scrollable control dialog. Hiding accessory names lets more controls fit inline. Each switch-like control calls the selected entity domain's `turn_on` or `turn_off` service. The filter spray, tank lighting, and CO₂ bubbles reflect their current entity states. The visual editor groups settings into collapsed Card, Tank, Substrate, Hardscape, Softscape, Livestock, and Equipment sections.
+The title is shown by default; set `show_title: false` to hide the header. `controls_position` defaults to `auto`, which chooses the right side or bottom based on the card's current size and updates as the layout changes. Set it to `bottom` or `right` to pin the position; right-side controls use a compact layout. When the card is too small or there are too many controls to fit, an Equipments button opens a scrollable control dialog with icons and names. Hiding equipment names lets more controls fit inline. Each switch-like control calls the selected entity domain's `turn_on` or `turn_off` service. The filter spray, tank lighting, and CO₂ bubbles reflect their current entity states. The visual editor groups settings into collapsed Card, Tank, Substrate, Hardscape, Softscape, Livestock, and Equipment sections.
 
 Use **Add Livestock** to add and remove individual entries. Each entry has a species, color, size (50–150%, default 100%), count (1–10, default 1), and schooling setting (default false). Size is relative to each species' illustrated default, not an actual measurement. Schooling synchronizes the movement of members of that entry; it does not indicate whether a real animal should be kept in a group. Available `type` values are `betta`, `tetra`, `guppy`, `molly`, `barb`, `platy`, `corydoras`, `angelfish`, `goldfish`, `dwarf_gourami`, `discus`, `shrimp`, `clown_loach`, `kuhli_loach`, `tiger_loach`, `nerite_snail`, `mystery_snail`, `assassin_snail`, `electric_yellow_cichlid`, `convict_cichlid`, `peacock_cichlid`, `flowerhorn_cichlid`, and `demasoni_cichlid`. Each uses a representative aquarium variety and a species-specific default color, size, and tank depth. These are stylized illustrations, not stocking or compatibility advice. The [livestock preview](http://127.0.0.1:5173/livestock-preview.html) includes links to species references.
 
@@ -94,7 +94,7 @@ Expand a livestock entry to edit it; newly added entries open automatically.
 
 The cichlid illustrations use the yellow morph of [Labidochromis caeruleus](https://www.seriouslyfish.com/species/labidochromis-caeruleus/), the wild-type [convict](https://www.seriouslyfish.com/species/amatitlania-nigrofasciata/), the male Ngara [Grant's peacock](https://www.seriouslyfish.com/species/aulonocara-stuartgranti/), a pearled [flowerhorn](https://en.wikipedia.org/wiki/Flowerhorn_cichlid), and [Chindongo demasoni](https://www.seriouslyfish.com/species/chindongo-demasoni/) as references. Peacock cichlids and flowerhorns have many other color forms. The generic `snail` type has been removed; select a named snail type instead.
 
-New cards start with no livestock. Older configurations without `livestock` retain their legacy fish settings until a livestock entry is added; adding one switches the scene to the new list. Set `livestock: []` for an empty tank.
+New cards start with no livestock. Set `livestock: []` for an empty tank.
 
 Substrate has one style selector with ten popular profiles: Gravel, Fine Gravel, Pea Gravel, Black Aquarium Gravel, Small River Pebbles, Coarse Sand, Fine Sand, Aragonite Sand, Active Aquasoil, and Clay-Based Gravel. All profiles use the same default color (`#867761`); `substrate_color` overrides it for the selected style. Aquarium substrate choices depend on livestock, plants, and water chemistry; see Aquarium Co-Op's [substrate guide](https://www.aquariumcoop.com/blogs/aquarium/aquarium-substrate). The [substrate study](http://127.0.0.1:5173/substrate-preview.html) compares all ten textures.
 
@@ -106,6 +106,8 @@ Requires Node.js.
 
 ```sh
 npm install
+npm run typecheck
+npm test
 npm run build
 ```
 

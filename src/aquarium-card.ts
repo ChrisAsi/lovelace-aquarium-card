@@ -27,23 +27,12 @@ interface AquariumLivestock {
   count?: number;
   schooling?: boolean;
 }
-type AquariumVisibilityOption = "show_fish" | "show_shrimp" | "show_betta" | "show_schooling_fish" | "show_gold_fish";
-type AquariumColorOption = "substrate_color" | "betta_color" | "schooling_fish_color";
-type AquariumCountOption = "fish_count" | "shrimp_count" | "schooling_fish_count" | "gold_fish_count";
-
 interface AquariumCardConfig {
   type?: string;
   livestock?: AquariumLivestock[];
   name?: string;
   show_title?: boolean;
   controls_position?: "auto" | "bottom" | "right";
-  show_fish?: boolean;
-  fish_count?: number;
-  show_schooling_fish?: boolean;
-  schooling_fish_count?: number;
-  schooling_fish_color?: string;
-  show_gold_fish?: boolean;
-  gold_fish_count?: number;
   background_plants?: BackgroundPlantStyle;
   midground_plants?: MidgroundPlantStyle;
   foreground_plants?: ForegroundPlantStyle;
@@ -52,10 +41,6 @@ interface AquariumCardConfig {
   driftwood?: WoodStyle;
   substrate_type?: SubstrateType;
   substrate_color?: string;
-  show_shrimp?: boolean;
-  shrimp_count?: number;
-  show_betta?: boolean;
-  betta_color?: string;
   tank_shape?: TankShape;
   tank_click_action?: TankClickAction;
   tank_click_entity?: string;
@@ -65,8 +50,6 @@ interface AquariumCardConfig {
   maintenance_entity?: string;
   maintenance_position?: "top" | "bottom";
   equipment?: AquariumEquipment[];
-  entities?: Partial<Record<AquariumControl, string>>;
-  accessories?: Partial<Record<AquariumControl, AquariumAccessoryConfig>>;
 }
 
 interface AquariumEquipment {
@@ -81,41 +64,15 @@ interface AquariumEquipment {
   position?: EquipmentPosition;
 }
 
-interface AquariumAccessoryConfig {
-  entity?: string;
-  name?: string;
-  icon?: string;
-  show_icon?: boolean;
-  show_name?: boolean;
-  show_in_illustration?: boolean;
-  illustration_side?: "left" | "right";
-  illustration_size?: "small" | "medium" | "large";
-  show_control?: boolean;
-  view_only?: boolean;
-}
-
 interface AquariumSceneOptions {
   equipment: AquariumEquipment[];
   lightOn: boolean;
-  showFish: boolean;
-  showSchoolingFish: boolean;
-  schoolingFishCount: number;
-  schoolingFishColor: string;
-  showGoldFish: boolean;
-  goldFishCount: number;
   backgroundPlantStyle: BackgroundPlantStyle;
   midgroundPlantStyle: MidgroundPlantStyle;
   foregroundPlantStyle: ForegroundPlantStyle;
   carpetPlantStyle: CarpetPlantStyle;
   rockStyle: RockStyle;
   woodStyle: WoodStyle;
-  showShrimp: boolean;
-  fishCount: number;
-  fishColors: string[];
-  shrimpCount: number;
-  shrimpColors: string[];
-  showBetta: boolean;
-  bettaColor: string;
   tankShape: TankShape;
   substrateType: SubstrateType;
   substrateColor: string;
@@ -152,7 +109,7 @@ const CONTROL_LABELS: Record<AquariumControl, string> = {
   chiller: "Chiller",
 };
 
-const ACCESSORIES = Object.keys(CONTROL_LABELS) as AquariumControl[];
+const EQUIPMENT_TYPES = Object.keys(CONTROL_LABELS) as AquariumControl[];
 export const EQUIPMENT_STYLES: Record<AquariumControl, Array<{ value: string; label: string; top?: boolean }>> = {
   light: [{ value: "led_bar", label: "LED Bar", top: true }, { value: "clip_on", label: "Clip-on Light", top: true }, { value: "pendant", label: "Pendant Light", top: true }],
   filter: [{ value: "hang_on_back", label: "Hang-on-back", top: true }, { value: "canister", label: "Canister Spray Nozzle" }, { value: "sponge", label: "Sponge" }],
@@ -246,7 +203,6 @@ const WOOD_STYLE_OPTIONS: Array<{ value: WoodStyle; label: string }> = [
   { value: "cholla", label: "Cholla Wood (hollow cactus skeleton)" },
 ];
 
-const FISH_COLORS = ["#e6a354", "#65b9a2", "#e17f5f", "#d8c65c", "#8a9bda", "#ef91a8"];
 const LIVESTOCK: Record<LivestockType, { label: string; color: string; scale: number; depth: number; motion: "swim" | "bottom" | "crawl" }> = {
   betta: { label: "Betta", color: "#d24f62", scale: 0.8, depth: 145, motion: "swim" },
   tetra: { label: "Tetra", color: "#58c4d5", scale: 0.48, depth: 175, motion: "swim" },
@@ -272,7 +228,6 @@ const LIVESTOCK: Record<LivestockType, { label: string; color: string; scale: nu
   flowerhorn_cichlid: { label: "Flowerhorn Cichlid", color: "#e04e59", scale: 1.18, depth: 190, motion: "swim" },
   demasoni_cichlid: { label: "Demasoni Cichlid", color: "#63c7f1", scale: 0.72, depth: 230, motion: "swim" },
 };
-const SHRIMP_COLORS = ["#d84e4e", "#ed7a42", "#d84e83", "#bb5540"];
 const DEFAULT_SUBSTRATE_COLOR = "#867761";
 const SUBSTRATE_OPTIONS: Array<{ value: SubstrateType; label: string; particle: SubstrateParticle; spacing: number; size: number; rows: number }> = [
   { value: "gravel", label: "Gravel", particle: "round", spacing: 13, size: 8, rows: 4 },
@@ -387,12 +342,12 @@ function aquariumBranch(startX: number, startY: number, endX: number, endY: numb
 export class PlantedAquariumCard extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
   @state() private config?: AquariumCardConfig;
-  private fishColors: string[] = [];
-  private shrimpColors: string[] = [];
   @state() private cardWidth = 0;
   @state() private cardHeight = 0;
   @state() private maintenanceError = false;
   @state() private maintenanceSaving = false;
+  @state() private actionError = "";
+  @state() private pendingEntities: string[] = [];
   private resizeObserver?: ResizeObserver;
   private maintenanceTimer?: ReturnType<typeof setInterval>;
 
@@ -440,11 +395,12 @@ export class PlantedAquariumCard extends LitElement {
     .maintenance button { display: grid; flex: 0 0 36px; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--primary-color, #29776a); cursor: pointer; }
     .maintenance button:disabled { opacity: .45; cursor: default; }
     .maintenance button:focus-visible { outline: 2px solid var(--primary-color, #29776a); }
+    .action-error { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding: 4px 16px; color: var(--error-color, #b42318); font-size: .8rem; }
+    .action-error button { flex: 0 0 36px; width: 36px; height: 36px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: 1.25rem; cursor: pointer; }
     .scene { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; min-height: 0; padding: 4px 12px 0; }
     .scene svg[role="button"] { cursor: pointer; }
     .scene svg[role="button"]:focus-visible { outline: 2px solid var(--primary-color, #29776a); outline-offset: -2px; }
     svg { display: block; width: 100%; height: auto; max-height: 100%; object-fit: contain; overflow: visible; }
-    .equipment-hidden { display: none; }
     .equipment-top, .equipment-interior { transition: opacity .25s ease, filter .25s ease; }
     .equipment-top:not([data-state="on"]), .equipment-interior:not([data-state="on"]) { opacity: .6; filter: saturate(.55); }
     .equipment-activity { opacity: 0; transition: opacity .25s ease; pointer-events: none; }
@@ -515,26 +471,9 @@ export class PlantedAquariumCard extends LitElement {
     .mopani-limb { fill: #73503a; stroke: #453126; stroke-width: 2; stroke-linejoin: round; }
     .cholla-wood { fill: #a47d55; stroke: #634a34; stroke-width: 2; stroke-linejoin: round; }
     .wood-hole { fill: #40352a; stroke: #c09a6b; stroke-width: 1.6; }
-    .fish-school { clip-path: url(#tank-interior-clip); transform-box: view-box; transition: transform .75s ease; }
     .livestock-motion { transform-box: fill-box; transform-origin: center; animation: livestock-swim 12s ease-in-out infinite; }
     .livestock-bottom { animation-name: livestock-bottom; animation-duration: 9s; }
     .livestock-crawl { animation-name: livestock-crawl; animation-duration: 60s; animation-timing-function: linear; }
-    .fish { transform-box: fill-box; transform-origin: center; animation: swim 11s ease-in-out infinite; }
-    .fish-two { animation-delay: -5s; animation-duration: 13s; }
-    .schooling-fish { transform-box: fill-box; transform-origin: center; animation: swim 9s ease-in-out infinite; }
-    .gold-fish { transform-box: fill-box; transform-origin: center; animation: swim 12s ease-in-out infinite; }
-    .fish-body { fill: #e6a354; stroke: #765538; stroke-width: 1.5; }
-    .fish-body-two { fill: #88c7bb; stroke: #416d68; stroke-width: 1.5; }
-    .fish-tail { fill: #cf7754; stroke: #765538; stroke-width: 1.3; transform-box: fill-box; transform-origin: 100% 50%; animation: tail-wag .65s ease-in-out infinite alternate; }
-    .fish-tail-two { fill: #e1bd68; stroke: #6b6549; }
-    .fish-fin { fill: #f2ca78; stroke: #765538; stroke-width: 1; }
-    .fish-fin-two { fill: #c9a65a; stroke: #416d68; }
-    .fish-stripe { fill: none; stroke: #fff0c8; stroke-width: 2; opacity: .8; }
-    .fish-eye { fill: #182b28; stroke: #fff; stroke-width: 1; }
-    .shrimp-motion { transform-box: fill-box; transform-origin: center; animation: shrimp-walk 4s ease-in-out infinite; }
-    .shrimp { fill: #d84e4e; stroke: #7d3434; stroke-width: 1.5; }
-    .shrimp-leg { fill: none; stroke: #7d3434; stroke-width: 1.5; stroke-linecap: round; animation: shrimp-legs .45s ease-in-out infinite alternate; }
-    .shrimp-antenna { fill: none; stroke: #7d3434; stroke-width: 1; stroke-linecap: round; }
     .content { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; }
     .controls { display: grid; flex: 0 0 auto; grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr)); gap: 8px; padding: 10px 18px 18px; }
     .content.controls-right { display: grid; grid-template-columns: minmax(0, 1fr) minmax(128px, .7fr); grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: 0; padding: 2px 12px 12px; }
@@ -578,19 +517,9 @@ export class PlantedAquariumCard extends LitElement {
     .dialog-header button { min-width: 36px; min-height: 36px; border: 0; border-radius: 6px; background: transparent; color: inherit; font-size: 1.25rem; cursor: pointer; }
     .dialog-controls { display: grid; gap: 8px; max-height: calc(80vh - 70px); overflow: auto; padding: 12px; }
     .missing { grid-column: 1 / -1; margin: 0; color: var(--secondary-text-color, #61746d); font-size: .8rem; text-align: center; }
-    @keyframes swim {
-      0% { transform: translateX(-22px) scaleX(1); }
-      44% { transform: translateX(22px) scaleX(1); }
-      50% { transform: translateX(22px) scaleX(-1); }
-      94% { transform: translateX(-22px) scaleX(-1); }
-      100% { transform: translateX(-22px) scaleX(1); }
-    }
     @keyframes livestock-swim { 0%, 100% { transform: translateX(-20px) scaleX(1); } 45% { transform: translateX(20px) scaleX(1); } 50% { transform: translateX(20px) scaleX(-1); } 95% { transform: translateX(-20px) scaleX(-1); } }
     @keyframes livestock-bottom { 0%, 100% { transform: translateX(-12px); } 50% { transform: translateX(12px); } }
     @keyframes livestock-crawl { 0%, 100% { transform: translateX(-8px); } 50% { transform: translateX(8px); } }
-    @keyframes tail-wag { to { transform: rotate(12deg); } }
-    @keyframes shrimp-walk { 0%, 100% { transform: translateX(-18px) translateY(1px); } 50% { transform: translateX(18px) translateY(-2px); } }
-    @keyframes shrimp-legs { to { transform: translateY(2px); } }
     @keyframes equipment-bubble { 0% { transform: translateY(5px); opacity: .35; } 80% { opacity: 1; } 100% { transform: translateY(-13px); opacity: 0; } }
     @keyframes equipment-flow { to { stroke-dashoffset: -14; } }
     @keyframes equipment-glow { from { opacity: .35; } to { opacity: 1; } }
@@ -618,13 +547,12 @@ export class PlantedAquariumCard extends LitElement {
   setConfig(config: AquariumCardConfig): void {
     if (!config || typeof config !== "object") throw new Error("Invalid aquarium card configuration");
     this.config = config;
-    this.fishColors = this.randomColors(boundedCount(config.fish_count, 2, 5), FISH_COLORS);
-    this.shrimpColors = this.randomColors(boundedCount(config.shrimp_count, 1, 3), SHRIMP_COLORS);
     this.updateMaintenanceTimer();
   }
 
   connectedCallback(): void {
     super.connectedCallback();
+    this.resizeObserver?.observe(this);
     this.updateMaintenanceTimer();
   }
 
@@ -673,10 +601,6 @@ export class PlantedAquariumCard extends LitElement {
     return html`<div class="maintenance"><span role="status">${this.maintenanceError ? "Could not reset maintenance date" : status}</span><button type="button" title="Reset maintenance date to today" aria-label="Reset maintenance date to today" ?disabled=${!canReset || this.maintenanceSaving} @click=${this.resetMaintenance}><ha-icon icon="mdi:refresh"></ha-icon></button></div>`;
   }
 
-  private randomColors(count: number, palette: string[]): string[] {
-    return Array.from({ length: count }, () => palette[Math.floor(Math.random() * palette.length)] ?? palette[0]);
-  }
-
   getCardSize(): number { return this.config?.controls_position === "right" ? 3 : 4; }
 
   getGridOptions() {
@@ -691,64 +615,25 @@ export class PlantedAquariumCard extends LitElement {
     };
   }
 
-  private entity(control: AquariumControl): HassEntity | undefined {
-    const entityId = this.entityId(control);
-    return entityId ? this.hass?.states[entityId] : undefined;
+  private controlsAreIconOnly(controls: AquariumEquipment[]): boolean {
+    return controls.length > 0 && controls.every((item) => item.label === "icon");
   }
 
-  private entityId(control: AquariumControl): string | undefined {
-    return this.config?.accessories?.[control]?.entity || this.config?.entities?.[control];
-  }
-
-  private accessory(control: AquariumControl): AquariumAccessoryConfig {
-    return this.config?.accessories?.[control] ?? {};
-  }
-
-  private controlsAreIconOnly(controls: AquariumControl[]): boolean {
-    if (this.config?.equipment) {
-      const items = this.config.equipment.filter((item) => item.type && item.entity && item.show !== "illustration");
-      return items.length > 0 && items.every((item) => item.label === "icon");
-    }
-    return controls.length > 0 && controls.every((control) => this.accessory(control).show_name === false);
-  }
-
-  private isReadOnly(control: AquariumControl): boolean {
-    const entityId = this.entityId(control);
-    return this.accessory(control).view_only === true || entityId?.startsWith("binary_sensor.") === true;
-  }
-
-  private async toggle(control: AquariumControl): Promise<void> {
-    const entityId = this.entityId(control);
-    const state = this.entity(control)?.state;
-    if (!entityId || !this.hass) return;
-    if (this.isReadOnly(control)) return;
-    const domain = entityId.split(".", 1)[0];
-    if (domain === "switch" || domain === "input_boolean" || domain === "light") {
-      await this.hass.callService(domain, state === "on" ? "turn_off" : "turn_on", { entity_id: entityId });
+  private async callEntityService(domain: string, service: string, entityId: string, name: string): Promise<void> {
+    if (!this.hass || this.pendingEntities.includes(entityId)) return;
+    this.actionError = "";
+    this.pendingEntities = [...this.pendingEntities, entityId];
+    try {
+      await this.hass.callService(domain, service, { entity_id: entityId });
+    } catch {
+      this.actionError = `Could not control ${name}.`;
+    } finally {
+      this.pendingEntities = this.pendingEntities.filter((pending) => pending !== entityId);
     }
   }
 
-  private renderControl(control: AquariumControl, forceDetails = false) {
-    const entityId = this.entityId(control);
-    if (!entityId) return nothing;
-    const entity = this.entity(control);
-    const isOn = entity?.state === "on";
-    const unavailable = !entity || ["unknown", "unavailable"].includes(entity.state);
-    const status = unavailable ? "Unavailable" : isOn ? "On" : "Off";
-    const settings = this.accessory(control);
-    const name = settings.name?.trim() || CONTROL_LABELS[control];
-    const showIcon = forceDetails || settings.show_icon !== false;
-    const showName = forceDetails || settings.show_name !== false;
-    const readOnly = this.isReadOnly(control);
-    return html`<div class="control ${showName ? "" : "icon-only"} ${readOnly ? "view-only" : ""} ${!unavailable && !isOn ? "is-off" : ""}">
-      <div class="control-label">
-        ${showIcon ? html`<ha-icon .icon=${settings.icon || DEFAULT_ICONS[control]} title=${name}></ha-icon>` : nothing}
-        ${showName ? html`<div class="control-copy"><strong>${name}</strong>${readOnly ? nothing : html`<span>${entity?.attributes.friendly_name ?? status}</span>`}</div>` : nothing}
-      </div>
-      ${readOnly ? html`<span class="control-status" aria-label="${name}: ${status}">${status}</span>` : html`
-        <button role="switch" aria-label="${name}: ${status}" aria-checked=${isOn ? "true" : "false"} ?disabled=${unavailable}
-          @click=${() => this.toggle(control)}></button>`}
-    </div>`;
+  private renderActionError() {
+    return this.actionError ? html`<p class="action-error" role="alert"><span>${this.actionError}</span><button type="button" aria-label="Dismiss error" @click=${() => { this.actionError = ""; }}>×</button></p>` : nothing;
   }
 
   private renderEquipmentControl(item: AquariumEquipment, forceDetails = false) {
@@ -758,8 +643,8 @@ export class PlantedAquariumCard extends LitElement {
     const isOn = entity?.state === "on";
     const status = unavailable ? "Unavailable" : isOn ? "On" : "Off";
     const name = item.name?.trim() || CONTROL_LABELS[item.type];
-    const showIcon = item.label !== "name";
-    const showName = item.label !== "icon";
+    const showIcon = forceDetails || item.label !== "name";
+    const showName = forceDetails || item.label !== "icon";
     const controlType = equipmentControlType(item);
     return html`<div class="control ${showName ? "" : "icon-only"} ${!unavailable && !isOn ? "is-off" : ""}">
       <div class="control-label">
@@ -768,8 +653,8 @@ export class PlantedAquariumCard extends LitElement {
       </div>
       ${controlType === "more_info" ? html`<button class="more-info" @click=${() => this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: item.entity }, bubbles: true, composed: true }))}>More Info</button>`
         : controlType === "view" ? html`<span class="control-status ${unavailable ? "unavailable" : ""}" aria-label="${name}: ${status}">${status}</span>`
-        : html`<button role="switch" aria-label="${name}: ${status}" aria-checked=${isOn ? "true" : "false"} ?disabled=${unavailable}
-          @click=${() => this.hass?.callService(item.entity!.split(".")[0], isOn ? "turn_off" : "turn_on", { entity_id: item.entity })}></button>`}
+        : html`<button role="switch" aria-label="${name}: ${status}" aria-checked=${isOn ? "true" : "false"} ?disabled=${unavailable || this.pendingEntities.includes(item.entity)}
+          @click=${() => this.callEntityService(item.entity!.split(".")[0], isOn ? "turn_off" : "turn_on", item.entity!, name)}></button>`}
     </div>`;
   }
 
@@ -870,7 +755,7 @@ export class PlantedAquariumCard extends LitElement {
     if (config.tank_click_action === "more_info" && config.tank_click_entity) {
       this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: config.tank_click_entity }, bubbles: true, composed: true }));
     } else if (config.tank_click_action === "toggle" && config.tank_click_entity) {
-      this.hass?.callService("homeassistant", "toggle", { entity_id: config.tank_click_entity });
+      void this.callEntityService("homeassistant", "toggle", config.tank_click_entity, config.tank_click_entity);
     } else if (config.tank_click_action === "navigate" && config.tank_click_path) {
       try {
         const url = new URL(config.tank_click_path, window.location.href);
@@ -886,13 +771,13 @@ export class PlantedAquariumCard extends LitElement {
     }
   }
 
-  private inlineControls(controls: AquariumControl[], position: "bottom" | "right"): boolean {
+  private inlineControls(controls: AquariumEquipment[], position: "bottom" | "right"): boolean {
     if (controls.length === 0) return true;
-    const headerHeight = (this.config?.show_title === false ? 0 : 54) + (this.config?.show_maintenance ? 44 : 0);
+    const headerHeight = (this.config?.show_title === false ? 0 : 54) + (this.config?.show_maintenance ? 44 : 0) + (this.actionError ? 44 : 0);
     if (position === "right") {
       const compact = this.cardWidth <= 440;
       const rowGap = compact ? 4 : 6;
-      const neededHeight = controls.reduce((height, control) => height + (this.accessory(control).show_name === false ? 34 : compact ? 36 : 40), 0)
+      const neededHeight = controls.reduce((height, control) => height + (control.label === "icon" ? 34 : compact ? 36 : 40), 0)
         + Math.max(0, controls.length - 1) * rowGap;
       const availableHeight = this.cardHeight - headerHeight - 14;
       return neededHeight <= availableHeight;
@@ -903,7 +788,7 @@ export class PlantedAquariumCard extends LitElement {
     const minColumnWidth = this.controlsAreIconOnly(controls) ? 88 : 112;
     const columns = Math.max(1, Math.floor((this.cardWidth - sidePadding + gap) / (minColumnWidth + gap)));
     const rows = Math.ceil(controls.length / columns);
-    const rowHeight = Math.max(...controls.map((control) => this.accessory(control).show_name === false ? 34 : 40));
+    const rowHeight = Math.max(...controls.map((control) => control.label === "icon" ? 34 : 40));
     const rowGap = gap;
     const controlsPadding = compact ? 22 : 28;
     const neededHeight = rows * rowHeight + Math.max(0, rows - 1) * rowGap + controlsPadding;
@@ -911,7 +796,7 @@ export class PlantedAquariumCard extends LitElement {
     return neededHeight <= availableHeight;
   }
 
-  private resolvedControlsPosition(controls: AquariumControl[]): "bottom" | "right" {
+  private resolvedControlsPosition(controls: AquariumEquipment[]): "bottom" | "right" {
     const position = this.config?.controls_position;
     if (position === "bottom" || position === "right") return position;
     if (controls.length === 0 || this.cardWidth === 0 || this.cardHeight === 0) return "bottom";
@@ -1486,13 +1371,9 @@ export class PlantedAquariumCard extends LitElement {
 
   private renderScene(options: AquariumSceneOptions) {
     const {
-      lightOn, showFish,
-      showSchoolingFish, schoolingFishCount, schoolingFishColor, showGoldFish, goldFishCount,
-      showShrimp, tankShape, substrateType, substrateColor,
+      lightOn, tankShape, substrateType, substrateColor,
       backgroundPlantStyle, midgroundPlantStyle, foregroundPlantStyle, carpetPlantStyle,
-      rockStyle, woodStyle, fishCount, fishColors,
-      shrimpCount, shrimpColors, showBetta, bettaColor,
-      equipment,
+      rockStyle, woodStyle, equipment,
     } = options;
     const tankOutline = tankShape === "bowl"
       ? "M300 61h287l-8 124q-6 112-66 155H374q-60-43-66-155z"
@@ -1505,7 +1386,6 @@ export class PlantedAquariumCard extends LitElement {
       : tankShape === "square" ? "M310 68h267v265H310z" : "M247 68h393v265H247z";
     const safeColor = (color: string, fallback: string) => /^#[\da-f]{6}$/i.test(color) ? color : fallback;
     const safeSubstrateColor = safeColor(substrateColor, DEFAULT_SUBSTRATE_COLOR);
-    const safeBettaColor = safeColor(bettaColor, "#d24f62");
     const livestockMarkup = (this.config?.livestock ?? []).map((item, groupIndex) => {
       if (!item.type || !Object.hasOwn(LIVESTOCK, item.type)) return nothing;
       const type = item.type;
@@ -1527,54 +1407,6 @@ export class PlantedAquariumCard extends LitElement {
         return svg`<g transform="translate(${position.x} ${position.y})"><g class="livestock-motion ${animation}" style="animation-delay:${delay}s"><g transform="scale(${scale})">${livestockIllustration(type, color)}</g></g></g>`;
       })}</g>`;
     });
-    const fishPositions = [{ x: 405, y: 180 }, { x: 520, y: 224 }, { x: 355, y: 238 }, { x: 500, y: 143 }, { x: 440, y: 115 }];
-    const fishMarkup = Array.from({ length: showFish ? fishCount : 0 }, (_, fishIndex) => {
-      const fishColor = fishColors[fishIndex] ?? FISH_COLORS[fishIndex % FISH_COLORS.length];
-      const fishScale = fishIndex === 3 ? 0.78 : fishIndex === 2 ? 0.9 : 1;
-      const original = fishPositions[fishIndex] ?? fishPositions[0];
-      const position = constrainLivestockPosition(tankShape, original.x, original.y, 55 * fishScale, 20 * fishScale);
-      return svg`<g transform="translate(${position.x} ${position.y}) scale(${fishScale})">
-        <g class="fish" style="animation-delay:${fishIndex * -3.2}s; animation-duration:${11 + fishIndex}s">
-          <path d="M-15 0l-14-10v20z" fill="${fishColor}" stroke="#765538" stroke-width="1.3"/>
-          <ellipse cx="0" cy="0" rx="19" ry="10" fill="${fishColor}" stroke="#765538" stroke-width="1.5"/>
-          <path d="M-5-8q3-10 13-9l3 11zM-3 7q4 9 12 7l-4-10z" fill="${fishColor}" stroke="#765538" stroke-width="1"/>
-          <path d="M2-8q-5 8 0 16" fill="none" stroke="#fff0c8" stroke-width="2" opacity=".8"/>
-          <circle cx="12" cy="-2" r="1.8" fill="#182b28" stroke="#fff" stroke-width="1"/>
-        </g>
-      </g>`;
-    });
-    const schoolingOffsets = [
-      [-30, -12], [-10, -18], [12, -12], [30, -4], [-28, 8],
-      [-8, 2], [13, 8], [32, 14], [-15, 22], [10, 23],
-    ];
-    const safeSchoolingFishColor = safeColor(schoolingFishColor, "#62c6ca");
-    const schoolingFishMarkup = Array.from({ length: showSchoolingFish ? schoolingFishCount : 0 }, (_, fishIndex) => {
-      const [xOffset, yOffset] = schoolingOffsets[fishIndex] ?? schoolingOffsets[0];
-      const position = constrainLivestockPosition(tankShape, 470 + xOffset, 157 + yOffset, 33, 12);
-      return svg`<g transform="translate(${position.x} ${position.y}) scale(.58)">
-        <g class="schooling-fish">
-          <path d="M-15 0l-14-10v20z" fill="${safeSchoolingFishColor}" stroke="#315d62" stroke-width="1.3"/>
-          <ellipse cx="0" cy="0" rx="19" ry="10" fill="${safeSchoolingFishColor}" stroke="#315d62" stroke-width="1.5"/>
-          <path d="M-5-8q3-10 13-9l3 11zM-3 7q4 9 12 7l-4-10z" fill="${safeSchoolingFishColor}" stroke="#315d62" stroke-width="1"/>
-          <circle cx="12" cy="-2" r="1.8" fill="#182b28" stroke="#fff" stroke-width="1"/>
-        </g>
-      </g>`;
-    });
-    const goldFishPositions = [{ x: 390, y: 205 }, { x: 535, y: 177 }, { x: 465, y: 245 }, { x: 550, y: 120 }, { x: 365, y: 155 }];
-    const goldFishMarkup = Array.from({ length: showGoldFish ? goldFishCount : 0 }, (_, fishIndex) => {
-      const scale = fishIndex === 4 ? 0.82 : fishIndex === 3 ? 0.9 : 1;
-      const original = goldFishPositions[fishIndex] ?? goldFishPositions[0];
-      const position = constrainLivestockPosition(tankShape, original.x, original.y, 70 * scale, 26 * scale);
-      return svg`<g transform="translate(${position.x} ${position.y}) scale(${scale})">
-        <g class="gold-fish" style="animation-delay:${fishIndex * -2.4}s">
-          <path d="M-15 0q-17-19-30-13 3 10 17 15-14 5-17 15 14 7 30-10z" fill="#f49a32" stroke="#8a4c24" stroke-width="1.5"/>
-          <path d="M-16 0q4-17 25-16 18 1 24 16-6 15-25 16Q-12 15-16 0z" fill="#f6ad3b" stroke="#8a4c24" stroke-width="1.5"/>
-          <path d="M-5-13q7-15 21-10l13 11q-15-6-27 4zM-6 12q8 14 21 9l11-12q-14 7-26-3z" fill="#f08b2f" stroke="#8a4c24" stroke-width="1.2"/>
-          <path d="M-1-8q-5 8 0 16" fill="none" stroke="#ffe0a0" stroke-width="2" opacity=".8"/>
-          <circle cx="21" cy="-3" r="2" fill="#182b28" stroke="#fff" stroke-width="1"/>
-        </g>
-      </g>`;
-    });
     const rockMarkup = this.renderRockStyle(rockStyle);
     const woodMarkup = this.renderWoodStyle(woodStyle);
     const substrateMarkup = this.renderSubstrateStyle(substrateType, safeSubstrateColor);
@@ -1582,28 +1414,11 @@ export class PlantedAquariumCard extends LitElement {
     const midgroundPlantMarkup = this.renderMidgroundPlant(midgroundPlantStyle);
     const foregroundPlantMarkup = this.renderForegroundPlant(foregroundPlantStyle);
     const carpetPlantMarkup = this.renderCarpetPlant(carpetPlantStyle);
-    const shrimpPositions = [{ x: 410, y: 280 }, { x: 500, y: 294 }, { x: 455, y: 270 }];
-    const shrimpMarkup = Array.from({ length: showShrimp ? shrimpCount : 0 }, (_, shrimpIndex) => {
-      const original = shrimpPositions[shrimpIndex] ?? shrimpPositions[0];
-      const position = constrainLivestockPosition(tankShape, original.x, original.y, 54, 27);
-      const shrimpColor = shrimpColors[shrimpIndex] ?? SHRIMP_COLORS[shrimpIndex % SHRIMP_COLORS.length];
-      return svg`<g transform="translate(${position.x} ${position.y})">
-        <g class="shrimp-motion" style="animation-delay:${shrimpIndex * -1.7}s">
-          <path d="M-18 1l-11-8 3 12 9 4z" fill="${shrimpColor}" stroke="#7d3434" stroke-width="1.5"/>
-          <path d="M-17 0q1-10 11-13l13 1q8 2 11 10l9 3-8 7q-8 7-22 4l-10-4z" fill="${shrimpColor}" stroke="#7d3434" stroke-width="1.5"/>
-          <path d="M-8-11q5 7 2 17m7-17q5 7 2 17m7-13q4 6 1 12" fill="none" stroke="#ffd4b8" stroke-width="1.5" opacity=".8"/>
-          <path d="M-11 7l-7 7m2-8-8 5m18 0-3 8m8-8v8m5-9 4 7m1-10 8 5" fill="none" stroke="#7d3434" stroke-width="1.5" stroke-linecap="round"/>
-          <path d="M9-10q12-14 20-13M10-9q13-8 23-8" fill="none" stroke="#7d3434" stroke-width="1" stroke-linecap="round"/>
-          <circle cx="8" cy="-10" r="1.7" fill="#241e1b"/>
-        </g>
-      </g>`;
-    });
     const glassGlint = tankShape === "square" ? "M315 83v199" : tankShape === "bowl" ? "M318 83q4 125 50 190" : "M255 83v199";
     const glassRight = tankShape === "square" ? "M572 82v222" : tankShape === "bowl" ? "M570 82q-4 125-50 222" : "M635 82v222";
     const standX = tankShape === "square" ? 304 : tankShape === "bowl" ? 348 : 240;
     const standWidth = tankShape === "square" ? 279 : tankShape === "bowl" ? 191 : 407;
     const viewBox = tankShape === "rectangle" ? "220 0 447 375" : "284 0 319 375";
-    const bettaPosition = constrainLivestockPosition(tankShape, 462, 263, 79, 31);
     const clickable = Boolean(this.config?.tank_click_action && this.config.tank_click_action !== "none");
     return html`<svg class="${lightOn ? "" : "light-off"}"
       viewBox="${viewBox}" role=${clickable ? "button" : "img"} tabindex=${clickable ? "0" : nothing} aria-label="${tankShape} aquarium"
@@ -1628,21 +1443,7 @@ export class PlantedAquariumCard extends LitElement {
       ${foregroundPlantMarkup}
       ${carpetPlantMarkup}
       ${this.renderEquipmentIllustrations(equipment, tankShape, "interior")}
-      ${this.config?.livestock === undefined ? svg`<g clip-path="url(#tank-interior-clip)" aria-hidden="true">${shrimpMarkup}</g>
-      <g class="${showFish ? "fish-school" : "equipment-hidden"}" aria-hidden="true">${fishMarkup}</g>
-      <g class="${showSchoolingFish ? "fish-school" : "equipment-hidden"}" aria-hidden="true">${schoolingFishMarkup}</g>
-      <g class="${showGoldFish ? "fish-school" : "equipment-hidden"}" aria-hidden="true">${goldFishMarkup}</g>
-      <g class="${showBetta ? "fish-school" : "equipment-hidden"}" aria-hidden="true">
-        <g transform="translate(${bettaPosition.x} ${bettaPosition.y})">
-          <g class="fish betta-fish">
-            <path d="M-20 0q-20-24-34-4 10 18 34 8z" fill="${safeBettaColor}" stroke="#60404a" stroke-width="2"/>
-            <path d="M-16 0q4-17 26-15 17 1 22 15-7 15-27 15Q-12 14-16 0z" fill="${safeBettaColor}" stroke="#60404a" stroke-width="2"/>
-            <path d="M-8-12q5-17 21-16 8 11 6 17m-23 22q10 16 24 11l-5-15" fill="${safeBettaColor}" stroke="#60404a" stroke-width="1.5"/>
-            <path d="M-7-7q-5 7 0 14" fill="none" stroke="#fff0c8" stroke-width="2" opacity=".8"/>
-            <circle cx="20" cy="-3" r="2" fill="#182b28" stroke="#fff" stroke-width="1"/>
-          </g>
-        </g>
-      </g>` : svg`<g aria-hidden="true">${livestockMarkup}</g>`}
+      <g aria-hidden="true">${livestockMarkup}</g>
       </g>
       ${this.renderEquipmentIllustrations(equipment, tankShape, "rim")}
       <path d="M${standX} 339h${standWidth}" stroke="#66786d" stroke-width="4" stroke-linecap="round"/>
@@ -1652,53 +1453,28 @@ export class PlantedAquariumCard extends LitElement {
 
   render() {
     if (!this.config || !this.hass) return nothing;
-    const equipment = this.config.equipment;
-    const sceneEquipment: AquariumEquipment[] = equipment ?? ACCESSORIES
-      .filter((control) => (control === "light" || Boolean(this.entityId(control))) && this.accessory(control).show_in_illustration !== false)
-      .map((control) => ({
-        type: control,
-        entity: this.entityId(control),
-        position: control === "light" ? "top_center" : control === "co2" ? "bottom_right" : (this.accessory(control).illustration_side ?? (control === "wavemaker" ? "right" : "left")) === "right" ? "middle_right" : "middle_left",
-      }));
-    const lightItems = equipment?.filter((item) => item.type === "light" && item.entity) ?? [];
-    const lightOn = equipment ? !lightItems.length || lightItems.some((item) => this.hass?.states[item.entity!]?.state === "on") : !this.entityId("light") || this.entity("light")?.state === "on";
+    const equipment = this.config.equipment ?? [];
+    const lightItems = equipment.filter((item) => item.type === "light" && item.entity);
+    const lightOn = !lightItems.length || lightItems.some((item) => this.hass?.states[item.entity!]?.state === "on");
     const tankShape = this.config.tank_shape ?? "rectangle";
     const substrateType = resolveSubstrateType(this.config);
     const substrateColor = resolveSubstrateColor(this.config);
     const rockStyle = this.config.rocks_stones ?? "none";
     const woodStyle = this.config.driftwood ?? "none";
-    const fishCount = boundedCount(this.config.fish_count, 2, 5);
-    const schoolingFishCount = boundedCount(this.config.schooling_fish_count, 5, 10);
-    const goldFishCount = boundedCount(this.config.gold_fish_count, 1, 5);
-    const shrimpCount = boundedCount(this.config.shrimp_count, 1, 3);
-    const equipmentControls = equipment?.filter((item) => item.type && item.entity && item.show !== "illustration") ?? [];
-    const assigned = equipment ? equipment.filter((item) => item.type && item.entity).length : ACCESSORIES.filter((control) => Boolean(this.entityId(control))).length;
-    const configuredControls = equipment ? equipmentControls.map((item) => item.type!) : ACCESSORIES.filter((control) => Boolean(this.entityId(control)) && this.accessory(control).show_control !== false);
+    const configuredControls = equipment.filter((item) => item.type && item.entity && item.show !== "illustration");
+    const assigned = equipment.filter((item) => item.type && item.entity).length;
     const controlsPosition = this.resolvedControlsPosition(configuredControls);
     const showInline = this.inlineControls(configuredControls, controlsPosition);
     const controlsClass = this.controlsAreIconOnly(configuredControls) ? "icons-only" : "";
     const sceneOptions: AquariumSceneOptions = {
-      equipment: sceneEquipment,
+      equipment,
       lightOn,
-      showFish: this.config.show_fish !== false,
-      showSchoolingFish: this.config.show_schooling_fish === true,
-      schoolingFishCount,
-      schoolingFishColor: this.config.schooling_fish_color ?? "#62c6ca",
-      showGoldFish: this.config.show_gold_fish === true,
-      goldFishCount,
       backgroundPlantStyle: this.config.background_plants ?? "none",
       midgroundPlantStyle: this.config.midground_plants ?? "none",
       foregroundPlantStyle: this.config.foreground_plants ?? "none",
       carpetPlantStyle: this.config.carpet_plants ?? "none",
       rockStyle,
       woodStyle,
-      showShrimp: this.config.show_shrimp === true,
-      fishCount,
-      fishColors: this.fishColors,
-      shrimpCount,
-      shrimpColors: this.shrimpColors,
-      showBetta: this.config.show_betta === true,
-      bettaColor: this.config.betta_color ?? "#d24f62",
       tankShape,
       substrateType,
       substrateColor,
@@ -1706,18 +1482,20 @@ export class PlantedAquariumCard extends LitElement {
     return html`<ha-card>
       ${this.config.show_title !== false ? html`<header class="header"><h2>${this.config.name?.trim() || "Planted aquarium"}</h2><span class="subtitle">${assigned} equipment connected</span></header>` : nothing}
       ${this.config.show_maintenance && this.config.maintenance_position !== "bottom" ? this.renderMaintenance() : nothing}
+      ${this.renderActionError()}
       <div class="content controls-${controlsPosition}">
         <div class="scene">${this.renderScene(sceneOptions)}</div>
         <div class="controls ${controlsClass}">
-          ${showInline ? equipment ? equipmentControls.map((item) => this.renderEquipmentControl(item)) : configuredControls.map((control) => this.renderControl(control)) : configuredControls.length ? html`
-            <button class="more-controls" @click=${this.openControlsDialog}>Accessories (${configuredControls.length})</button>` : nothing}
-          ${assigned === 0 ? html`<p class="missing">Choose accessory entities in the card editor.</p>` : nothing}
+          ${showInline ? configuredControls.map((item) => this.renderEquipmentControl(item)) : configuredControls.length ? html`
+            <button class="more-controls" @click=${this.openControlsDialog}>Equipments (${configuredControls.length})</button>` : nothing}
+          ${assigned === 0 ? html`<p class="missing">Choose equipment entities in the card editor.</p>` : nothing}
         </div>
       </div>
       ${this.config.show_maintenance && this.config.maintenance_position === "bottom" ? this.renderMaintenance() : nothing}
-      ${showInline || configuredControls.length === 0 ? nothing : html`<dialog aria-labelledby="accessories-title" @click=${(event: Event) => { if (event.target === event.currentTarget) this.closeControlsDialog(); }}>
-        <div class="dialog-header"><h3 id="accessories-title">Accessories</h3><button aria-label="Close" @click=${this.closeControlsDialog}>×</button></div>
-        <div class="dialog-controls">${equipment ? equipmentControls.map((item) => this.renderEquipmentControl(item, true)) : configuredControls.map((control) => this.renderControl(control, true))}</div>
+      ${showInline || configuredControls.length === 0 ? nothing : html`<dialog aria-labelledby="equipment-title" @click=${(event: Event) => { if (event.target === event.currentTarget) this.closeControlsDialog(); }}>
+        <div class="dialog-header"><h3 id="equipment-title">Equipments</h3><button aria-label="Close" @click=${this.closeControlsDialog}>×</button></div>
+        ${this.renderActionError()}
+        <div class="dialog-controls">${configuredControls.map((item) => this.renderEquipmentControl(item, true))}</div>
       </dialog>`}
     </ha-card>`;
   }
@@ -1726,7 +1504,7 @@ export class PlantedAquariumCard extends LitElement {
 @customElement("planted-aquarium-card-editor")
 class PlantedAquariumCardEditor extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
-  @state() private config: AquariumCardConfig = { entities: {} };
+  @state() private config: AquariumCardConfig = { equipment: [] };
   @state() private selectedEquipment: number | null = null;
   @state() private selectedLivestock: number | null = null;
   @state() private navigationPickerUnavailable = false;
@@ -1835,45 +1613,6 @@ class PlantedAquariumCardEditor extends LitElement {
     });
   }
 
-  private updateAccessory(control: AquariumControl, key: keyof AquariumAccessoryConfig, value: string | boolean | undefined): void {
-    this.fireConfig({
-      ...this.config,
-      accessories: {
-        ...this.config.accessories,
-        [control]: { ...this.config.accessories?.[control], [key]: value },
-      },
-    });
-  }
-
-  private updateAccessoryEntity(control: AquariumControl, event: CustomEvent<{ value?: string }>): void {
-    const entities = { ...this.config.entities };
-    delete entities[control];
-    this.fireConfig({
-      ...this.config,
-      entities,
-      accessories: {
-        ...this.config.accessories,
-        [control]: { ...this.config.accessories?.[control], entity: event.detail.value },
-      },
-    });
-  }
-
-  private updateAccessoryName(control: AquariumControl, event: Event): void {
-    this.updateAccessory(control, "name", (event.currentTarget as HTMLInputElement).value);
-  }
-
-  private updateAccessoryIcon(control: AquariumControl, event: CustomEvent<{ value?: string }>): void {
-    this.updateAccessory(control, "icon", event.detail.value);
-  }
-
-  private updateAccessoryToggle(control: AquariumControl, key: keyof AquariumAccessoryConfig, event: Event): void {
-    this.updateAccessory(control, key, (event.currentTarget as HTMLInputElement).checked);
-  }
-
-  private updateVisibility(option: AquariumVisibilityOption, event: Event): void {
-    this.fireConfig({ ...this.config, [option]: (event.currentTarget as HTMLInputElement).checked });
-  }
-
   private updateTankShape(event: Event): void {
     this.fireConfig({ ...this.config, tank_shape: (event.currentTarget as HTMLSelectElement).value as TankShape });
   }
@@ -1897,11 +1636,7 @@ class PlantedAquariumCardEditor extends LitElement {
     } as AquariumCardConfig);
   }
 
-  private updateCount(option: AquariumCountOption, event: Event): void {
-    this.fireConfig({ ...this.config, [option]: Number((event.currentTarget as HTMLSelectElement).value) });
-  }
-
-  private updateColor(option: AquariumColorOption, event: Event): void {
+  private updateColor(option: "substrate_color", event: Event): void {
     this.fireConfig({ ...this.config, [option]: (event.currentTarget as HTMLInputElement).value });
   }
 
@@ -1914,8 +1649,6 @@ class PlantedAquariumCardEditor extends LitElement {
       "midground-plants": this.config.midground_plants ?? "none",
       "foreground-plants": this.config.foreground_plants ?? "none",
       "carpet-plants": this.config.carpet_plants ?? "none",
-      "schooling-fish-count": String(boundedCount(this.config.schooling_fish_count, 5, 10)),
-      "gold-fish-count": String(boundedCount(this.config.gold_fish_count, 1, 5)),
     };
     for (const [id, value] of Object.entries(values)) {
       const select = this.renderRoot.querySelector<HTMLSelectElement>(`#${id}`);
@@ -2053,7 +1786,7 @@ class PlantedAquariumCardEditor extends LitElement {
             <div class="field"><label for="equipment-type-${index}">Equipment</label><select id="equipment-type-${index}" @change=${(event: Event) => {
               const type = (event.currentTarget as HTMLSelectElement).value as AquariumControl;
               this.updateEquipment(index, { type, style: undefined, entity: undefined, name: CONTROL_LABELS[type], icon: DEFAULT_ICONS[type], control_type: undefined });
-            }}><option value="" ?selected=${!item.type}>Select equipment</option>${ACCESSORIES.map((type) => html`<option value=${type} ?selected=${item.type === type}>${CONTROL_LABELS[type]}</option>`)}</select></div>
+            }}><option value="" ?selected=${!item.type}>Select equipment</option>${EQUIPMENT_TYPES.map((type) => html`<option value=${type} ?selected=${item.type === type}>${CONTROL_LABELS[type]}</option>`)}</select></div>
             ${item.type ? html`
               <div class="field"><label for="equipment-style-${index}">Style</label><select id="equipment-style-${index}" @change=${(event: Event) => updateSelect("style", event)}>${EQUIPMENT_STYLES[item.type].map((style) => html`<option value=${style.value} ?selected=${resolveEquipmentStyle(item).value === style.value}>${style.label}</option>`)}</select></div>
               <div class="field"><label>Entity</label><ha-entity-picker .hass=${this.hass} .value=${item.entity ?? ""} .includeDomains=${domains} @value-changed=${(event: CustomEvent<{ value?: string }>) => this.updateEquipment(index, { entity: event.detail.value, control_type: event.detail.value?.startsWith("binary_sensor.") && item.control_type === "allow" ? "view" : item.control_type })}></ha-entity-picker></div>

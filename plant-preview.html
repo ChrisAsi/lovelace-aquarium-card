@@ -142,17 +142,12 @@
     };
     const baseConfig = {
       show_title: false,
-      show_fish: false,
-      show_schooling_fish: false,
-      show_gold_fish: false,
-      show_betta: false,
-      show_shrimp: false,
       tank_shape: "rectangle",
       substrate_type: "gravel",
       rocks_stones: "none",
       driftwood: "none",
-      entities: {},
-      accessories: { light: { entity: "light.preview", show_in_illustration: false, show_control: false } },
+      equipment: [],
+      livestock: [],
     };
     const fillCard = (card, plants, title) => {
       card.hass = hass;
