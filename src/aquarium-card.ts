@@ -32,6 +32,7 @@ interface AquariumCardConfig {
   livestock?: AquariumLivestock[];
   name?: string;
   show_title?: boolean;
+  show_tank?: boolean;
   controls_position?: "auto" | "bottom" | "right";
   background_plants?: BackgroundPlantStyle;
   midground_plants?: MidgroundPlantStyle;
@@ -257,12 +258,50 @@ function boundedCount(value: number | undefined, fallback: number, maximum: numb
   return Number.isFinite(value) ? Math.min(maximum, Math.max(1, Math.floor(value as number))) : fallback;
 }
 
-function constrainLivestockPosition(tankShape: TankShape, x: number, y: number, horizontalRadius: number, verticalRadius: number) {
-  const bowlLeftAt = (height: number) => {
-    if (height <= 181) return 307 + (height - 68) * 7 / 113;
-    const progress = (212 - Math.sqrt(212 ** 2 - 240 * (height - 181))) / 120;
-    return 314 + 12 * progress + 51 * progress ** 2;
+function bowlLeftAt(height: number): number {
+  if (height <= 181) return 307 + (height - 68) * 7 / 113;
+  const progress = (212 - Math.sqrt(212 ** 2 - 240 * (height - 181))) / 120;
+  return 314 + 12 * progress + 51 * progress ** 2;
+}
+
+const SNAIL_CRAWL_SECONDS = 600;
+
+function snailMotionStyle(tankShape: TankShape, scale: number, delay: number): string {
+  const wall = (height: number, side: "left" | "right", facing: 1 | -1) => {
+    const left = tankShape === "bowl" ? bowlLeftAt(height) : tankShape === "square" ? 310 : 247;
+    const slope = tankShape === "bowl" ? (bowlLeftAt(height + 0.1) - bowlLeftAt(height - 0.1)) / 0.2 : 0;
+    const distance = 10 * scale + 2;
+    const normal = Math.hypot(1, slope);
+    const x = side === "left" ? left + distance / normal : 887 - left - distance / normal;
+    const y = height - slope * distance / normal;
+    const angle = (side === "left" ? 1 : -1) * (90 - Math.atan(slope) * 180 / Math.PI);
+    return `translate(${x}px, ${y}px) rotate(${angle}deg) scaleX(${facing})`;
   };
+  const floorLeft = (tankShape === "bowl" ? 377 : tankShape === "square" ? 310 : 247) + 24 * scale + 3;
+  const floorRight = 887 - floorLeft;
+  const floorY = 333 - 10 * scale - 2;
+  return [
+    `--left-bottom-up:${wall(270, "left", -1)}`,
+    `--left-middle-up:${wall(190, "left", -1)}`,
+    `--left-top-up:${wall(110, "left", -1)}`,
+    `--left-top-down:${wall(110, "left", 1)}`,
+    `--left-middle-down:${wall(190, "left", 1)}`,
+    `--left-bottom-down:${wall(270, "left", 1)}`,
+    `--right-bottom-up:${wall(270, "right", 1)}`,
+    `--right-middle-up:${wall(190, "right", 1)}`,
+    `--right-top-up:${wall(110, "right", 1)}`,
+    `--right-top-down:${wall(110, "right", -1)}`,
+    `--right-middle-down:${wall(190, "right", -1)}`,
+    `--right-bottom-down:${wall(270, "right", -1)}`,
+    `--floor-left-right:translate(${floorLeft}px, ${floorY}px) rotate(0deg) scaleX(1)`,
+    `--floor-right-right:translate(${floorRight}px, ${floorY}px) rotate(0deg) scaleX(1)`,
+    `--floor-right-left:translate(${floorRight}px, ${floorY}px) rotate(0deg) scaleX(-1)`,
+    `--floor-left-left:translate(${floorLeft}px, ${floorY}px) rotate(0deg) scaleX(-1)`,
+    `animation-delay:${delay}s`,
+  ].join(";");
+}
+
+function constrainLivestockPosition(tankShape: TankShape, x: number, y: number, horizontalRadius: number, verticalRadius: number) {
   let bottom = 333;
   if (tankShape === "bowl" && 443.5 - horizontalRadius < 377) {
     const progress = (Math.sqrt(12 ** 2 + 204 * (443.5 - horizontalRadius - 314)) - 12) / 102;
@@ -476,7 +515,7 @@ export class PlantedAquariumCard extends LitElement {
     .wood-hole { fill: #40352a; stroke: #c09a6b; stroke-width: 1.6; }
     .livestock-motion { transform-box: fill-box; transform-origin: center; animation: livestock-swim 12s ease-in-out infinite; }
     .livestock-bottom { animation-name: livestock-bottom; animation-duration: 9s; }
-    .livestock-crawl { animation-name: livestock-crawl; animation-duration: 60s; animation-timing-function: linear; }
+    .snail-motion { transform-box: view-box; transform-origin: 0 0; transform: var(--left-bottom-up); animation: snail-wall-crawl ${SNAIL_CRAWL_SECONDS}s linear infinite; }
     .content { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; }
     .controls { display: grid; flex: 0 0 auto; grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr)); gap: 8px; padding: 10px 18px 18px; }
     .content.controls-right { display: grid; grid-template-columns: minmax(0, 1fr) minmax(128px, .7fr); grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: 0; padding: 2px 12px 12px; }
@@ -519,7 +558,24 @@ export class PlantedAquariumCard extends LitElement {
     .missing { grid-column: 1 / -1; margin: 0; color: var(--secondary-text-color, #61746d); font-size: .8rem; text-align: center; }
     @keyframes livestock-swim { 0%, 100% { transform: translateX(-20px) scaleX(1); } 45% { transform: translateX(20px) scaleX(1); } 50% { transform: translateX(20px) scaleX(-1); } 95% { transform: translateX(-20px) scaleX(-1); } }
     @keyframes livestock-bottom { 0%, 100% { transform: translateX(-12px); } 50% { transform: translateX(12px); } }
-    @keyframes livestock-crawl { 0%, 100% { transform: translateX(-8px); } 50% { transform: translateX(8px); } }
+    @keyframes snail-wall-crawl {
+      0%, 100% { transform: var(--left-bottom-up); }
+      7.5% { transform: var(--left-middle-up); }
+      15% { transform: var(--left-top-up); }
+      15.01% { transform: var(--left-top-down); }
+      22.5% { transform: var(--left-middle-down); }
+      30% { transform: var(--left-bottom-down); }
+      35% { transform: var(--floor-left-right); }
+      40% { transform: var(--floor-right-right); }
+      45% { transform: var(--right-bottom-up); }
+      52.5% { transform: var(--right-middle-up); }
+      60% { transform: var(--right-top-up); }
+      60.01% { transform: var(--right-top-down); }
+      67.5% { transform: var(--right-middle-down); }
+      75% { transform: var(--right-bottom-down); }
+      80% { transform: var(--floor-right-left); }
+      85% { transform: var(--floor-left-left); }
+    }
     @keyframes equipment-bubble { 0% { transform: translateY(5px); opacity: .35; } 80% { opacity: 1; } 100% { transform: translateY(-13px); opacity: 0; } }
     @keyframes equipment-flow { to { stroke-dashoffset: -14; } }
     @keyframes equipment-glow { from { opacity: .35; } to { opacity: 1; } }
@@ -540,6 +596,7 @@ export class PlantedAquariumCard extends LitElement {
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
       .equipment-activity * { animation: none !important; }
+      .snail-motion { animation: none !important; }
     }
   `;
 
@@ -803,11 +860,12 @@ export class PlantedAquariumCard extends LitElement {
     const rowGap = gap;
     const controlsPadding = compact ? 22 : 28;
     const neededHeight = rows * rowHeight + Math.max(0, rows - 1) * rowGap + controlsPadding;
-    const availableHeight = this.cardHeight - headerHeight - 132;
+    const availableHeight = this.cardHeight - headerHeight - (this.config?.show_tank === false ? 0 : 132);
     return neededHeight <= availableHeight;
   }
 
   private resolvedControlsPosition(controls: AquariumEquipment[]): "bottom" | "right" {
+    if (this.config?.show_tank === false) return "bottom";
     const position = this.config?.controls_position;
     if (position === "bottom" || position === "right") return position;
     if (controls.length === 0 || this.cardWidth === 0 || this.cardHeight === 0) return "bottom";
@@ -1407,13 +1465,17 @@ export class PlantedAquariumCard extends LitElement {
       const schooling = item.schooling === true;
       const centerX = 390 + (groupIndex % 3) * 55;
       return svg`<g data-livestock=${type}>${Array.from({ length: count }, (_, index) => {
+        if (profile.motion === "crawl") {
+          const delay = -SNAIL_CRAWL_SECONDS * (groupIndex * 19 / 120 + (schooling ? 0 : index / count));
+          return svg`<g class="snail-motion" style=${snailMotionStyle(tankShape, scale, delay)}><g transform="scale(${scale})">${livestockIllustration(type, color)}</g></g>`;
+        }
         const x = schooling ? centerX + (index % 3 - 1) * Math.max(38, 65 * scale) + (Math.floor(index / 3) % 2) * 16 : 345 + ((index * 67 + groupIndex * 43) % 205);
         const y = profile.depth + (profile.motion === "swim" ? (schooling ? (Math.floor(index / 3) - 1) * Math.max(22, 38 * scale) : (index % 3 - 1) * 23) : 0);
-        const travel = profile.motion === "crawl" ? 8 : profile.motion === "bottom" ? 12 : 20;
-        const horizontalExtent = type.endsWith("_snail") ? 24 : type === "shrimp" ? 37 : type === "angelfish" || type === "discus" ? 32 : type === "kuhli_loach" ? 43 : ["betta", "guppy", "goldfish"].includes(type) ? 48 : type.endsWith("_cichlid") ? 42 : 36;
-        const verticalExtent = type.endsWith("_snail") ? 23 : type === "shrimp" ? 25 : type === "angelfish" ? 41 : type === "discus" ? 28 : type === "kuhli_loach" ? 12 : type.endsWith("_cichlid") ? 30 : 35;
+        const travel = profile.motion === "bottom" ? 12 : 20;
+        const horizontalExtent = type === "shrimp" ? 37 : type === "angelfish" || type === "discus" ? 32 : type === "kuhli_loach" ? 43 : ["betta", "guppy", "goldfish"].includes(type) ? 48 : type.endsWith("_cichlid") ? 42 : 36;
+        const verticalExtent = type === "shrimp" ? 25 : type === "angelfish" ? 41 : type === "discus" ? 28 : type === "kuhli_loach" ? 12 : type.endsWith("_cichlid") ? 30 : 35;
         const position = constrainLivestockPosition(tankShape, x, y, horizontalExtent * scale + travel + 3, verticalExtent * scale + 3);
-        const animation = profile.motion === "crawl" ? "livestock-crawl" : profile.motion === "bottom" ? "livestock-bottom" : "";
+        const animation = profile.motion === "bottom" ? "livestock-bottom" : "";
         const delay = schooling ? -groupIndex * 1.7 : -(groupIndex * 1.7 + index * 2.3);
         return svg`<g transform="translate(${position.x} ${position.y})"><g class="livestock-motion ${animation}" style="animation-delay:${delay}s"><g transform="scale(${scale})">${livestockIllustration(type, color)}</g></g></g>`;
       })}</g>`;
@@ -1496,7 +1558,7 @@ export class PlantedAquariumCard extends LitElement {
       ${this.config.show_maintenance && this.config.maintenance_position !== "bottom" ? this.renderMaintenance() : nothing}
       ${this.renderActionError()}
       <div class="content controls-${controlsPosition}">
-        <div class="scene">${this.renderScene(sceneOptions)}</div>
+        ${this.config.show_tank !== false ? html`<div class="scene">${this.renderScene(sceneOptions)}</div>` : nothing}
         <div class="controls ${controlsClass}">
           ${showInline ? configuredControls.map((item) => this.renderEquipmentControl(item)) : configuredControls.length ? html`
             <button class="more-controls" @click=${this.openControlsDialog}>Equipment (${configuredControls.length})${unavailableControls ? ` - ${unavailableControls} unavailable` : ""}</button>` : nothing}
@@ -1671,9 +1733,10 @@ class PlantedAquariumCardEditor extends LitElement {
 
   render() {
     return html`<div class="editor">
-      <details class="section"><summary><span class="section-copy"><span>Card</span><span class="section-description">Edit the card title and control placement.</span></span></summary>
+      <details class="section"><summary><span class="section-copy"><span>Card</span><span class="section-description">Edit the card title, tank visibility, and control placement.</span></span></summary>
         <div class="field"><label for="name">Card title</label><input id="name" .value=${this.config.name ?? "Planted aquarium"} @input=${this.updateName}></div>
         <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_title !== false} @change=${this.updateShowTitle}>Show title</label>
+        <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_tank !== false} @change=${(event: Event) => this.fireConfig({ ...this.config, show_tank: (event.currentTarget as HTMLInputElement).checked })}>Show tank illustration</label>
         <div class="field"><label for="controls-position">Controls position</label>
           <select id="controls-position" .value=${this.config.controls_position ?? "auto"} @change=${this.updateControlsPosition}>
             <option value="auto">Auto</option><option value="bottom">Bottom</option><option value="right">Right side</option>

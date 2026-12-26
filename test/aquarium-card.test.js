@@ -75,6 +75,68 @@ test("renders current equipment and livestock settings and defaults to an empty 
   assert.equal(card.shadowRoot.querySelector('[data-equipment="filter"]').getAttribute("data-state"), "on");
 });
 
+test("all snail species have routes up both walls in every tank shape", async () => {
+  for (const tankShape of ["rectangle", "square", "bowl"]) {
+    for (const size of [50, 100, 150]) {
+      const livestock = ["nerite_snail", "mystery_snail", "assassin_snail"].map((type) => ({ type, count: 2, size }));
+      const card = await createCard({ tank_shape: tankShape, livestock });
+      const styles = card.constructor.styles.cssText;
+      assert.match(styles, /@keyframes snail-wall-crawl/);
+      assert.match(styles, /animation: snail-wall-crawl 600s linear infinite/);
+      assert.match(styles, /transform: var\(--left-top-up\)/);
+      assert.match(styles, /transform: var\(--right-top-up\)/);
+      assert.match(styles, /\.snail-motion \{ animation: none !important; \}/);
+      for (const [groupIndex, { type }] of livestock.entries()) {
+        const snails = [...card.shadowRoot.querySelectorAll(`[data-livestock="${type}"] .snail-motion`)];
+        assert.equal(snails.length, 2);
+        assert.deepEqual(snails.map((snail) => parseFloat(snail.style.getPropertyValue("animation-delay"))), [groupIndex === 0 ? 0 : -groupIndex * 95, -groupIndex * 95 - 300]);
+        const position = (name) => {
+          const value = snails[0].style.getPropertyValue(name);
+          const match = /translate\(([-\d.]+)px, ([-\d.]+)px\) rotate\(([-\d.]+)deg\)/.exec(value);
+          assert.ok(match, `${tankShape} ${type} ${name}`);
+          return match.slice(1).map(Number);
+        };
+        const [leftTopX, leftTopY, leftTopAngle] = position("--left-top-up");
+        const [leftBottomX, leftBottomY] = position("--left-bottom-up");
+        const [rightTopX, rightTopY, rightTopAngle] = position("--right-top-up");
+        const [rightBottomX, rightBottomY] = position("--right-bottom-up");
+        assert.ok(leftTopX < rightTopX && leftBottomX < rightBottomX);
+        assert.ok(leftTopY < leftBottomY && rightTopY < rightBottomY);
+        assert.ok(leftTopAngle > 0 && rightTopAngle < 0);
+        if (tankShape === "bowl") {
+          assert.ok(leftTopX < leftBottomX && rightTopX > rightBottomX);
+        } else {
+          assert.equal(leftTopX, leftBottomX);
+          assert.equal(rightTopX, rightBottomX);
+        }
+      }
+      card.remove();
+    }
+  }
+});
+
+test("tank illustration defaults to visible and can be hidden without hiding controls", async () => {
+  const calls = [];
+  const hass = { states: { "switch.filter": { state: "on", attributes: {} } }, callService: (...args) => { calls.push(args); } };
+  const equipment = [{ type: "filter", entity: "switch.filter" }];
+  const card = await createCard({ equipment, controls_position: "right", livestock: [{ type: "tetra" }] }, hass);
+  observers.at(-1).resize(400, 170);
+  await flush(card);
+  assert.ok(card.shadowRoot.querySelector(".scene svg"));
+  card.setConfig({ equipment, controls_position: "right", livestock: [{ type: "tetra" }], show_tank: false });
+  await flush(card);
+  assert.equal(card.shadowRoot.querySelector(".scene"), null);
+  assert.ok(card.shadowRoot.querySelector(".content.controls-bottom"));
+  const control = card.shadowRoot.querySelector('.controls button[role="switch"]');
+  assert.ok(control);
+  control.click();
+  await flush(card);
+  assert.deepEqual(calls[0], ["switch", "turn_off", { entity_id: "switch.filter" }]);
+  card.setConfig({ equipment, show_tank: true });
+  await flush(card);
+  assert.ok(card.shadowRoot.querySelector(".scene svg"));
+});
+
 test("resumes observing dimensions after reconnecting", async () => {
   const card = await createCard();
   const observer = observers[0];
@@ -305,6 +367,12 @@ test("editor updates current equipment and tank settings", async () => {
   await flush(editor);
   let config;
   editor.addEventListener("config-changed", (event) => { config = event.detail.config; });
+  const showTank = [...editor.shadowRoot.querySelectorAll('input[type="checkbox"]')].find((input) => input.parentElement.textContent.includes("Show tank illustration"));
+  assert.equal(showTank.checked, true);
+  showTank.checked = false;
+  showTank.dispatchEvent(new Event("change", { bubbles: true }));
+  await flush(editor);
+  assert.equal(config.show_tank, false);
   const action = editor.shadowRoot.querySelector("#tank-click-action");
   assert.equal(action.value, "none");
   action.value = "more_info";
