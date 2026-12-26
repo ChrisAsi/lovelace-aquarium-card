@@ -1633,12 +1633,12 @@ export class PlantedAquariumCard extends LitElement {
 class PlantedAquariumCardEditor extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
   @state() private config: AquariumCardConfig = { entities: {} };
-  @state() private selectedEquipment = 0;
-  @state() private selectedLivestock = 0;
+  @state() private selectedEquipment: number | null = null;
+  @state() private selectedLivestock: number | null = null;
 
   static styles = css`
     :host { display: block; color: var(--primary-text-color); }
-    .editor { display: grid; gap: 12px; }
+    .editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .section { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--divider-color); border-radius: 8px; }
     .section legend { padding: 0 6px; color: var(--primary-text-color); font-size: .92rem; font-weight: 650; }
     .field { display: grid; gap: 6px; }
@@ -1655,10 +1655,14 @@ class PlantedAquariumCardEditor extends LitElement {
     details:not(.section) { display: grid; gap: 10px; min-width: 0; padding: 8px 0; border-top: 1px solid var(--divider-color); }
     summary { overflow: hidden; color: var(--primary-text-color); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
     .section > summary { padding: 0 6px; }
-    .equipment-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--divider-color); }
-    .equipment-tab { flex: 0 0 auto; max-width: 180px; overflow: hidden; padding: 10px 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--secondary-text-color); font: inherit; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-    .equipment-tab[aria-selected="true"] { border-bottom-color: var(--primary-color); color: var(--primary-text-color); font-weight: 600; }
-    .equipment-tab:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
+    .item-list { display: grid; min-width: 0; margin: 10px 0; border-top: 1px solid var(--divider-color); }
+    .item { min-width: 0; border-bottom: 1px solid var(--divider-color); }
+    .item-header { display: flex; align-items: center; min-width: 0; }
+    .item-toggle { display: flex; flex: 1 1 auto; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 8px 0; border: 0; background: transparent; color: var(--primary-text-color); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+    .item-toggle span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .item-action { display: grid; flex: 0 0 36px; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; background: transparent; color: var(--primary-text-color); cursor: pointer; }
+    .item-action:disabled { opacity: .3; cursor: default; }
+    .item-toggle:focus-visible, .item-action:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
     .equipment-form { display: grid; gap: 10px; padding: 12px 0; border-top: 1px solid var(--divider-color); }
     .equipment-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .equipment-button { min-height: 36px; padding: 6px 12px; border: 1px solid var(--divider-color); border-radius: 6px; background: var(--secondary-background-color); color: var(--primary-text-color); font: inherit; cursor: pointer; }
@@ -1666,8 +1670,8 @@ class PlantedAquariumCardEditor extends LitElement {
 
   setConfig(config: AquariumCardConfig): void {
     this.config = { ...config, equipment: config.equipment ? [...config.equipment] : [] };
-    this.selectedEquipment = Math.min(this.selectedEquipment, Math.max(0, (config.equipment?.length ?? 0) - 1));
-    this.selectedLivestock = Math.min(this.selectedLivestock, Math.max(0, (config.livestock?.length ?? 0) - 1));
+    if (this.selectedEquipment !== null && this.selectedEquipment >= (config.equipment?.length ?? 0)) this.selectedEquipment = null;
+    if (this.selectedLivestock !== null && this.selectedLivestock >= (config.livestock?.length ?? 0)) this.selectedLivestock = null;
   }
 
   private fireConfig(config: AquariumCardConfig): void {
@@ -1703,30 +1707,18 @@ class PlantedAquariumCardEditor extends LitElement {
     this.fireConfig({ ...this.config, livestock });
   }
 
-  private selectEquipmentWithKeyboard(event: KeyboardEvent, index: number): void {
-    const count = this.config.equipment?.length ?? 0;
-    let selected = index;
-    if (event.key === "ArrowRight") selected = (index + 1) % count;
-    else if (event.key === "ArrowLeft") selected = (index - 1 + count) % count;
-    else if (event.key === "Home") selected = 0;
-    else if (event.key === "End") selected = count - 1;
-    else return;
-    event.preventDefault();
-    this.selectedEquipment = selected;
-    this.updateComplete.then(() => this.renderRoot.querySelector<HTMLButtonElement>(`#equipment-tab-${selected}`)?.focus());
-  }
-
-  private selectLivestockWithKeyboard(event: KeyboardEvent, index: number): void {
-    const count = this.config.livestock?.length ?? 0;
-    let selected = index;
-    if (event.key === "ArrowRight") selected = (index + 1) % count;
-    else if (event.key === "ArrowLeft") selected = (index - 1 + count) % count;
-    else if (event.key === "Home") selected = 0;
-    else if (event.key === "End") selected = count - 1;
-    else return;
-    event.preventDefault();
-    this.selectedLivestock = selected;
-    this.updateComplete.then(() => this.renderRoot.querySelector<HTMLButtonElement>(`#livestock-tab-${selected}`)?.focus());
+  private moveEquipment(index: number, direction: -1 | 1): void {
+    const equipment = [...(this.config.equipment ?? [])];
+    const target = index + direction;
+    if (target < 0 || target >= equipment.length) return;
+    [equipment[index], equipment[target]] = [equipment[target], equipment[index]];
+    if (this.selectedEquipment === index) this.selectedEquipment = target;
+    else if (this.selectedEquipment === target) this.selectedEquipment = index;
+    this.fireConfig({ ...this.config, equipment });
+    this.updateComplete.then(() => {
+      const action = this.renderRoot.querySelector<HTMLButtonElement>(`#equipment-${direction === -1 ? "up" : "down"}-${target}`);
+      (action?.disabled ? this.renderRoot.querySelector<HTMLButtonElement>(`#equipment-toggle-${target}`) : action)?.focus();
+    });
   }
 
   private updateAccessory(control: AquariumControl, key: keyof AquariumAccessoryConfig, value: string | boolean | undefined): void {
@@ -1879,15 +1871,14 @@ class PlantedAquariumCardEditor extends LitElement {
         </div>
       </details>
       <details class="section"><summary>Livestock</summary>
-        ${(this.config.livestock?.length ?? 0) > 0 ? html`<div class="equipment-tabs" role="tablist" aria-label="Livestock">
-          ${this.config.livestock!.map((item, index) => html`<button class="equipment-tab" id="livestock-tab-${index}" type="button" role="tab" aria-selected=${index === this.selectedLivestock} aria-controls="livestock-panel-${index}" tabindex=${index === this.selectedLivestock ? 0 : -1} @click=${() => { this.selectedLivestock = index; }} @keydown=${(event: KeyboardEvent) => this.selectLivestockWithKeyboard(event, index)}>${index + 1}. ${item.type && LIVESTOCK[item.type] ? LIVESTOCK[item.type].label : "New livestock"}</button>`)}
-        </div>` : nothing}
-        ${(this.config.livestock ?? []).map((item, index) => index !== this.selectedLivestock ? html`<div role="tabpanel" id="livestock-panel-${index}" aria-labelledby="livestock-tab-${index}" hidden></div>` : html`<div class="equipment-form" role="tabpanel" id="livestock-panel-${index}" aria-labelledby="livestock-tab-${index}">
+        <div class="item-list">${(this.config.livestock ?? []).map((item, index) => html`<div class="item">
+          <div class="item-header"><button class="item-toggle" id="livestock-toggle-${index}" type="button" aria-expanded=${index === this.selectedLivestock} aria-controls="livestock-panel-${index}" @click=${() => { this.selectedLivestock = this.selectedLivestock === index ? null : index; }}><ha-icon .icon=${index === this.selectedLivestock ? "mdi:chevron-down" : "mdi:chevron-right"}></ha-icon><span>${index + 1}. ${item.type && LIVESTOCK[item.type] ? LIVESTOCK[item.type].label : "New livestock"}</span></button></div>
+          <div id="livestock-panel-${index}" ?hidden=${index !== this.selectedLivestock}>${index !== this.selectedLivestock ? nothing : html`<div class="equipment-form">
           <div class="equipment-heading"><strong>${item.type && LIVESTOCK[item.type] ? LIVESTOCK[item.type].label : "New livestock"}</strong><button class="equipment-button" type="button" @click=${() => {
             const livestock = (this.config.livestock ?? []).filter((_, itemIndex) => itemIndex !== index);
-            this.selectedLivestock = Math.min(index, Math.max(0, livestock.length - 1));
+            this.selectedLivestock = null;
             this.fireConfig({ ...this.config, livestock });
-            this.updateComplete.then(() => this.renderRoot.querySelector<HTMLButtonElement>(livestock.length ? `#livestock-tab-${this.selectedLivestock}` : "#add-livestock")?.focus());
+            this.updateComplete.then(() => this.renderRoot.querySelector<HTMLButtonElement>(livestock.length ? `#livestock-toggle-${Math.min(index, livestock.length - 1)}` : "#add-livestock")?.focus());
           }}>Remove</button></div>
           <div class="field"><label for="livestock-type-${index}">Livestock</label><select id="livestock-type-${index}" @change=${(event: Event) => {
             const type = (event.currentTarget as HTMLSelectElement).value as LivestockType;
@@ -1898,7 +1889,7 @@ class PlantedAquariumCardEditor extends LitElement {
             <div class="field"><label for="livestock-size-${index}">Size (${item.size ?? 100}%)</label><input id="livestock-size-${index}" type="range" min="50" max="150" step="5" .value=${String(item.size ?? 100)} @input=${(event: Event) => this.updateLivestock(index, { size: Number((event.currentTarget as HTMLInputElement).value) })}></div>
             <div class="number-field"><label for="livestock-count-${index}">Count</label><select id="livestock-count-${index}" class="number-input" @change=${(event: Event) => this.updateLivestock(index, { count: Number((event.currentTarget as HTMLSelectElement).value) })}>${Array.from({ length: 10 }, (_, countIndex) => html`<option value=${countIndex + 1} ?selected=${boundedCount(item.count, 1, 10) === countIndex + 1}>${countIndex + 1}</option>`)}</select></div>
             <div class="field"><label for="livestock-schooling-${index}">Schooling</label><select id="livestock-schooling-${index}" @change=${(event: Event) => this.updateLivestock(index, { schooling: (event.currentTarget as HTMLSelectElement).value === "yes" })}><option value="no" ?selected=${item.schooling !== true}>No</option><option value="yes" ?selected=${item.schooling === true}>Yes</option></select></div>` : nothing}
-        </div>`)}
+        </div>`}</div></div>`)}</div>
         <button class="equipment-button" id="add-livestock" type="button" @click=${() => {
           const livestock = [...(this.config.livestock ?? []), {}];
           this.selectedLivestock = livestock.length - 1;
@@ -1906,11 +1897,7 @@ class PlantedAquariumCardEditor extends LitElement {
         }}>Add Livestock</button>
       </details>
       <details class="section"><summary>Equipment</summary>
-        ${(this.config.equipment?.length ?? 0) > 0 ? html`<div class="equipment-tabs" role="tablist" aria-label="Equipment">
-          ${this.config.equipment!.map((item, index) => html`<button class="equipment-tab" id="equipment-tab-${index}" type="button" role="tab" aria-selected=${index === this.selectedEquipment} aria-controls="equipment-panel-${index}" tabindex=${index === this.selectedEquipment ? 0 : -1} @click=${() => { this.selectedEquipment = index; }} @keydown=${(event: KeyboardEvent) => this.selectEquipmentWithKeyboard(event, index)}>${index + 1}. ${item.name?.trim() || (item.type ? CONTROL_LABELS[item.type] : "New equipment")}</button>`)}
-        </div>` : nothing}
-        ${(this.config.equipment ?? []).map((item, index) => {
-          if (index !== this.selectedEquipment) return html`<div role="tabpanel" id="equipment-panel-${index}" aria-labelledby="equipment-tab-${index}" hidden></div>`;
+        <div class="item-list">${(this.config.equipment ?? []).map((item, index) => {
           const style = item.type ? resolveEquipmentStyle(item) : undefined;
           const horizontalOnly = Boolean(style?.top) || (item.type === "filter" && style?.value === "canister");
           const positionOptions: Array<{ value: EquipmentPosition; label: string }> = horizontalOnly
@@ -1921,11 +1908,18 @@ class PlantedAquariumCardEditor extends LitElement {
             : item.position ?? "middle_center";
           const domains = item.type === "light" ? ["switch", "light", "input_boolean", "binary_sensor"] : ["switch", "input_boolean", "binary_sensor"];
           const updateSelect = (key: "style" | "label" | "show" | "control_type" | "position", event: Event) => this.updateEquipment(index, { [key]: (event.currentTarget as HTMLSelectElement).value });
-          return html`<div class="equipment-form" role="tabpanel" id="equipment-panel-${index}" aria-labelledby="equipment-tab-${index}">
+          const name = item.name?.trim() || (item.type ? CONTROL_LABELS[item.type] : "New equipment");
+          return html`<div class="item">
+            <div class="item-header"><button class="item-toggle" id="equipment-toggle-${index}" type="button" aria-expanded=${index === this.selectedEquipment} aria-controls="equipment-panel-${index}" @click=${() => { this.selectedEquipment = this.selectedEquipment === index ? null : index; }}><ha-icon .icon=${index === this.selectedEquipment ? "mdi:chevron-down" : "mdi:chevron-right"}></ha-icon><span>${index + 1}. ${name}</span></button>
+              <button class="item-action" id="equipment-up-${index}" type="button" aria-label=${`Move ${name} up`} title="Move up" ?disabled=${index === 0} @click=${() => this.moveEquipment(index, -1)}><ha-icon .icon=${"mdi:arrow-up"}></ha-icon></button>
+              <button class="item-action" id="equipment-down-${index}" type="button" aria-label=${`Move ${name} down`} title="Move down" ?disabled=${index === (this.config.equipment?.length ?? 0) - 1} @click=${() => this.moveEquipment(index, 1)}><ha-icon .icon=${"mdi:arrow-down"}></ha-icon></button>
+            </div>
+            <div id="equipment-panel-${index}" ?hidden=${index !== this.selectedEquipment}>${index !== this.selectedEquipment ? nothing : html`<div class="equipment-form">
             <div class="equipment-heading"><strong>${item.type ? item.name || CONTROL_LABELS[item.type] : "New equipment"}</strong><button class="equipment-button" type="button" @click=${() => {
               const equipment = (this.config.equipment ?? []).filter((_, itemIndex) => itemIndex !== index);
-              this.selectedEquipment = Math.min(index, Math.max(0, equipment.length - 1));
+              this.selectedEquipment = null;
               this.fireConfig({ ...this.config, equipment });
+              this.updateComplete.then(() => this.renderRoot.querySelector<HTMLButtonElement>(equipment.length ? `#equipment-toggle-${Math.min(index, equipment.length - 1)}` : "#add-equipment")?.focus());
             }}>Remove</button></div>
             <div class="field"><label for="equipment-type-${index}">Equipment</label><select id="equipment-type-${index}" @change=${(event: Event) => {
               const type = (event.currentTarget as HTMLSelectElement).value as AquariumControl;
@@ -1941,9 +1935,9 @@ class PlantedAquariumCardEditor extends LitElement {
               <div class="field"><label for="equipment-control-${index}">Control Type</label><select id="equipment-control-${index}" @change=${(event: Event) => updateSelect("control_type", event)}>${[["allow", "Allow control"], ["view", "View Only"], ["more_info", "More Info"]].filter(([value]) => value !== "allow" || !item.entity?.startsWith("binary_sensor.")).map(([value, label]) => html`<option value=${value} ?selected=${equipmentControlType(item) === value}>${label}</option>`)}</select></div>
               <div class="field"><label for="equipment-position-${index}">Position</label><select id="equipment-position-${index}" @change=${(event: Event) => updateSelect("position", event)}>${positionOptions.map(({ value, label }) => html`<option value=${value} ?selected=${selectedPosition === value}>${label}</option>`)}</select></div>
             ` : nothing}
-          </div>`;
-        })}
-        <button class="equipment-button" type="button" @click=${() => {
+          </div>`}</div></div>`;
+        })}</div>
+        <button class="equipment-button" id="add-equipment" type="button" @click=${() => {
           const equipment = [...(this.config.equipment ?? []), {}];
           this.selectedEquipment = equipment.length - 1;
           this.fireConfig({ ...this.config, equipment });

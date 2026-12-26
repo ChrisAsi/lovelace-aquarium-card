@@ -2773,12 +2773,12 @@ var Q = class extends V {
 U([rn({ attribute: !1 })], Q.prototype, "hass", void 0), U([H()], Q.prototype, "config", void 0), U([H()], Q.prototype, "cardWidth", void 0), U([H()], Q.prototype, "cardHeight", void 0), Q = U([en("planted-aquarium-card")], Q);
 var $ = class extends V {
 	constructor(...e) {
-		super(...e), this.config = { entities: {} }, this.selectedEquipment = 0, this.selectedLivestock = 0;
+		super(...e), this.config = { entities: {} }, this.selectedEquipment = null, this.selectedLivestock = null;
 	}
 	static {
 		this.styles = o`
     :host { display: block; color: var(--primary-text-color); }
-    .editor { display: grid; gap: 12px; }
+    .editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .section { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--divider-color); border-radius: 8px; }
     .section legend { padding: 0 6px; color: var(--primary-text-color); font-size: .92rem; font-weight: 650; }
     .field { display: grid; gap: 6px; }
@@ -2795,10 +2795,14 @@ var $ = class extends V {
     details:not(.section) { display: grid; gap: 10px; min-width: 0; padding: 8px 0; border-top: 1px solid var(--divider-color); }
     summary { overflow: hidden; color: var(--primary-text-color); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
     .section > summary { padding: 0 6px; }
-    .equipment-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--divider-color); }
-    .equipment-tab { flex: 0 0 auto; max-width: 180px; overflow: hidden; padding: 10px 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--secondary-text-color); font: inherit; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-    .equipment-tab[aria-selected="true"] { border-bottom-color: var(--primary-color); color: var(--primary-text-color); font-weight: 600; }
-    .equipment-tab:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
+    .item-list { display: grid; min-width: 0; margin: 10px 0; border-top: 1px solid var(--divider-color); }
+    .item { min-width: 0; border-bottom: 1px solid var(--divider-color); }
+    .item-header { display: flex; align-items: center; min-width: 0; }
+    .item-toggle { display: flex; flex: 1 1 auto; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 8px 0; border: 0; background: transparent; color: var(--primary-text-color); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+    .item-toggle span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .item-action { display: grid; flex: 0 0 36px; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; background: transparent; color: var(--primary-text-color); cursor: pointer; }
+    .item-action:disabled { opacity: .3; cursor: default; }
+    .item-toggle:focus-visible, .item-action:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
     .equipment-form { display: grid; gap: 10px; padding: 12px 0; border-top: 1px solid var(--divider-color); }
     .equipment-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .equipment-button { min-height: 36px; padding: 6px 12px; border: 1px solid var(--divider-color); border-radius: 6px; background: var(--secondary-background-color); color: var(--primary-text-color); font: inherit; cursor: pointer; }
@@ -2808,7 +2812,7 @@ var $ = class extends V {
 		this.config = {
 			...e,
 			equipment: e.equipment ? [...e.equipment] : []
-		}, this.selectedEquipment = Math.min(this.selectedEquipment, Math.max(0, (e.equipment?.length ?? 0) - 1)), this.selectedLivestock = Math.min(this.selectedLivestock, Math.max(0, (e.livestock?.length ?? 0) - 1));
+		}, this.selectedEquipment !== null && this.selectedEquipment >= (e.equipment?.length ?? 0) && (this.selectedEquipment = null), this.selectedLivestock !== null && this.selectedLivestock >= (e.livestock?.length ?? 0) && (this.selectedLivestock = null);
 	}
 	fireConfig(e) {
 		this.config = e, this.dispatchEvent(new CustomEvent("config-changed", {
@@ -2855,23 +2859,15 @@ var $ = class extends V {
 			livestock: n
 		});
 	}
-	selectEquipmentWithKeyboard(e, t) {
-		let n = this.config.equipment?.length ?? 0, r = t;
-		if (e.key === "ArrowRight") r = (t + 1) % n;
-		else if (e.key === "ArrowLeft") r = (t - 1 + n) % n;
-		else if (e.key === "Home") r = 0;
-		else if (e.key === "End") r = n - 1;
-		else return;
-		e.preventDefault(), this.selectedEquipment = r, this.updateComplete.then(() => this.renderRoot.querySelector(`#equipment-tab-${r}`)?.focus());
-	}
-	selectLivestockWithKeyboard(e, t) {
-		let n = this.config.livestock?.length ?? 0, r = t;
-		if (e.key === "ArrowRight") r = (t + 1) % n;
-		else if (e.key === "ArrowLeft") r = (t - 1 + n) % n;
-		else if (e.key === "Home") r = 0;
-		else if (e.key === "End") r = n - 1;
-		else return;
-		e.preventDefault(), this.selectedLivestock = r, this.updateComplete.then(() => this.renderRoot.querySelector(`#livestock-tab-${r}`)?.focus());
+	moveEquipment(e, t) {
+		let n = [...this.config.equipment ?? []], r = e + t;
+		r < 0 || r >= n.length || ([n[e], n[r]] = [n[r], n[e]], this.selectedEquipment === e ? this.selectedEquipment = r : this.selectedEquipment === r && (this.selectedEquipment = e), this.fireConfig({
+			...this.config,
+			equipment: n
+		}), this.updateComplete.then(() => {
+			let e = this.renderRoot.querySelector(`#equipment-${t === -1 ? "up" : "down"}-${r}`);
+			(e?.disabled ? this.renderRoot.querySelector(`#equipment-toggle-${r}`) : e)?.focus();
+		}));
 	}
 	updateAccessory(e, t, n) {
 		this.fireConfig({
@@ -3035,18 +3031,17 @@ var $ = class extends V {
         </div>
       </details>
       <details class="section"><summary>Livestock</summary>
-        ${(this.config.livestock?.length ?? 0) > 0 ? P`<div class="equipment-tabs" role="tablist" aria-label="Livestock">
-          ${this.config.livestock.map((e, t) => P`<button class="equipment-tab" id="livestock-tab-${t}" type="button" role="tab" aria-selected=${t === this.selectedLivestock} aria-controls="livestock-panel-${t}" tabindex=${t === this.selectedLivestock ? 0 : -1} @click=${() => {
-			this.selectedLivestock = t;
-		}} @keydown=${(e) => this.selectLivestockWithKeyboard(e, t)}>${t + 1}. ${e.type && G[e.type] ? G[e.type].label : "New livestock"}</button>`)}
-        </div>` : L}
-        ${(this.config.livestock ?? []).map((e, t) => t === this.selectedLivestock ? P`<div class="equipment-form" role="tabpanel" id="livestock-panel-${t}" aria-labelledby="livestock-tab-${t}">
+        <div class="item-list">${(this.config.livestock ?? []).map((e, t) => P`<div class="item">
+          <div class="item-header"><button class="item-toggle" id="livestock-toggle-${t}" type="button" aria-expanded=${t === this.selectedLivestock} aria-controls="livestock-panel-${t}" @click=${() => {
+			this.selectedLivestock = this.selectedLivestock === t ? null : t;
+		}}><ha-icon .icon=${t === this.selectedLivestock ? "mdi:chevron-down" : "mdi:chevron-right"}></ha-icon><span>${t + 1}. ${e.type && G[e.type] ? G[e.type].label : "New livestock"}</span></button></div>
+          <div id="livestock-panel-${t}" ?hidden=${t !== this.selectedLivestock}>${t === this.selectedLivestock ? P`<div class="equipment-form">
           <div class="equipment-heading"><strong>${e.type && G[e.type] ? G[e.type].label : "New livestock"}</strong><button class="equipment-button" type="button" @click=${() => {
 			let e = (this.config.livestock ?? []).filter((e, n) => n !== t);
-			this.selectedLivestock = Math.min(t, Math.max(0, e.length - 1)), this.fireConfig({
+			this.selectedLivestock = null, this.fireConfig({
 				...this.config,
 				livestock: e
-			}), this.updateComplete.then(() => this.renderRoot.querySelector(e.length ? `#livestock-tab-${this.selectedLivestock}` : "#add-livestock")?.focus());
+			}), this.updateComplete.then(() => this.renderRoot.querySelector(e.length ? `#livestock-toggle-${Math.min(t, e.length - 1)}` : "#add-livestock")?.focus());
 		}}>Remove</button></div>
           <div class="field"><label for="livestock-type-${t}">Livestock</label><select id="livestock-type-${t}" @change=${(e) => {
 			let n = e.currentTarget.value;
@@ -3063,7 +3058,7 @@ var $ = class extends V {
             <div class="field"><label for="livestock-size-${t}">Size (${e.size ?? 100}%)</label><input id="livestock-size-${t}" type="range" min="50" max="150" step="5" .value=${String(e.size ?? 100)} @input=${(e) => this.updateLivestock(t, { size: Number(e.currentTarget.value) })}></div>
             <div class="number-field"><label for="livestock-count-${t}">Count</label><select id="livestock-count-${t}" class="number-input" @change=${(e) => this.updateLivestock(t, { count: Number(e.currentTarget.value) })}>${Array.from({ length: 10 }, (t, n) => P`<option value=${n + 1} ?selected=${K(e.count, 1, 10) === n + 1}>${n + 1}</option>`)}</select></div>
             <div class="field"><label for="livestock-schooling-${t}">Schooling</label><select id="livestock-schooling-${t}" @change=${(e) => this.updateLivestock(t, { schooling: e.currentTarget.value === "yes" })}><option value="no" ?selected=${e.schooling !== !0}>No</option><option value="yes" ?selected=${e.schooling === !0}>Yes</option></select></div>` : L}
-        </div>` : P`<div role="tabpanel" id="livestock-panel-${t}" aria-labelledby="livestock-tab-${t}" hidden></div>`)}
+        </div>` : L}</div></div>`)}</div>
         <button class="equipment-button" id="add-livestock" type="button" @click=${() => {
 			let e = [...this.config.livestock ?? [], {}];
 			this.selectedLivestock = e.length - 1, this.fireConfig({
@@ -3073,13 +3068,7 @@ var $ = class extends V {
 		}}>Add Livestock</button>
       </details>
       <details class="section"><summary>Equipment</summary>
-        ${(this.config.equipment?.length ?? 0) > 0 ? P`<div class="equipment-tabs" role="tablist" aria-label="Equipment">
-          ${this.config.equipment.map((e, t) => P`<button class="equipment-tab" id="equipment-tab-${t}" type="button" role="tab" aria-selected=${t === this.selectedEquipment} aria-controls="equipment-panel-${t}" tabindex=${t === this.selectedEquipment ? 0 : -1} @click=${() => {
-			this.selectedEquipment = t;
-		}} @keydown=${(e) => this.selectEquipmentWithKeyboard(e, t)}>${t + 1}. ${e.name?.trim() || (e.type ? W[e.type] : "New equipment")}</button>`)}
-        </div>` : L}
-        ${(this.config.equipment ?? []).map((e, t) => {
-			if (t !== this.selectedEquipment) return P`<div role="tabpanel" id="equipment-panel-${t}" aria-labelledby="equipment-tab-${t}" hidden></div>`;
+        <div class="item-list">${(this.config.equipment ?? []).map((e, t) => {
 			let n = e.type ? sn(e) : void 0, r = !!n?.top || e.type === "filter" && n?.value === "canister", i = r ? [
 				{
 					value: "middle_left",
@@ -3105,14 +3094,21 @@ var $ = class extends V {
 				"switch",
 				"input_boolean",
 				"binary_sensor"
-			], s = (e, n) => this.updateEquipment(t, { [e]: n.currentTarget.value });
-			return P`<div class="equipment-form" role="tabpanel" id="equipment-panel-${t}" aria-labelledby="equipment-tab-${t}">
+			], s = (e, n) => this.updateEquipment(t, { [e]: n.currentTarget.value }), c = e.name?.trim() || (e.type ? W[e.type] : "New equipment");
+			return P`<div class="item">
+            <div class="item-header"><button class="item-toggle" id="equipment-toggle-${t}" type="button" aria-expanded=${t === this.selectedEquipment} aria-controls="equipment-panel-${t}" @click=${() => {
+				this.selectedEquipment = this.selectedEquipment === t ? null : t;
+			}}><ha-icon .icon=${t === this.selectedEquipment ? "mdi:chevron-down" : "mdi:chevron-right"}></ha-icon><span>${t + 1}. ${c}</span></button>
+              <button class="item-action" id="equipment-up-${t}" type="button" aria-label=${`Move ${c} up`} title="Move up" ?disabled=${t === 0} @click=${() => this.moveEquipment(t, -1)}><ha-icon .icon=${"mdi:arrow-up"}></ha-icon></button>
+              <button class="item-action" id="equipment-down-${t}" type="button" aria-label=${`Move ${c} down`} title="Move down" ?disabled=${t === (this.config.equipment?.length ?? 0) - 1} @click=${() => this.moveEquipment(t, 1)}><ha-icon .icon=${"mdi:arrow-down"}></ha-icon></button>
+            </div>
+            <div id="equipment-panel-${t}" ?hidden=${t !== this.selectedEquipment}>${t === this.selectedEquipment ? P`<div class="equipment-form">
             <div class="equipment-heading"><strong>${e.type ? e.name || W[e.type] : "New equipment"}</strong><button class="equipment-button" type="button" @click=${() => {
 				let e = (this.config.equipment ?? []).filter((e, n) => n !== t);
-				this.selectedEquipment = Math.min(t, Math.max(0, e.length - 1)), this.fireConfig({
+				this.selectedEquipment = null, this.fireConfig({
 					...this.config,
 					equipment: e
-				});
+				}), this.updateComplete.then(() => this.renderRoot.querySelector(e.length ? `#equipment-toggle-${Math.min(t, e.length - 1)}` : "#add-equipment")?.focus());
 			}}>Remove</button></div>
             <div class="field"><label for="equipment-type-${t}">Equipment</label><select id="equipment-type-${t}" @change=${(e) => {
 				let n = e.currentTarget.value;
@@ -3150,9 +3146,9 @@ var $ = class extends V {
 			].filter(([t]) => t !== "allow" || !e.entity?.startsWith("binary_sensor.")).map(([t, n]) => P`<option value=${t} ?selected=${un(e) === t}>${n}</option>`)}</select></div>
               <div class="field"><label for="equipment-position-${t}">Position</label><select id="equipment-position-${t}" @change=${(e) => s("position", e)}>${i.map(({ value: e, label: t }) => P`<option value=${e} ?selected=${a === e}>${t}</option>`)}</select></div>
             ` : L}
-          </div>`;
-		})}
-        <button class="equipment-button" type="button" @click=${() => {
+          </div>` : L}</div></div>`;
+		})}</div>
+        <button class="equipment-button" id="add-equipment" type="button" @click=${() => {
 			let e = [...this.config.equipment ?? [], {}];
 			this.selectedEquipment = e.length - 1, this.fireConfig({
 				...this.config,
