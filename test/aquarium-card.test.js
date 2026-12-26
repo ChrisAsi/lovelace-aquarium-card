@@ -281,6 +281,23 @@ test("a late maintenance failure does not affect a newly selected helper", async
   assert.equal(card.shadowRoot.querySelector(".maintenance button").disabled, false);
 });
 
+test("editor section descriptions remain in the collapsed and expanded headers", async () => {
+  const editor = document.createElement("planted-aquarium-card-editor");
+  editor.setConfig({ equipment: [], livestock: [] });
+  document.body.append(editor);
+  await flush(editor);
+  const sections = [...editor.shadowRoot.querySelectorAll("details.section")];
+  assert.equal(sections.length, 7);
+  for (const section of sections) {
+    assert.equal(section.open, false);
+    const summary = section.querySelector("summary");
+    const description = summary.querySelector(".section-description");
+    assert.match(description.textContent, /^Edit .+\.$/);
+    section.open = true;
+    assert.equal(summary.querySelector(".section-description"), description);
+  }
+});
+
 test("editor updates current equipment and tank settings", async () => {
   const editor = document.createElement("planted-aquarium-card-editor");
   editor.setConfig({ equipment: [], livestock: [] });

@@ -1309,9 +1309,6 @@ var Q = class extends H {
       container-type: inline-size;
       --water-top: #b7e5d7;
       --water-bottom: #3e8b79;
-      --leaf: #397c55;
-      --leaf-light: #76a96a;
-      --sand: #d3bb88;
       --control-off: #e7e9dc;
       font-family: var(--primary-font-family, "Trebuchet MS", sans-serif);
     }
@@ -1356,17 +1353,14 @@ var Q = class extends H {
     .light-off .water, .light-off .tank-interior { filter: brightness(.38) saturate(.8); }
     .waterline { fill: none; stroke: #f0fff2; stroke-width: 2; opacity: .75; }
     .glass-glint { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; opacity: .52; }
-    .substrate-shadow { opacity: .38; }
-    .gravel { stroke: #645646; stroke-width: 1.2; }
     .plant-back { fill: #397c55; stroke: #285d43; stroke-width: 1.5; stroke-linejoin: round; }
     .plant-mid { fill: #63965d; stroke: #416f49; stroke-width: 1.35; stroke-linejoin: round; }
     .plant-foreground { fill: #78a65e; stroke: #456f42; stroke-width: 1.15; stroke-linejoin: round; }
     .plant-carpet { fill: #4d8956; stroke: #316a43; stroke-width: 1; stroke-linejoin: round; }
     .plant-vein { fill: none; stroke: #b7cf82; stroke-width: 1.4; stroke-linecap: round; opacity: .88; }
-    .stem, .petiole, .runner, .rhizome, .fern-rib { fill: none; stroke: #477b4e; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .stem, .petiole, .runner, .rhizome { fill: none; stroke: #477b4e; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .rhizome { stroke-width: 5; }
     .runner { stroke-width: 1.8; }
-    .fern-rib { stroke-width: 2.2; }
     .rotala-leaves { fill: #65a765; stroke: #285d43; stroke-width: 1.2; stroke-linejoin: round; }
     .rotala-tip-leaf { fill: #83b56b; stroke: #315f42; stroke-width: 1.2; stroke-linejoin: round; }
     .limnophila-rachis { fill: none; stroke: #416f49; stroke-width: 1.5; stroke-linecap: round; }
@@ -1377,7 +1371,6 @@ var Q = class extends H {
     .hygrophila-leaves { fill: #57945c; stroke: #285d43; stroke-width: 1.2; stroke-linejoin: round; }
     .anubias-leaves { fill: #397c55; stroke: #285d43; stroke-width: 1.5; stroke-linejoin: round; }
     .buce-leaves { fill: #63965d; stroke: #416f49; stroke-width: 1.2; stroke-linejoin: round; }
-    .fern-leaflets { fill: #5f9955; stroke: #376a46; stroke-width: 1.2; stroke-linejoin: round; }
     .grass-blades { fill: none; stroke: #5b9657; stroke-width: 2; stroke-linecap: round; }
     .staurogyne-leaves { fill: #6a9d59; stroke: #3d7148; stroke-width: 1; stroke-linejoin: round; }
     .marsilea-leaves { fill: #79a85c; stroke: #456f42; stroke-width: 1.1; stroke-linejoin: round; }
@@ -1405,8 +1398,6 @@ var Q = class extends H {
     .wood-mass { fill: #8d6240; stroke: #523a2a; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
     .wood-limb { fill: #805a3b; stroke: #4e3727; stroke-width: 2; stroke-linejoin: round; }
     .wood-ridge { fill: none; stroke: #ba8c5e; stroke-width: 1.7; stroke-linecap: round; opacity: .76; }
-    .wood-branch { fill: none; stroke: #775137; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
-    .wood-highlight { fill: none; stroke: #ba8a5c; stroke-width: 2; stroke-linecap: round; opacity: .76; }
     .mopani-wood { fill: #73503a; stroke: #453126; stroke-width: 3; stroke-linejoin: round; }
     .mopani-limb { fill: #73503a; stroke: #453126; stroke-width: 2; stroke-linejoin: round; }
     .cholla-wood { fill: #a47d55; stroke: #634a34; stroke-width: 2; stroke-linejoin: round; }
@@ -1423,14 +1414,11 @@ var Q = class extends H {
     .controls.icons-only { grid-template-columns: repeat(auto-fit, minmax(min(100%, 88px), 1fr)); }
     .content.controls-right .control { display: grid; grid-template-columns: minmax(0, 1fr) 42px; align-items: center; min-height: 40px; box-sizing: border-box; padding: 4px 8px; }
     .content.controls-right .control.icon-only { min-height: 34px; }
-    .content.controls-right .control-copy > span { display: none; }
     .content.controls-right button[role="switch"] { align-self: center; }
     .control { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 40px; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--divider-color, #d5ddd3); border-radius: 8px; background: var(--secondary-background-color, #fff); }
     .control-label { display: flex; align-items: center; min-width: 0; gap: 7px; }
     .control-copy { display: grid; min-width: 0; gap: 2px; }
-    .control-copy > span { display: none; }
     .control-label strong { overflow: hidden; font-size: .86rem; text-overflow: ellipsis; white-space: nowrap; }
-    .control-label span { color: var(--secondary-text-color, #61746d); font-size: .7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .control ha-icon { display: block; --mdc-icon-size: 20px; color: var(--primary-color, #29776a); }
     .control.icon-only { flex-direction: row; align-items: center; justify-content: space-between; gap: 7px; width: 100%; max-width: 100%; min-height: 34px; align-self: stretch; justify-self: stretch; padding: 4px 7px; }
     .control.icon-only .control-label { display: flex; flex: 0 0 auto; justify-content: center; }
@@ -1474,7 +1462,6 @@ var Q = class extends H {
       .control { flex-direction: row; align-items: center; gap: 6px; padding: 6px 8px; }
       .control-label { flex: 1 1 auto; }
       .control.icon-only { flex-direction: row; align-items: center; }
-      .control-copy > span { display: none; }
       button[role="switch"] { align-self: center; }
       .control.icon-only button[role="switch"] { align-self: center; }
     }
@@ -2330,7 +2317,7 @@ var Q = class extends H {
 					310
 				];
 				return F`<g class="plant-foreground" aria-hidden="true">
-            ${e.map((e, t) => F`<path class="runner" d="M257 ${e + 4}q44-12 83 0t83-1 82 0 86-1"/>`)}
+            ${e.map((e) => F`<path class="runner" d="M257 ${e + 4}q44-12 83 0t83-1 82 0 86-1"/>`)}
             ${e.map((e, t) => Array.from({ length: 22 }, (n, r) => {
 					let i = 263 + r * 17 + t % 2 * 8, a = e + Math.sin(r * 1.4 + t) * 2, o = 9 + (r + t) % 3 * 2, s = 4.5 + (r * 2 + t) % 3 * .8, c = 42 + r % 3 * 8;
 					return F`${J(i, a, o, s, -c, "glosso-leaves", "rounded")}${J(i + 2, a, o, s, c, "glosso-leaves", "rounded")}`;
@@ -2388,7 +2375,7 @@ var Q = class extends H {
 				}
 			];
 			return F`<g class="plant-carpet" aria-hidden="true">
-        ${e.map(({ y: e, offset: t }, n) => F`<path class="runner" d="M${252 + t} ${e + 3}q44-12 84 1t85-1 83 0 83-1"/>`)}
+        ${e.map(({ y: e, offset: t }) => F`<path class="runner" d="M${252 + t} ${e + 3}q44-12 84 1t85-1 83 0 83-1"/>`)}
         ${e.map(({ y: e, offset: n }, r) => Array.from({ length: 22 }, (i, a) => {
 				let o = 258 + n + a * 17.4, s = e + t(a, r) * 2, c = 12 + Math.round((t(a, r + 5) + 1) * 2.5), l = 4.5 + a % 3 * .6, u = 44 + a % 4 * 7;
 				return F`${J(o, s, c, l, -u, "monte-carlo-leaves", "rounded")}${J(o + 2, s, c - 1, l, u, "monte-carlo-leaves", "rounded")}`;
@@ -2402,7 +2389,7 @@ var Q = class extends H {
 				331
 			];
 			return F`<g class="plant-carpet" aria-hidden="true">
-        ${e.map((e, t) => F`<path class="runner" d="M252 ${e + 2}q46-6 87 1t86-1 86 0 84-1"/>`)}
+        ${e.map((e) => F`<path class="runner" d="M252 ${e + 2}q46-6 87 1t86-1 86 0 84-1"/>`)}
         ${e.map((e, n) => Array.from({ length: 38 }, (r, i) => {
 				let a = 255 + i * 10 + n % 2 * 4, o = e + t(i, n + 2) * 1.4, s = 5.2 + (i + n) % 3 * .5;
 				return F`${J(a, o, s, 2.7, -47, "hc-cuba-leaves", "rounded")}${J(a + 1.5, o, s, 2.7, 47, "hc-cuba-leaves", "rounded")}`;
@@ -2665,7 +2652,6 @@ var $ = class extends H {
     :host { display: block; color: var(--primary-text-color); }
     .editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .section { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--divider-color); border-radius: 8px; }
-    .section legend { padding: 0 6px; color: var(--primary-text-color); font-size: .92rem; font-weight: 650; }
     .section > :not(summary) { margin-top: 12px; }
     .field { display: grid; gap: 6px; }
     .number-field { display: grid; grid-template-columns: minmax(0, 1fr) 84px; align-items: center; gap: 10px; }
@@ -2679,9 +2665,10 @@ var $ = class extends H {
     ha-entity-picker { display: block; }
     ha-icon-picker { display: block; }
     ha-navigation-picker { display: block; }
-    details:not(.section) { display: grid; gap: 10px; min-width: 0; padding: 8px 0; border-top: 1px solid var(--divider-color); }
-    summary { overflow: hidden; color: var(--primary-text-color); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+    summary { color: var(--primary-text-color); font-weight: 600; cursor: pointer; }
     .section > summary { padding: 0 6px; }
+    .section-copy { display: inline-grid; width: calc(100% - 24px); gap: 4px; vertical-align: top; }
+    .section-description { color: var(--secondary-text-color, #61746d); font-size: .78rem; font-weight: 400; line-height: 1.35; overflow-wrap: anywhere; }
     .item-list { display: grid; min-width: 0; margin: 10px 0; border-top: 1px solid var(--divider-color); }
     .item { min-width: 0; border-bottom: 1px solid var(--divider-color); }
     .item-header { display: flex; align-items: center; min-width: 0; }
@@ -2819,7 +2806,7 @@ var $ = class extends H {
 	}
 	render() {
 		return P`<div class="editor">
-      <details class="section"><summary>Card</summary>
+      <details class="section"><summary><span class="section-copy"><span>Card</span><span class="section-description">Edit the card title and control placement.</span></span></summary>
         <div class="field"><label for="name">Card title</label><input id="name" .value=${this.config.name ?? "Planted aquarium"} @input=${this.updateName}></div>
         <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_title !== !1} @change=${this.updateShowTitle}>Show title</label>
         <div class="field"><label for="controls-position">Controls position</label>
@@ -2828,7 +2815,7 @@ var $ = class extends H {
           </select>
         </div>
       </details>
-      <details class="section"><summary>Tank</summary>
+      <details class="section"><summary><span class="section-copy"><span>Tank</span><span class="section-description">Edit the tank shape, click action, and maintenance status.</span></span></summary>
         <div class="field"><label for="tank-shape">Shape</label>
           <select id="tank-shape" .value=${this.config.tank_shape ?? "rectangle"} @change=${this.updateTankShape}>
             <option value="square">Square</option><option value="rectangle">Rectangle</option><option value="bowl">Bowl</option>
@@ -2874,7 +2861,7 @@ var $ = class extends H {
           </select>
         </div>` : L}
       </details>
-      <details class="section"><summary>Substrate</summary>
+      <details class="section"><summary><span class="section-copy"><span>Substrate</span><span class="section-description">Edit the substrate style and color.</span></span></summary>
         <div class="field"><label for="substrate-type">Substrate</label>
           <select id="substrate-type" @change=${this.updateSubstrateType}>
             ${q.map(({ value: e, label: t }) => P`<option value=${e}>${t}</option>`)}
@@ -2883,7 +2870,7 @@ var $ = class extends H {
         <div class="field"><label for="substrate-color">Color</label>
           <input id="substrate-color" class="color-input" type="color" .value=${ti(this.config)} @input=${(e) => this.updateColor("substrate_color", e)}></div>
       </details>
-      <details class="section"><summary>Hardscape</summary>
+      <details class="section"><summary><span class="section-copy"><span>Hardscape</span><span class="section-description">Edit the rocks and wood in the tank.</span></span></summary>
         <div class="field"><label for="rocks-stones">Rocks and Stones</label>
           <select id="rocks-stones" @change=${this.updateRockStyle}>
             ${or.map(({ value: e, label: t }) => P`<option value=${e}>${t}</option>`)}
@@ -2895,7 +2882,7 @@ var $ = class extends H {
           </select>
         </div>
       </details>
-      <details class="section"><summary>Softscape</summary>
+      <details class="section"><summary><span class="section-copy"><span>Softscape</span><span class="section-description">Edit the plants in each layer of the tank.</span></span></summary>
         <div class="field"><label for="background-plants">Background Plants</label>
           <select id="background-plants" @change=${(e) => this.updatePlantStyle("background_plants", e)}>
             ${nr.map(({ value: e, label: t }) => P`<option value=${e}>${t}</option>`)}
@@ -2917,7 +2904,7 @@ var $ = class extends H {
           </select>
         </div>
       </details>
-      <details class="section"><summary>Livestock</summary>
+      <details class="section"><summary><span class="section-copy"><span>Livestock</span><span class="section-description">Edit the species, appearance, and number of inhabitants.</span></span></summary>
         <div class="item-list">${(this.config.livestock ?? []).map((e, t) => P`<div class="item">
           <div class="item-header"><button class="item-toggle" id="livestock-toggle-${t}" type="button" aria-expanded=${t === this.selectedLivestock} aria-controls="livestock-panel-${t}" @click=${() => {
 			this.selectedLivestock = this.selectedLivestock === t ? null : t;
@@ -2954,7 +2941,7 @@ var $ = class extends H {
 			});
 		}}>Add Livestock</button>
       </details>
-      <details class="section"><summary>Equipment</summary>
+      <details class="section"><summary><span class="section-copy"><span>Equipment</span><span class="section-description">Edit the equipment illustrations, entities, and controls.</span></span></summary>
         <div class="item-list">${(this.config.equipment ?? []).map((e, t) => {
 			let n = e.type ? sn(e) : void 0, r = !!n?.top || e.type === "filter" && n?.value === "canister", i = r ? [
 				{

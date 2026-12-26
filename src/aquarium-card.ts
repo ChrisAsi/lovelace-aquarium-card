@@ -381,9 +381,6 @@ export class PlantedAquariumCard extends LitElement {
       container-type: inline-size;
       --water-top: #b7e5d7;
       --water-bottom: #3e8b79;
-      --leaf: #397c55;
-      --leaf-light: #76a96a;
-      --sand: #d3bb88;
       --control-off: #e7e9dc;
       font-family: var(--primary-font-family, "Trebuchet MS", sans-serif);
     }
@@ -428,17 +425,14 @@ export class PlantedAquariumCard extends LitElement {
     .light-off .water, .light-off .tank-interior { filter: brightness(.38) saturate(.8); }
     .waterline { fill: none; stroke: #f0fff2; stroke-width: 2; opacity: .75; }
     .glass-glint { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; opacity: .52; }
-    .substrate-shadow { opacity: .38; }
-    .gravel { stroke: #645646; stroke-width: 1.2; }
     .plant-back { fill: #397c55; stroke: #285d43; stroke-width: 1.5; stroke-linejoin: round; }
     .plant-mid { fill: #63965d; stroke: #416f49; stroke-width: 1.35; stroke-linejoin: round; }
     .plant-foreground { fill: #78a65e; stroke: #456f42; stroke-width: 1.15; stroke-linejoin: round; }
     .plant-carpet { fill: #4d8956; stroke: #316a43; stroke-width: 1; stroke-linejoin: round; }
     .plant-vein { fill: none; stroke: #b7cf82; stroke-width: 1.4; stroke-linecap: round; opacity: .88; }
-    .stem, .petiole, .runner, .rhizome, .fern-rib { fill: none; stroke: #477b4e; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .stem, .petiole, .runner, .rhizome { fill: none; stroke: #477b4e; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .rhizome { stroke-width: 5; }
     .runner { stroke-width: 1.8; }
-    .fern-rib { stroke-width: 2.2; }
     .rotala-leaves { fill: #65a765; stroke: #285d43; stroke-width: 1.2; stroke-linejoin: round; }
     .rotala-tip-leaf { fill: #83b56b; stroke: #315f42; stroke-width: 1.2; stroke-linejoin: round; }
     .limnophila-rachis { fill: none; stroke: #416f49; stroke-width: 1.5; stroke-linecap: round; }
@@ -449,7 +443,6 @@ export class PlantedAquariumCard extends LitElement {
     .hygrophila-leaves { fill: #57945c; stroke: #285d43; stroke-width: 1.2; stroke-linejoin: round; }
     .anubias-leaves { fill: #397c55; stroke: #285d43; stroke-width: 1.5; stroke-linejoin: round; }
     .buce-leaves { fill: #63965d; stroke: #416f49; stroke-width: 1.2; stroke-linejoin: round; }
-    .fern-leaflets { fill: #5f9955; stroke: #376a46; stroke-width: 1.2; stroke-linejoin: round; }
     .grass-blades { fill: none; stroke: #5b9657; stroke-width: 2; stroke-linecap: round; }
     .staurogyne-leaves { fill: #6a9d59; stroke: #3d7148; stroke-width: 1; stroke-linejoin: round; }
     .marsilea-leaves { fill: #79a85c; stroke: #456f42; stroke-width: 1.1; stroke-linejoin: round; }
@@ -477,8 +470,6 @@ export class PlantedAquariumCard extends LitElement {
     .wood-mass { fill: #8d6240; stroke: #523a2a; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
     .wood-limb { fill: #805a3b; stroke: #4e3727; stroke-width: 2; stroke-linejoin: round; }
     .wood-ridge { fill: none; stroke: #ba8c5e; stroke-width: 1.7; stroke-linecap: round; opacity: .76; }
-    .wood-branch { fill: none; stroke: #775137; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
-    .wood-highlight { fill: none; stroke: #ba8a5c; stroke-width: 2; stroke-linecap: round; opacity: .76; }
     .mopani-wood { fill: #73503a; stroke: #453126; stroke-width: 3; stroke-linejoin: round; }
     .mopani-limb { fill: #73503a; stroke: #453126; stroke-width: 2; stroke-linejoin: round; }
     .cholla-wood { fill: #a47d55; stroke: #634a34; stroke-width: 2; stroke-linejoin: round; }
@@ -495,14 +486,11 @@ export class PlantedAquariumCard extends LitElement {
     .controls.icons-only { grid-template-columns: repeat(auto-fit, minmax(min(100%, 88px), 1fr)); }
     .content.controls-right .control { display: grid; grid-template-columns: minmax(0, 1fr) 42px; align-items: center; min-height: 40px; box-sizing: border-box; padding: 4px 8px; }
     .content.controls-right .control.icon-only { min-height: 34px; }
-    .content.controls-right .control-copy > span { display: none; }
     .content.controls-right button[role="switch"] { align-self: center; }
     .control { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 40px; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--divider-color, #d5ddd3); border-radius: 8px; background: var(--secondary-background-color, #fff); }
     .control-label { display: flex; align-items: center; min-width: 0; gap: 7px; }
     .control-copy { display: grid; min-width: 0; gap: 2px; }
-    .control-copy > span { display: none; }
     .control-label strong { overflow: hidden; font-size: .86rem; text-overflow: ellipsis; white-space: nowrap; }
-    .control-label span { color: var(--secondary-text-color, #61746d); font-size: .7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .control ha-icon { display: block; --mdc-icon-size: 20px; color: var(--primary-color, #29776a); }
     .control.icon-only { flex-direction: row; align-items: center; justify-content: space-between; gap: 7px; width: 100%; max-width: 100%; min-height: 34px; align-self: stretch; justify-self: stretch; padding: 4px 7px; }
     .control.icon-only .control-label { display: flex; flex: 0 0 auto; justify-content: center; }
@@ -546,7 +534,6 @@ export class PlantedAquariumCard extends LitElement {
       .control { flex-direction: row; align-items: center; gap: 6px; padding: 6px 8px; }
       .control-label { flex: 1 1 auto; }
       .control.icon-only { flex-direction: row; align-items: center; }
-      .control-copy > span { display: none; }
       button[role="switch"] { align-self: center; }
       .control.icon-only button[role="switch"] { align-self: center; }
     }
@@ -1103,7 +1090,7 @@ export class PlantedAquariumCard extends LitElement {
         {
           const rows = [299, 305, 310];
           return svg`<g class="plant-foreground" aria-hidden="true">
-            ${rows.map((y, rowIndex) => svg`<path class="runner" d="M257 ${y + 4}q44-12 83 0t83-1 82 0 86-1"/>`)}
+            ${rows.map((y) => svg`<path class="runner" d="M257 ${y + 4}q44-12 83 0t83-1 82 0 86-1"/>`)}
             ${rows.map((y, rowIndex) => Array.from({ length: 22 }, (_, index) => {
               const x = 263 + index * 17 + (rowIndex % 2) * 8;
               const baseY = y + Math.sin(index * 1.4 + rowIndex) * 2;
@@ -1141,7 +1128,7 @@ export class PlantedAquariumCard extends LitElement {
     if (style === "monte_carlo") {
       const rows = [{ y: 324, offset: 0 }, { y: 330, offset: 8 }, { y: 326, offset: 15 }];
       return svg`<g class="plant-carpet" aria-hidden="true">
-        ${rows.map(({ y, offset }, rowIndex) => svg`<path class="runner" d="M${252 + offset} ${y + 3}q44-12 84 1t85-1 83 0 83-1"/>`)}
+        ${rows.map(({ y, offset }) => svg`<path class="runner" d="M${252 + offset} ${y + 3}q44-12 84 1t85-1 83 0 83-1"/>`)}
         ${rows.map(({ y, offset }, rowIndex) => Array.from({ length: 22 }, (_, index) => {
           const x = 258 + offset + index * 17.4;
           const leafY = y + noise(index, rowIndex) * 2;
@@ -1156,7 +1143,7 @@ export class PlantedAquariumCard extends LitElement {
     if (style === "hc_cuba") {
       const rows = [321, 326, 331];
       return svg`<g class="plant-carpet" aria-hidden="true">
-        ${rows.map((y, rowIndex) => svg`<path class="runner" d="M252 ${y + 2}q46-6 87 1t86-1 86 0 84-1"/>`)}
+        ${rows.map((y) => svg`<path class="runner" d="M252 ${y + 2}q46-6 87 1t86-1 86 0 84-1"/>`)}
         ${rows.map((y, rowIndex) => Array.from({ length: 38 }, (_, index) => {
           const x = 255 + index * 10 + (rowIndex % 2) * 4;
           const leafY = y + noise(index, rowIndex + 2) * 1.4;
@@ -1538,7 +1525,6 @@ class PlantedAquariumCardEditor extends LitElement {
     :host { display: block; color: var(--primary-text-color); }
     .editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .section { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--divider-color); border-radius: 8px; }
-    .section legend { padding: 0 6px; color: var(--primary-text-color); font-size: .92rem; font-weight: 650; }
     .section > :not(summary) { margin-top: 12px; }
     .field { display: grid; gap: 6px; }
     .number-field { display: grid; grid-template-columns: minmax(0, 1fr) 84px; align-items: center; gap: 10px; }
@@ -1552,9 +1538,10 @@ class PlantedAquariumCardEditor extends LitElement {
     ha-entity-picker { display: block; }
     ha-icon-picker { display: block; }
     ha-navigation-picker { display: block; }
-    details:not(.section) { display: grid; gap: 10px; min-width: 0; padding: 8px 0; border-top: 1px solid var(--divider-color); }
-    summary { overflow: hidden; color: var(--primary-text-color); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+    summary { color: var(--primary-text-color); font-weight: 600; cursor: pointer; }
     .section > summary { padding: 0 6px; }
+    .section-copy { display: inline-grid; width: calc(100% - 24px); gap: 4px; vertical-align: top; }
+    .section-description { color: var(--secondary-text-color, #61746d); font-size: .78rem; font-weight: 400; line-height: 1.35; overflow-wrap: anywhere; }
     .item-list { display: grid; min-width: 0; margin: 10px 0; border-top: 1px solid var(--divider-color); }
     .item { min-width: 0; border-bottom: 1px solid var(--divider-color); }
     .item-header { display: flex; align-items: center; min-width: 0; }
@@ -1684,7 +1671,7 @@ class PlantedAquariumCardEditor extends LitElement {
 
   render() {
     return html`<div class="editor">
-      <details class="section"><summary>Card</summary>
+      <details class="section"><summary><span class="section-copy"><span>Card</span><span class="section-description">Edit the card title and control placement.</span></span></summary>
         <div class="field"><label for="name">Card title</label><input id="name" .value=${this.config.name ?? "Planted aquarium"} @input=${this.updateName}></div>
         <label class="checkbox-field"><input type="checkbox" .checked=${this.config.show_title !== false} @change=${this.updateShowTitle}>Show title</label>
         <div class="field"><label for="controls-position">Controls position</label>
@@ -1693,7 +1680,7 @@ class PlantedAquariumCardEditor extends LitElement {
           </select>
         </div>
       </details>
-      <details class="section"><summary>Tank</summary>
+      <details class="section"><summary><span class="section-copy"><span>Tank</span><span class="section-description">Edit the tank shape, click action, and maintenance status.</span></span></summary>
         <div class="field"><label for="tank-shape">Shape</label>
           <select id="tank-shape" .value=${this.config.tank_shape ?? "rectangle"} @change=${this.updateTankShape}>
             <option value="square">Square</option><option value="rectangle">Rectangle</option><option value="bowl">Bowl</option>
@@ -1715,7 +1702,7 @@ class PlantedAquariumCardEditor extends LitElement {
           </select>
         </div>` : nothing}
       </details>
-      <details class="section"><summary>Substrate</summary>
+      <details class="section"><summary><span class="section-copy"><span>Substrate</span><span class="section-description">Edit the substrate style and color.</span></span></summary>
         <div class="field"><label for="substrate-type">Substrate</label>
           <select id="substrate-type" @change=${this.updateSubstrateType}>
             ${SUBSTRATE_OPTIONS.map(({ value, label }) => html`<option value=${value}>${label}</option>`)}
@@ -1724,7 +1711,7 @@ class PlantedAquariumCardEditor extends LitElement {
         <div class="field"><label for="substrate-color">Color</label>
           <input id="substrate-color" class="color-input" type="color" .value=${resolveSubstrateColor(this.config)} @input=${(event: Event) => this.updateColor("substrate_color", event)}></div>
       </details>
-      <details class="section"><summary>Hardscape</summary>
+      <details class="section"><summary><span class="section-copy"><span>Hardscape</span><span class="section-description">Edit the rocks and wood in the tank.</span></span></summary>
         <div class="field"><label for="rocks-stones">Rocks and Stones</label>
           <select id="rocks-stones" @change=${this.updateRockStyle}>
             ${ROCK_STYLE_OPTIONS.map(({ value, label }) => html`<option value=${value}>${label}</option>`)}
@@ -1736,7 +1723,7 @@ class PlantedAquariumCardEditor extends LitElement {
           </select>
         </div>
       </details>
-      <details class="section"><summary>Softscape</summary>
+      <details class="section"><summary><span class="section-copy"><span>Softscape</span><span class="section-description">Edit the plants in each layer of the tank.</span></span></summary>
         <div class="field"><label for="background-plants">Background Plants</label>
           <select id="background-plants" @change=${(event: Event) => this.updatePlantStyle("background_plants", event)}>
             ${BACKGROUND_PLANT_OPTIONS.map(({ value, label }) => html`<option value=${value}>${label}</option>`)}
@@ -1758,7 +1745,7 @@ class PlantedAquariumCardEditor extends LitElement {
           </select>
         </div>
       </details>
-      <details class="section"><summary>Livestock</summary>
+      <details class="section"><summary><span class="section-copy"><span>Livestock</span><span class="section-description">Edit the species, appearance, and number of inhabitants.</span></span></summary>
         <div class="item-list">${(this.config.livestock ?? []).map((item, index) => html`<div class="item">
           <div class="item-header"><button class="item-toggle" id="livestock-toggle-${index}" type="button" aria-expanded=${index === this.selectedLivestock} aria-controls="livestock-panel-${index}" @click=${() => { this.selectedLivestock = this.selectedLivestock === index ? null : index; }}><ha-icon .icon=${index === this.selectedLivestock ? "mdi:chevron-down" : "mdi:chevron-right"}></ha-icon><span>${index + 1}. ${item.type && LIVESTOCK[item.type] ? LIVESTOCK[item.type].label : "New livestock"}</span></button></div>
           <div id="livestock-panel-${index}" ?hidden=${index !== this.selectedLivestock}>${index !== this.selectedLivestock ? nothing : html`<div class="equipment-form">
@@ -1784,7 +1771,7 @@ class PlantedAquariumCardEditor extends LitElement {
           this.fireConfig({ ...this.config, livestock });
         }}>Add Livestock</button>
       </details>
-      <details class="section"><summary>Equipment</summary>
+      <details class="section"><summary><span class="section-copy"><span>Equipment</span><span class="section-description">Edit the equipment illustrations, entities, and controls.</span></span></summary>
         <div class="item-list">${(this.config.equipment ?? []).map((item, index) => {
           const style = item.type ? resolveEquipmentStyle(item) : undefined;
           const horizontalOnly = Boolean(style?.top) || (item.type === "filter" && style?.value === "canister");
